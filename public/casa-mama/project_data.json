@@ -162,7 +162,7 @@
     "offset_desde_v2_m": null,
     "offset_centrado_frente_m": null,
     "acceso_vehicular": "porton_corredizo_5_4m_frente_2_1_junto_p2",
-    "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), sin cubierta"
+    "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), huellas de hormigón + gravilla compactada, sin cubierta"
   },
   "marco_local": {
     "origin": [
@@ -551,30 +551,30 @@
     "perimetro_ml": 52.83
   },
   "cisterna": {
-    "volumen_m3": 4.0,
+    "volumen_m3": 3.0,
     "centro_m": [
       13.408,
       13.795
     ],
-    "profundidad_m": 2.2
+    "profundidad_m": 1.9
   },
   "cubierta": {
-    "tipo": "metalica_termoacustica",
+    "tipo": "metalica_galvalume_aislante",
     "aguas": 1,
-    "pendiente_pct": 25.0,
+    "pendiente_pct": 14.0,
     "direccion_caida": "posterior_4_3",
     "lado_alto": "frente_2_1",
     "altura_libre_cielo_m": 2.55,
     "altura_bajo_estructura_lado_bajo_m": 2.7,
-    "altura_bajo_estructura_lado_alto_m": 4.08,
+    "altura_bajo_estructura_lado_alto_m": 3.47,
     "plenum_min_m": 0.15,
-    "alero_frontal_m": 1.2,
+    "alero_frontal_m": 0.8,
     "alero_posterior_m": 0.45,
     "alero_lateral_oeste_m": 0.4,
     "alero_lateral_este_m": 0.15,
     "cielo_raso": "gypsum_toda_la_vivienda",
     "cumbrera_eje_x_m": null,
-    "nota": "Cubierta metálica termoacústica a una agua (25 %) con drenaje hacia retiro posterior 4→3 (0.70 m) y lado alto en fachada frontal 2→1. Sin losa de hormigón en cubierta (vivienda 1 planta optimizada). Cielo raso horizontal de gypsum a h=2.55 m en toda la vivienda; claro estructural mínimo bajo viga/correa en lado posterior = 2.70 m (plenum 0.15 m atrás creciendo a 1.53 m al frente como cámara ventilada).\n"
+    "nota": "Cubierta metálica galvalume prepintado con lámina aislante termoacústica a una agua (14 %) con drenaje hacia retiro posterior 4→3 (0.70 m) y lado alto en fachada frontal 2→1. Sin losa de hormigón en cubierta (vivienda 1 planta optimizada). Cielo raso horizontal de gypsum a h=2.55 m en toda la vivienda; claro estructural mínimo bajo viga/correa en lado posterior = 2.70 m (plenum 0.15 m atrás creciendo a 0.92 m al frente como cámara ventilada).\n"
   },
   "acabados": {
     "nivel_constructivo": "optimizado_viabilidad",
@@ -582,13 +582,13 @@
     "cielo_raso_alcance": "toda_la_vivienda",
     "pisos_interiores": "Cerámica económica formato medio (45×45 cm) con rodapiés",
     "muros_humedos": "Cerámica hasta h = 2.20 m en zonas húmedas de ambos baños",
-    "muros_interiores": "Enlucido paleteado, empaste y pintura látex lavable",
+    "muros_interiores": "Enlucido paleteado, empaste y pintura látex lavable hasta cielo raso (h=2.55 m; plenum oculto sin acabado fino)",
     "puertas_ventanas": "Puertas interiores MDF/madera económica; ventanas aluminio serie económica vidrio claro",
     "porton_vehicular": "Portón metálico corredizo 5.40 m con motor eléctrico desde el inicio",
-    "cerramiento_medianeras": "Se aprovechan los 2 cerramientos linderantes existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura (sin construir muro nuevo).\n",
-    "cerramiento_frentes_calle": "Cerramiento nuevo de bloque h = 2.20 m en frentes viales (2→1 y 1→4) con pilares, enlucido y pintura.\n",
+    "cerramiento_medianeras": "Se aprovechan los 2 cerramientos linderantes existentes (4→3 y 3→2): limpieza, resane puntual y pintura en tramos visibles (16.86 ml) y sellado impermeabilizante básico en tramo posterior oculto (9.50 ml en retiro 0.70 m), sin construir muro nuevo.\n",
+    "cerramiento_frentes_calle": "Cerramiento nuevo de bloque h = 2.20 m en frentes viales (2→1 y 1→4) con pilares, enlucido y pintura en cara exterior a calle (cara interior bloque visto limpio sellado).\n",
     "agua_residual": "Desagüe domiciliario conectado a red municipal de alcantarillado",
-    "nota": "Criterio optimizado para licitación con maestro de obra (obra gris + acabados, sin proyección de segunda planta).\n"
+    "nota": "Criterio optimizado Nivel A+B para licitación con maestro de obra y compra directa de materiales (obra gris + acabados, sin proyección de segunda planta).\n"
   },
   "vanos": [
     {
@@ -936,46 +936,48 @@
   ],
   "solar": {
     "tarde_desde_oeste": true,
-    "proteccion_aleero_so_m": 1.2
+    "proteccion_aleero_so_m": 0.8
   },
   "presupuesto": {
     "fase": 4,
     "estado": "activo",
     "moneda": "USD",
-    "proposito": "Preliminar de viabilidad para licitación con maestro de obra",
-    "alcance": "Obra gris + acabados (1 planta optimizada, sin proyección a 2.º piso)",
-    "nivel_constructivo": "Optimizado (funcional y durable para clima costero de Manabí)",
-    "referencia_precios": "Portoviejo / Manabí — USD (obra particular con maestro de obra)",
+    "proposito": "Preliminar de viabilidad optimizado (Nivel A+B) para licitación con maestro de obra",
+    "alcance": "Obra gris + acabados (1 planta optimizada, compra directa de materiales + maestro de obra)",
+    "nivel_constructivo": "Optimizado Nivel A+B (funcional y durable para clima costero de Manabí)",
+    "referencia_precios": "Portoviejo / Manabí — USD (compra directa de materiales + mano de obra maestro)",
     "area_cubierta_m2": 52.25,
     "area_lote_m2": 147.08,
     "resumen": {
-      "obra_gris_usd": 20592.57,
-      "obra_gris_pct": 54.2,
-      "acabados_usd": 17385.87,
-      "acabados_pct": 45.8,
-      "costo_directo_usd": 37978.44,
-      "solo_edificacion_usd": 28595.45,
-      "obras_exteriores_y_cerramiento_usd": 9382.99,
+      "obra_gris_usd": 14163.11,
+      "obra_gris_pct": 53.1,
+      "acabados_usd": 12487.7,
+      "acabados_pct": 46.9,
+      "costo_directo_usd": 26650.81,
+      "solo_edificacion_usd": 20179.35,
+      "obras_exteriores_y_cerramiento_usd": 6471.46,
       "imprevistos_pct": 10.0,
-      "imprevistos_usd": 3797.84,
-      "total_viabilidad_usd": 41776.28,
-      "costo_m2_edificacion_usd": 547.24,
-      "costo_m2_directo_total_usd": 726.8,
-      "costo_m2_con_imprevistos_usd": 799.48
+      "imprevistos_usd": 2665.08,
+      "total_viabilidad_usd": 29315.89,
+      "costo_m2_edificacion_usd": 386.18,
+      "costo_m2_directo_total_usd": 510.02,
+      "costo_m2_con_imprevistos_usd": 561.02
     },
     "parametros_financieros": {
       "imprevistos_pct": 10.0,
       "iva_aplicable": false,
-      "nota_iva": "Presupuesto de costo directo (materiales + mano de obra) para obra particular con maestro de obra. No incluye IVA global de contratista; considerar IVA vigente solo sobre facturas de materiales gravados o subcontratos facturados.\n"
+      "nota_iva": "Presupuesto de costo directo (compra directa de materiales + mano de obra de maestro) para obra particular. No incluye IVA global de contratista; considerar IVA vigente solo sobre facturas de materiales gravados o subcontratos facturados.\n"
     },
     "criterios_alcance": {
-      "cubierta": "Metálica termoacústica a 1 agua (pendiente 25 %), drenaje hacia posterior 4→3, lado alto en frente 2→1",
-      "cielo_raso": "Cielo raso horizontal de gypsum en TODA la vivienda a h = 2.55 m (plenum mín. 0.15 m atrás → 1.53 m frente)",
+      "cubierta": "Metálica galvalume prepintado + lámina aislante termoacústica a 1 agua (pendiente 14 %, alero frontal 0.80 m), drenaje hacia posterior 4→3",
+      "cielo_raso": "Cielo raso horizontal de gypsum en TODA la vivienda a h = 2.55 m (plenum mín. 0.15 m atrás → 0.92 m frente; sin enlucido/pintura oculta sobre gypsum)",
       "proyeccion_segundo_piso": false,
       "agua_residual": "Conexión a red municipal de alcantarillado (desagüe domiciliario hasta caja de registro, sin pozo séptico)",
-      "porton_vehicular": "Portón metálico corredizo 5.40 m con motor eléctrico desde el inicio",
-      "cerramiento_medianeras": "Rehabilitación de 2 cerramientos linderantes existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura (sin muro nuevo)",
-      "cerramiento_frentes_calle": "Muro nuevo de bloque h = 2.20 m con pilares, enlucido y pintura en frentes viales (2→1 y 1→4)"
+      "cisterna": "Cisterna subterránea de polietileno 3.0 m³ (3.000 L) con base de hormigón simple, losa/tapa sanitaria y bomba hidroneumática",
+      "porton_vehicular": "Portón metálico corredizo 5.40 m con motor eléctrico desde el inicio (cerrajero local)",
+      "cerramiento_medianeras": "Rehabilitación selectiva de 2 medianeras existentes (4→3 y 3→2): limpieza, resane puntual y pintura en tramos visibles (16.86 ml) + sellado impermeabilizante atrás de vivienda (9.50 ml)",
+      "cerramiento_frentes_calle": "Muro nuevo de bloque h = 2.20 m en frentes viales (2→1 y 1→4) medido en ml netos (19.97 ml); enlucido y pintura cara exterior a calle, bloque visto sellado cara interna",
+      "estacionamiento": "Huellas vehiculares de hormigón escobillado + gravilla compactada para 2 vehículos (SUV + compacto) y piso hormigón en pasillo lavandería"
     },
     "exclusiones": [
       "Trámites municipales GAD Portoviejo, tasas, permisos y honorarios de diseño o dirección técnica",
@@ -986,35 +988,35 @@
       "Aire acondicionado, electrodomésticos, línea blanca, cortinas y mobiliario suelto"
     ],
     "verificacion_cubierta": {
-      "tipo": "metalica_termoacustica",
+      "tipo": "metalica_galvalume_aislante",
       "aguas": 1,
-      "pendiente_pct": 25.0,
+      "pendiente_pct": 14.0,
       "direccion_caida": "posterior_4_3",
       "lado_alto": "frente_2_1",
       "cielo_raso": "gypsum_toda_la_vivienda",
       "altura_libre_cielo_m": 2.55,
       "altura_habitable_min_nec_m": 2.4,
       "altura_bajo_estructura_lado_bajo_m": 2.7,
-      "altura_bajo_estructura_lado_alto_m": 4.08,
-      "desnivel_cubierta_m": 1.38,
+      "altura_bajo_estructura_lado_alto_m": 3.47,
+      "desnivel_cubierta_m": 0.77,
       "plenum_min_m": 0.15,
-      "plenum_max_m": 1.53,
+      "plenum_max_m": 0.92,
       "alero_posterior_m": 0.45,
       "holgura_medianera_posterior_m": 0.25,
-      "altura_alero_posterior_npt_m": 2.59,
-      "altura_alero_posterior_rasante_m": 3.04,
-      "alero_frontal_m": 1.2,
-      "holgura_frente_calle_m": 0.6,
-      "altura_alero_frontal_npt_m": 4.38,
-      "altura_alero_frontal_rasante_m": 4.83,
+      "altura_alero_posterior_npt_m": 2.64,
+      "altura_alero_posterior_rasante_m": 3.09,
+      "alero_frontal_m": 0.8,
+      "holgura_frente_calle_m": 1.0,
+      "altura_alero_frontal_npt_m": 3.58,
+      "altura_alero_frontal_rasante_m": 4.03,
       "ancho_cubierta_con_aleros_m": 10.05,
-      "profundidad_cubierta_con_aleros_m": 7.15,
-      "factor_pendiente": 1.0308,
-      "area_inclinada_m2": 74.07,
+      "profundidad_cubierta_con_aleros_m": 6.75,
+      "factor_pendiente": 1.0098,
+      "area_inclinada_m2": 68.5,
       "todos_ambientes_cumplen": true,
       "alero_posterior_ok": true,
       "alero_frontal_ok": true,
-      "nota_sin_losa": "Al ser vivienda de 1 planta sin proyección a 2.º piso, se prescinde de losa de hormigón en cubierta: se usan vigas corona/amarre a h ≥ 2.70 m en lado bajo posterior y estructura metálica liviana con plancha termoacústica al 25 %. El cielo raso horizontal de gypsum a h = 2.55 m garantiza ≥ 2.40 m habitables en los 6 ambientes y crea una cámara de aire ventilada (0.15 m atrás → 1.53 m al frente).",
+      "nota_sin_losa": "Al ser vivienda de 1 planta sin proyección a 2.º piso, se prescinde de losa de hormigón en cubierta: se usan vigas corona/amarre a h ≥ 2.70 m en lado bajo posterior y estructura metálica liviana con cubierta al 14 %. El cielo raso horizontal de gypsum a h = 2.55 m garantiza ≥ 2.40 m habitables en los 6 ambientes y crea una cámara de aire ventilada (0.15 m atrás → 0.92 m al frente).",
       "ambientes": [
         {
           "id": "bano_master",
@@ -1025,9 +1027,9 @@
           "y_desde_posterior_max_m": 2.0,
           "altura_cielo_raso_m": 2.55,
           "altura_bajo_estructura_min_m": 2.7,
-          "altura_bajo_estructura_max_m": 3.2,
+          "altura_bajo_estructura_max_m": 2.98,
           "plenum_min_m": 0.15,
-          "plenum_max_m": 0.65,
+          "plenum_max_m": 0.43,
           "cumple_habitable": true
         },
         {
@@ -1039,9 +1041,9 @@
           "y_desde_posterior_max_m": 2.0,
           "altura_cielo_raso_m": 2.55,
           "altura_bajo_estructura_min_m": 2.7,
-          "altura_bajo_estructura_max_m": 3.2,
+          "altura_bajo_estructura_max_m": 2.98,
           "plenum_min_m": 0.15,
-          "plenum_max_m": 0.65,
+          "plenum_max_m": 0.43,
           "cumple_habitable": true
         },
         {
@@ -1052,10 +1054,10 @@
           "y_desde_posterior_min_m": 2.0,
           "y_desde_posterior_max_m": 5.5,
           "altura_cielo_raso_m": 2.55,
-          "altura_bajo_estructura_min_m": 3.2,
-          "altura_bajo_estructura_max_m": 4.08,
-          "plenum_min_m": 0.65,
-          "plenum_max_m": 1.53,
+          "altura_bajo_estructura_min_m": 2.98,
+          "altura_bajo_estructura_max_m": 3.47,
+          "plenum_min_m": 0.43,
+          "plenum_max_m": 0.92,
           "cumple_habitable": true
         },
         {
@@ -1067,9 +1069,9 @@
           "y_desde_posterior_max_m": 5.5,
           "altura_cielo_raso_m": 2.55,
           "altura_bajo_estructura_min_m": 2.7,
-          "altura_bajo_estructura_max_m": 4.08,
+          "altura_bajo_estructura_max_m": 3.47,
           "plenum_min_m": 0.15,
-          "plenum_max_m": 1.53,
+          "plenum_max_m": 0.92,
           "cumple_habitable": true
         },
         {
@@ -1081,9 +1083,9 @@
           "y_desde_posterior_max_m": 1.8,
           "altura_cielo_raso_m": 2.55,
           "altura_bajo_estructura_min_m": 2.7,
-          "altura_bajo_estructura_max_m": 3.15,
+          "altura_bajo_estructura_max_m": 2.95,
           "plenum_min_m": 0.15,
-          "plenum_max_m": 0.6,
+          "plenum_max_m": 0.4,
           "cumple_habitable": true
         },
         {
@@ -1094,10 +1096,10 @@
           "y_desde_posterior_min_m": 1.8,
           "y_desde_posterior_max_m": 5.5,
           "altura_cielo_raso_m": 2.55,
-          "altura_bajo_estructura_min_m": 3.15,
-          "altura_bajo_estructura_max_m": 4.08,
-          "plenum_min_m": 0.6,
-          "plenum_max_m": 1.53,
+          "altura_bajo_estructura_min_m": 2.95,
+          "altura_bajo_estructura_max_m": 3.47,
+          "plenum_min_m": 0.4,
+          "plenum_max_m": 0.92,
           "cumple_habitable": true
         }
       ]
@@ -1106,61 +1108,61 @@
       {
         "capitulo": "01. Preliminares y movimiento de tierras",
         "etapa": "obra_gris",
-        "subtotal_usd": 1290.34,
+        "subtotal_usd": 959.78,
         "items": 3
       },
       {
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "etapa": "obra_gris",
-        "subtotal_usd": 6311.86,
+        "subtotal_usd": 4208.61,
         "items": 5
       },
       {
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "etapa": "obra_gris",
-        "subtotal_usd": 4513.56,
+        "subtotal_usd": 3483.47,
         "items": 4
       },
       {
-        "capitulo": "04. Cubierta metálica 1 agua (25 % → posterior 4→3)",
+        "capitulo": "04. Cubierta metálica 1 agua (14 % → posterior 4→3)",
         "etapa": "obra_gris",
-        "subtotal_usd": 4648.81,
+        "subtotal_usd": 2861.25,
         "items": 4
       },
       {
         "capitulo": "05. Cisterna e instalaciones empotradas (gris)",
         "etapa": "obra_gris",
-        "subtotal_usd": 3828.0,
+        "subtotal_usd": 2650.0,
         "items": 4
       },
       {
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
         "etapa": "acabados",
-        "subtotal_usd": 5825.24,
+        "subtotal_usd": 3442.24,
         "items": 4
       },
       {
         "capitulo": "07. Cielos rasos (toda la vivienda), pisos y revestimientos",
         "etapa": "acabados",
-        "subtotal_usd": 3183.09,
+        "subtotal_usd": 2501.49,
         "items": 3
       },
       {
         "capitulo": "08. Carpintería, aluminio y portón motorizado",
         "etapa": "acabados",
-        "subtotal_usd": 4068.1,
+        "subtotal_usd": 3364.36,
         "items": 5
       },
       {
         "capitulo": "09. Baños, cocina y terminación MEP",
         "etapa": "acabados",
-        "subtotal_usd": 3316.0,
+        "subtotal_usd": 2624.0,
         "items": 5
       },
       {
         "capitulo": "10. Obras exteriores (acceso y estacionamiento)",
         "etapa": "acabados",
-        "subtotal_usd": 993.44,
+        "subtotal_usd": 555.61,
         "items": 2
       }
     ],
@@ -1172,8 +1174,8 @@
         "rubro": "Limpieza, desbroce, trazado y replanteo del terreno",
         "unidad": "m²",
         "cantidad": 147.08,
-        "precio_unitario_usd": 2.5,
-        "subtotal_usd": 367.7,
+        "precio_unitario_usd": 1.5,
+        "subtotal_usd": 220.62,
         "es_exterior": false,
         "formula": "Área total del lote GPS = 147.08 m²"
       },
@@ -1183,11 +1185,11 @@
         "capitulo": "01. Preliminares y movimiento de tierras",
         "rubro": "Excavación en zanjas de cimentación, cerramiento vial y cisterna",
         "unidad": "m³",
-        "cantidad": 36.81,
-        "precio_unitario_usd": 9.5,
-        "subtotal_usd": 349.7,
+        "cantidad": 28.52,
+        "precio_unitario_usd": 8.0,
+        "subtotal_usd": 228.16,
         "es_exterior": false,
-        "formula": "Cimentación (23.3) + cerramiento vial (4.0) + cisterna (9.5) m³"
+        "formula": "Cimentación (19.6) + cerramiento vial (3.1) + cisterna (5.8) m³"
       },
       {
         "codigo": "PRE-03",
@@ -1196,8 +1198,8 @@
         "rubro": "Relleno compactado con material de mejoramiento para NPT +0.45 m",
         "unidad": "m³",
         "cantidad": 30.97,
-        "precio_unitario_usd": 18.5,
-        "subtotal_usd": 572.94,
+        "precio_unitario_usd": 16.5,
+        "subtotal_usd": 511.0,
         "es_exterior": false,
         "formula": "(Huella 52.25 + acceso 2.80 m²) × NPT 0.45 m × 1.25 compact."
       },
@@ -1207,35 +1209,35 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Replantillo de hormigón simple f'c=14 MPa (e = 5 cm)",
         "unidad": "m²",
-        "cantidad": 22.04,
-        "precio_unitario_usd": 9.5,
-        "subtotal_usd": 209.38,
+        "cantidad": 19.32,
+        "precio_unitario_usd": 8.0,
+        "subtotal_usd": 154.56,
         "es_exterior": false,
-        "formula": "12 plintos (1×1 m) + zanjas de vigas de cimentación (45.5 ml)"
+        "formula": "12 plintos (0.95×0.95 m) + vigas cim. netas (28.3 ml)"
       },
       {
         "codigo": "EST-02",
         "etapa": "obra_gris",
         "capitulo": "02. Cimentación y estructura (1 planta)",
-        "rubro": "Hormigón armado f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso)",
+        "rubro": "Hormigón f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso; sin acero)",
         "unidad": "m³",
-        "cantidad": 7.58,
-        "precio_unitario_usd": 195.0,
-        "subtotal_usd": 1478.1,
+        "cantidad": 5.58,
+        "precio_unitario_usd": 155.0,
+        "subtotal_usd": 864.9,
         "es_exterior": false,
-        "formula": "12 plintos (3.60 m³) + 45.5 ml vigas cim. 25×35 cm (3.98 m³)"
+        "formula": "12 plintos (3.25 m³) + 28.3 ml vigas cim. 25×30 netas (2.33 m³)"
       },
       {
         "codigo": "EST-03",
         "etapa": "obra_gris",
         "capitulo": "02. Cimentación y estructura (1 planta)",
-        "rubro": "Hormigón armado f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona",
+        "rubro": "Hormigón f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona (sin acero)",
         "unidad": "m³",
-        "cantidad": 4.96,
-        "precio_unitario_usd": 215.0,
-        "subtotal_usd": 1066.4,
+        "cantidad": 4.16,
+        "precio_unitario_usd": 170.0,
+        "subtotal_usd": 707.2,
         "es_exterior": false,
-        "formula": "12 col. 25×25 cm (2.99 m³) + vigas corona/amarre (1.96 m³)"
+        "formula": "12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.43 m³)"
       },
       {
         "codigo": "EST-04",
@@ -1243,11 +1245,11 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Acero de refuerzo fy=420 MPa suministrado, figurado y colocado",
         "unidad": "kg",
-        "cantidad": 1316.0,
-        "precio_unitario_usd": 1.85,
-        "subtotal_usd": 2434.6,
+        "cantidad": 876.0,
+        "precio_unitario_usd": 1.7,
+        "subtotal_usd": 1489.2,
         "es_exterior": false,
-        "formula": "Cuantía estimada NEC-SE-HM (1 planta M4): 105 kg/m³ × 12.54 m³"
+        "formula": "Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.74 m³"
       },
       {
         "codigo": "EST-05",
@@ -1256,8 +1258,8 @@
         "rubro": "Contrapiso hormigón simple f'c=18 MPa (e = 10 cm) con malla electrosoldada y polietileno",
         "unidad": "m²",
         "cantidad": 52.25,
-        "precio_unitario_usd": 21.5,
-        "subtotal_usd": 1123.38,
+        "precio_unitario_usd": 19.0,
+        "subtotal_usd": 992.75,
         "es_exterior": false,
         "formula": "Área cubierta vivienda = 52.25 m²"
       },
@@ -1267,11 +1269,11 @@
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "rubro": "Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda",
         "unidad": "m²",
-        "cantidad": 84.35,
-        "precio_unitario_usd": 22.0,
-        "subtotal_usd": 1855.7,
+        "cantidad": 75.75,
+        "precio_unitario_usd": 17.0,
+        "subtotal_usd": 1287.75,
         "es_exterior": false,
-        "formula": "Perímetro 30.0 m (h=2.70→4.08 m) − vanos (12.0 m²) − col."
+        "formula": "Perímetro 30.0 m (h=2.70→3.47 m) − vanos (12.0 m²) − col."
       },
       {
         "codigo": "MAM-02",
@@ -1280,8 +1282,8 @@
         "rubro": "Mampostería de bloque vibrado e=12 cm en particiones interiores",
         "unidad": "m²",
         "cantidad": 34.32,
-        "precio_unitario_usd": 19.5,
-        "subtotal_usd": 669.24,
+        "precio_unitario_usd": 14.5,
+        "subtotal_usd": 497.64,
         "es_exterior": false,
         "formula": "Particiones 15.47 ml × h=2.70 m − 4 puertas (7.5 m²)"
       },
@@ -1290,12 +1292,12 @@
         "etapa": "obra_gris",
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "rubro": "Cerramiento vial NUEVO en frentes 2→1 y 1→4 (cimiento simple + bloque e=15 cm h=2.20 m + pilares)",
-        "unidad": "m²",
-        "cantidad": 43.93,
-        "precio_unitario_usd": 34.0,
-        "subtotal_usd": 1493.62,
+        "unidad": "ml",
+        "cantidad": 19.97,
+        "precio_unitario_usd": 64.0,
+        "subtotal_usd": 1278.08,
         "es_exterior": true,
-        "formula": "Frentes calle 2→1 y 1→4 (26.47 ml − vanos 6.50 ml) × h=2.20 m"
+        "formula": "Frentes calle 2→1 y 1→4 (26.47 ml − vanos 6.50 ml) = 19.97 ml (h=2.20 m → 43.9 m²)"
       },
       {
         "codigo": "MAM-04",
@@ -1304,70 +1306,70 @@
         "rubro": "Pilares reforzados y base guía para portón corredizo 5.40 m y puerta peatonal",
         "unidad": "u",
         "cantidad": 3.0,
-        "precio_unitario_usd": 165.0,
-        "subtotal_usd": 495.0,
+        "precio_unitario_usd": 140.0,
+        "subtotal_usd": 420.0,
         "es_exterior": true,
         "formula": "2 pilares reforzados para portón motorizado 5.40 m + 1 para puerta peatonal"
       },
       {
         "codigo": "CUB-01",
         "etapa": "obra_gris",
-        "capitulo": "04. Cubierta metálica 1 agua (25 % → posterior 4→3)",
-        "rubro": "Estructura metálica liviana (vigas/correas tubo estructural con anticorrosivo) para 1 agua 25 %",
+        "capitulo": "04. Cubierta metálica 1 agua (14 % → posterior 4→3)",
+        "rubro": "Estructura metálica liviana (vigas/correas tubo estructural con anticorrosivo) para 1 agua 14 %",
         "unidad": "m²",
-        "cantidad": 74.07,
-        "precio_unitario_usd": 24.0,
-        "subtotal_usd": 1777.68,
+        "cantidad": 68.5,
+        "precio_unitario_usd": 18.5,
+        "subtotal_usd": 1267.25,
         "es_exterior": false,
-        "formula": "Área inclinada 1 agua 25 % (10.05×7.15 m × 1.0308)"
+        "formula": "Área inclinada 1 agua 14 % (10.05×6.75 m × 1.0098)"
       },
       {
         "codigo": "CUB-02",
         "etapa": "obra_gris",
-        "capitulo": "04. Cubierta metálica 1 agua (25 % → posterior 4→3)",
-        "rubro": "Plancha metálica termoacústica con poliuretano (área inclinada real con aleros)",
+        "capitulo": "04. Cubierta metálica 1 agua (14 % → posterior 4→3)",
+        "rubro": "Cubierta galvalume prepintado + lámina aislante termoacústica (área inclinada real con aleros)",
         "unidad": "m²",
-        "cantidad": 74.07,
-        "precio_unitario_usd": 28.5,
-        "subtotal_usd": 2110.99,
+        "cantidad": 68.5,
+        "precio_unitario_usd": 17.0,
+        "subtotal_usd": 1164.5,
         "es_exterior": false,
-        "formula": "Plancha termoacústica con aleros (frontal 1.20 m, post. 0.45 m)"
+        "formula": "Galvalume + aislante con aleros (frontal 0.80 m, post. 0.45 m)"
       },
       {
         "codigo": "CUB-03",
         "etapa": "obra_gris",
-        "capitulo": "04. Cubierta metálica 1 agua (25 % → posterior 4→3)",
-        "rubro": "Remates perimetrales (flashing), canaleta y bajantes PVC aguas lluvias en borde posterior 4→3",
+        "capitulo": "04. Cubierta metálica 1 agua (14 % → posterior 4→3)",
+        "rubro": "Canaleta borde posterior 4→3, remates perimetrales (flashing) y bajantes PVC aguas lluvias",
         "unidad": "ml",
-        "cantidad": 40.84,
-        "precio_unitario_usd": 14.5,
-        "subtotal_usd": 592.18,
+        "cantidad": 39.73,
+        "precio_unitario_usd": 8.5,
+        "subtotal_usd": 337.7,
         "es_exterior": false,
-        "formula": "Canaleta borde post. (10.1 ml) + remate frontal/laterales + bajantes PVC"
+        "formula": "Canaleta post. (10.1 ml) + flashing perim. (23.7 ml) + bajantes PVC (6 ml)"
       },
       {
         "codigo": "CUB-04",
         "etapa": "obra_gris",
-        "capitulo": "04. Cubierta metálica 1 agua (25 % → posterior 4→3)",
-        "rubro": "Cubierta liviana semicubierta en pasillo lavandería (P1–P4)",
+        "capitulo": "04. Cubierta metálica 1 agua (14 % → posterior 4→3)",
+        "rubro": "Cubierta liviana semicubierta neta en pasillo lavandería P1–P4 (descontado alero oeste)",
         "unidad": "m²",
-        "cantidad": 4.42,
-        "precio_unitario_usd": 38.0,
-        "subtotal_usd": 167.96,
+        "cantidad": 3.06,
+        "precio_unitario_usd": 30.0,
+        "subtotal_usd": 91.8,
         "es_exterior": true,
-        "formula": "Área pasillo lavandería P1–P4 = 4.42 m²"
+        "formula": "Pasillo lavandería (4.42 m²) − traslape alero oeste (0.40 m) = 3.06 m²"
       },
       {
         "codigo": "MEP-G01",
         "etapa": "obra_gris",
         "capitulo": "05. Cisterna e instalaciones empotradas (gris)",
-        "rubro": "Cisterna subterránea hormigón armado 4.0 m³ impermeabilizada con tapa sanitaria",
+        "rubro": "Cisterna subterránea polietileno 3.0 m³ (3.000 L) con base hormigón y losa/tapa sanitaria",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 1350.0,
-        "subtotal_usd": 1350.0,
+        "precio_unitario_usd": 850.0,
+        "subtotal_usd": 850.0,
         "es_exterior": true,
-        "formula": "Cisterna subterránea 4.0 m³ (prof. 2.2 m)"
+        "formula": "Cisterna polietileno 3.0 m³ (3000 L, prof. 1.9 m) con tapa"
       },
       {
         "codigo": "MEP-G02",
@@ -1376,8 +1378,8 @@
         "rubro": "Red interna agua potable PVC presión empotrada (baños, cocina, lavandería y cisterna)",
         "unidad": "pto",
         "cantidad": 16.0,
-        "precio_unitario_usd": 38.0,
-        "subtotal_usd": 608.0,
+        "precio_unitario_usd": 30.0,
+        "subtotal_usd": 480.0,
         "es_exterior": false,
         "formula": "2 baños + cocina + lavandería + 2 llaves exteriores + impulsión cisterna"
       },
@@ -1388,8 +1390,8 @@
         "rubro": "Red de desagüe sanitario PVC + cajas de registro + conexión a red municipal de alcantarillado",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 1150.0,
-        "subtotal_usd": 1150.0,
+        "precio_unitario_usd": 780.0,
+        "subtotal_usd": 780.0,
         "es_exterior": false,
         "formula": "Desagüe completo de 2 baños, cocina y lavandería hasta red municipal frente 2→1"
       },
@@ -1400,8 +1402,8 @@
         "rubro": "Canalización eléctrica empotrada (tubería conduit, cajas y acometida hasta tablero)",
         "unidad": "pto",
         "cantidad": 30.0,
-        "precio_unitario_usd": 24.0,
-        "subtotal_usd": 720.0,
+        "precio_unitario_usd": 18.0,
+        "subtotal_usd": 540.0,
         "es_exterior": false,
         "formula": "Puntos iluminación y tomas en 6 ambientes + exteriores + punto motor portón"
       },
@@ -1409,49 +1411,49 @@
         "codigo": "ACA-01",
         "etapa": "acabados",
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
-        "rubro": "Enlucido paleteado interior y exterior de vivienda (incluye filos y boquillas)",
+        "rubro": "Enlucido paleteado exterior e interior visible hasta cielo raso h=2.55 m (sin plenum oculto)",
         "unidad": "m²",
-        "cantidad": 237.34,
-        "precio_unitario_usd": 9.5,
-        "subtotal_usd": 2254.73,
+        "cantidad": 203.37,
+        "precio_unitario_usd": 7.2,
+        "subtotal_usd": 1464.26,
         "es_exterior": false,
-        "formula": "2 caras muros ext. (168.7 m²) + 2 caras int. (68.6 m²)"
+        "formula": "Cara ext. (75.7) + cara int. h≤2.60m (62.1) + 2 caras part. (65.6) m²"
       },
       {
         "codigo": "ACA-02",
         "etapa": "acabados",
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
-        "rubro": "Empaste y pintura látex lavable interior + pintura exterior elastomérica (2 manos)",
+        "rubro": "Empaste y pintura látex lavable interior (h≤2.55 m) + pintura exterior elastomérica (2 manos)",
         "unidad": "m²",
-        "cantidad": 205.52,
-        "precio_unitario_usd": 6.8,
-        "subtotal_usd": 1397.54,
+        "cantidad": 171.54,
+        "precio_unitario_usd": 5.2,
+        "subtotal_usd": 892.01,
         "es_exterior": false,
-        "formula": "Superficie enlucida (237.3 m²) − cerámica húmeda baños (31.8 m²)"
+        "formula": "Superficie enlucida visible (203.4 m²) − cerámica baños (31.8 m²)"
       },
       {
         "codigo": "ACA-03",
         "etapa": "acabados",
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
-        "rubro": "Rehabilitación de 2 cerramientos medianeros existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura",
+        "rubro": "Rehabilitación selectiva 2 medianeras existentes (4→3 y 3→2): resane/pintura visible + sellado atrás",
         "unidad": "m²",
         "cantidad": 57.99,
-        "precio_unitario_usd": 15.5,
-        "subtotal_usd": 898.85,
+        "precio_unitario_usd": 8.5,
+        "subtotal_usd": 492.92,
         "es_exterior": true,
-        "formula": "2 medianeras existentes (4→3 y 3→2: 26.36 ml) × h=2.20 m (sin muro nuevo)"
+        "formula": "2 medianeras (16.86 ml visibles resane/pintura + 9.50 ml atrás sellado) × h=2.20 m"
       },
       {
         "codigo": "ACA-04",
         "etapa": "acabados",
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
-        "rubro": "Enlucido y pintura (ambas caras) de cerramiento vial nuevo en frentes 2→1 y 1→4",
+        "rubro": "Acabado cerramiento vial nuevo: enlucido y pintura cara calle + sellador bloque visto cara interna",
         "unidad": "m²",
-        "cantidad": 87.87,
-        "precio_unitario_usd": 14.5,
-        "subtotal_usd": 1274.12,
+        "cantidad": 43.93,
+        "precio_unitario_usd": 13.5,
+        "subtotal_usd": 593.05,
         "es_exterior": true,
-        "formula": "Ambas caras cerramiento vial nuevo (2 × 43.93 m²)"
+        "formula": "Cerramiento vial 19.97 ml × h=2.20 m (cara calle enlucido+pintura; cara int. bloque visto sellado)"
       },
       {
         "codigo": "CIE-01",
@@ -1460,8 +1462,8 @@
         "rubro": "Cielo raso horizontal de gypsum en TODA la vivienda (h=2.55 m, estructura metálica, masillado y pintura)",
         "unidad": "m²",
         "cantidad": 52.25,
-        "precio_unitario_usd": 22.5,
-        "subtotal_usd": 1175.62,
+        "precio_unitario_usd": 17.5,
+        "subtotal_usd": 914.38,
         "es_exterior": false,
         "formula": "Cielo raso gypsum TODA la vivienda (6 ambientes, h=2.55 m) = 52.25 m²"
       },
@@ -1472,8 +1474,8 @@
         "rubro": "Piso de cerámica económica (45×45 cm) con pegamento, emporado y rodapiés en toda la vivienda",
         "unidad": "m²",
         "cantidad": 52.25,
-        "precio_unitario_usd": 23.5,
-        "subtotal_usd": 1227.88,
+        "precio_unitario_usd": 18.5,
+        "subtotal_usd": 966.62,
         "es_exterior": false,
         "formula": "Área cubierta 6 ambientes = 52.25 m²"
       },
@@ -1484,8 +1486,8 @@
         "rubro": "Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m)",
         "unidad": "m²",
         "cantidad": 31.82,
-        "precio_unitario_usd": 24.5,
-        "subtotal_usd": 779.59,
+        "precio_unitario_usd": 19.5,
+        "subtotal_usd": 620.49,
         "es_exterior": false,
         "formula": "Perímetro 2 baños (16.6 ml) × h=2.20 m − puertas/ventanas"
       },
@@ -1496,8 +1498,8 @@
         "rubro": "Puertas exteriores de vivienda (principal 1.00 m y servicio cocina 0.90 m) metálica/madera reforzada",
         "unidad": "u",
         "cantidad": 2.0,
-        "precio_unitario_usd": 290.0,
-        "subtotal_usd": 580.0,
+        "precio_unitario_usd": 250.0,
+        "subtotal_usd": 500.0,
         "es_exterior": false,
         "formula": "Puerta principal (1.00 m) + puerta servicio cocina (0.90 m)"
       },
@@ -1508,8 +1510,8 @@
         "rubro": "Puertas interiores batientes MDF/madera económica con marco y cerradura",
         "unidad": "u",
         "cantidad": 4.0,
-        "precio_unitario_usd": 155.0,
-        "subtotal_usd": 620.0,
+        "precio_unitario_usd": 135.0,
+        "subtotal_usd": 540.0,
         "es_exterior": false,
         "formula": "Dorm. máster (0.95) + baño máster (0.90) + vestidor (0.85) + baño social (0.85)"
       },
@@ -1520,8 +1522,8 @@
         "rubro": "Puerta peatonal metálica exterior (1.10 m) en cerramiento frontal 2→1 con cerradura",
         "unidad": "u",
         "cantidad": 1.0,
-        "precio_unitario_usd": 260.0,
-        "subtotal_usd": 260.0,
+        "precio_unitario_usd": 220.0,
+        "subtotal_usd": 220.0,
         "es_exterior": true,
         "formula": "Puerta peatonal exterior 1.10 m en cerramiento 2→1"
       },
@@ -1532,8 +1534,8 @@
         "rubro": "Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala)",
         "unidad": "m²",
         "cantidad": 7.98,
-        "precio_unitario_usd": 95.0,
-        "subtotal_usd": 758.1,
+        "precio_unitario_usd": 82.0,
+        "subtotal_usd": 654.36,
         "es_exterior": false,
         "formula": "6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.98 m²"
       },
@@ -1541,13 +1543,13 @@
         "codigo": "CAR-05",
         "etapa": "acabados",
         "capitulo": "08. Carpintería, aluminio y portón motorizado",
-        "rubro": "Portón vehicular metálico corredizo 5.40 m con motor eléctrico, cremallera, 2 controles y punto eléctrico",
+        "rubro": "Portón vehicular metálico corredizo 5.40 m con motor eléctrico, cremallera, 2 controles (cerrajero local)",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 1850.0,
-        "subtotal_usd": 1850.0,
+        "precio_unitario_usd": 1450.0,
+        "subtotal_usd": 1450.0,
         "es_exterior": true,
-        "formula": "Portón corredizo 5.40 m con motor eléctrico desde el inicio (frente 2→1 junto a P2)"
+        "formula": "Portón corredizo 5.40 m con motor eléctrico desde el inicio (cerrajero local, frente 2→1)"
       },
       {
         "codigo": "EQP-01",
@@ -1556,8 +1558,8 @@
         "rubro": "Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)",
         "unidad": "u",
         "cantidad": 2.0,
-        "precio_unitario_usd": 420.0,
-        "subtotal_usd": 840.0,
+        "precio_unitario_usd": 360.0,
+        "subtotal_usd": 720.0,
         "es_exterior": false,
         "formula": "Baño máster + Baño social completo (4.0 m²)"
       },
@@ -1565,13 +1567,13 @@
         "codigo": "EQP-02",
         "etapa": "acabados",
         "capitulo": "09. Baños, cocina y terminación MEP",
-        "rubro": "Mueble lineal de cocina en melamina + mesón económico + fregadero 1 pozo y grifería",
+        "rubro": "Mesón lineal de cocina en hormigón revestido + puertas melamina + fregadero 1 pozo y grifería",
         "unidad": "ml",
         "cantidad": 3.2,
-        "precio_unitario_usd": 280.0,
-        "subtotal_usd": 896.0,
+        "precio_unitario_usd": 195.0,
+        "subtotal_usd": 624.0,
         "es_exterior": false,
-        "formula": "Mesón lineal cocina integrada (~3.20 ml)"
+        "formula": "Mesón lineal hormigón revestido + puertas melamina cocina integrada (~3.20 ml)"
       },
       {
         "codigo": "EQP-03",
@@ -1580,8 +1582,8 @@
         "rubro": "Lavadero/piedra con grifería y puntos completos para lavadora en pasillo lavandería",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 220.0,
-        "subtotal_usd": 220.0,
+        "precio_unitario_usd": 190.0,
+        "subtotal_usd": 190.0,
         "es_exterior": true,
         "formula": "Lavadero + llaves lavadora en pasillo P1–P4"
       },
@@ -1589,13 +1591,13 @@
         "codigo": "EQP-04",
         "etapa": "acabados",
         "capitulo": "09. Baños, cocina y terminación MEP",
-        "rubro": "Equipo hidroneumático / bomba de presión 0.5–1 HP instalada para cisterna 4.0 m³",
+        "rubro": "Equipo hidroneumático / bomba de presión 0.5–1 HP instalada para cisterna 3.0 m³",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 380.0,
-        "subtotal_usd": 380.0,
+        "precio_unitario_usd": 330.0,
+        "subtotal_usd": 330.0,
         "es_exterior": true,
-        "formula": "Bomba/hidroneumático para cisterna 4.0 m³"
+        "formula": "Bomba/hidroneumático para cisterna 3.0 m³"
       },
       {
         "codigo": "EQP-05",
@@ -1604,8 +1606,8 @@
         "rubro": "Terminación eléctrica (tablero, breakers, puesta a tierra, placas, tomas y luminarias LED en gypsum)",
         "unidad": "glb",
         "cantidad": 1.0,
-        "precio_unitario_usd": 980.0,
-        "subtotal_usd": 980.0,
+        "precio_unitario_usd": 760.0,
+        "subtotal_usd": 760.0,
         "es_exterior": false,
         "formula": "Tablero, breakers, tierra, placas, tomas y luminarias LED empotradas en gypsum"
       },
@@ -1616,8 +1618,8 @@
         "rubro": "Acceso peatonal pavimentado con gradas y rampa en hormigón antideslizante hacia NPT +0.45 m",
         "unidad": "m²",
         "cantidad": 2.8,
-        "precio_unitario_usd": 45.0,
-        "subtotal_usd": 126.0,
+        "precio_unitario_usd": 38.0,
+        "subtotal_usd": 106.4,
         "es_exterior": true,
         "formula": "Polígono acceso peatonal (gradas + rampa NPT +0.45 m) = 2.80 m²"
       },
@@ -1625,13 +1627,13 @@
         "codigo": "EXT-02",
         "etapa": "acabados",
         "capitulo": "10. Obras exteriores (acceso y estacionamiento)",
-        "rubro": "Piso de estacionamiento 2 vehículos (hormigón escobillado e=10 cm) y piso pasillo lavandería",
+        "rubro": "Huellas vehiculares hormigón escobillado + gravilla compactada (2 autos) y piso hormigón lavandería",
         "unidad": "m²",
         "cantidad": 30.98,
-        "precio_unitario_usd": 28.0,
-        "subtotal_usd": 867.44,
+        "precio_unitario_usd": 14.5,
+        "subtotal_usd": 449.21,
         "es_exterior": true,
-        "formula": "Estacionamiento SUV (14.6) + compacto (12.0) + pasillo lav. (4.4) m²"
+        "formula": "Huellas hormigón + gravilla SUV (14.6) + compacto (12.0) + piso lav. (4.4) m²"
       }
     ]
   },

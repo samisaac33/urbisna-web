@@ -163,9 +163,9 @@ class Cubierta(BaseModel):
     lado_alto: str = "frente_2_1"
     altura_libre_cielo_m: float = 2.55
     altura_bajo_estructura_lado_bajo_m: float = 2.70
-    altura_bajo_estructura_lado_alto_m: float = 4.08
+    altura_bajo_estructura_lado_alto_m: float = 3.47
     plenum_min_m: float = 0.15
-    alero_frontal_m: float = 1.20
+    alero_frontal_m: float = 0.80
     alero_posterior_m: float = 0.45
     alero_lateral_oeste_m: float = 0.40
     alero_lateral_este_m: float = 0.15

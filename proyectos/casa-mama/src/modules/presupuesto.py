@@ -143,10 +143,10 @@ def verificar_alturas_cubierta(geom: ProjectGeometry) -> dict[str, Any]:
         "alero_frontal_ok": alero_front_ok,
         "nota_sin_losa": (
             "Al ser vivienda de 1 planta sin proyección a 2.º piso, se prescinde de losa "
-            "de hormigón en cubierta: se usan vigas corona/amarre a h ≥ 2.70 m en lado bajo "
-            "posterior y estructura metálica liviana con plancha termoacústica al 25 %. "
-            "El cielo raso horizontal de gypsum a h = 2.55 m garantiza ≥ 2.40 m habitables "
-            "en los 6 ambientes y crea una cámara de aire ventilada (0.15 m atrás → 1.53 m al frente)."
+            f"de hormigón en cubierta: se usan vigas corona/amarre a h ≥ {h_bajo:.2f} m en lado bajo "
+            f"posterior y estructura metálica liviana con cubierta al {cub.pendiente_pct:.0f} %. "
+            f"El cielo raso horizontal de gypsum a h = {h_cielo:.2f} m garantiza ≥ 2.40 m habitables "
+            f"en los 6 ambientes y crea una cámara de aire ventilada ({min_plenum_global:.2f} m atrás → {h_alto - h_cielo:.2f} m al frente)."
         ),
         "ambientes": ambientes_check,
     }
@@ -235,36 +235,57 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
     vanos_banos_area = (0.90 + 0.85) * h_puerta + (0.90 + 0.80) * 0.60
     area_ceramica_banos = max(0.0, perim_banos * 2.20 - vanos_banos_area)
 
-    # Enlucido y pintura vivienda (2 caras de muros exteriores + 2 caras particiones)
-    area_enlucido_casa = (area_muro_ext_neta * 2.0) + (area_muro_int_neta * 2.0)
+    # Enlucido y pintura vivienda: cara exterior completa + caras interiores SOLO hasta
+    # cielo raso (h_cielo + 0.05 m), evitando presupuestar acabado fino en plenum oculto.
+    h_cielo_acab = float(verif_cub["altura_libre_cielo_m"]) + 0.05
+    area_muro_ext_cara_int = max(
+        0.0, (perim_casa * h_cielo_acab) - area_puertas_ext - area_ventanas
+    ) * 0.94
+    area_muro_int_visible = max(0.0, ml_particiones * h_cielo_acab - area_puertas_int)
+    area_enlucido_casa = area_muro_ext_neta + area_muro_ext_cara_int + (area_muro_int_visible * 2.0)
     area_pintura_casa = max(0.0, area_enlucido_casa - area_ceramica_banos)
 
-    # Estructura 1 planta (12 columnas ejes 1–4 × A–C, zapatas + vigas cimentación M4)
+    # Estructura 1 planta (12 columnas ejes 1–4 × A–C, zapatas + vigas riostra M4 sin solape)
     n_col = 12
-    ml_vigas_cim = perim_casa + ml_particiones
-    vol_plintos = n_col * (1.00 * 1.00 * 0.30)
-    vol_vcim = ml_vigas_cim * (0.25 * 0.35)
+    ml_vigas_est = perim_casa + (ml_particiones * 0.55)
+    ml_tabiques_sec = ml_particiones * 0.45
+    ml_vcim_neto = max(0.0, ml_vigas_est - n_col * 0.85)  # descuenta tramo dentro de plintos
+    vol_plintos = n_col * (0.95 * 0.95 * 0.30)
+    vol_vcim = ml_vcim_neto * (0.25 * 0.30) + ml_tabiques_sec * (0.15 * 0.20)
     vol_cim_total = vol_plintos + vol_vcim
 
-    area_replantillo = n_col * 1.00 + max(0.0, ml_vigas_cim - n_col * 1.00) * 0.30
-    vol_columnas = n_col * (0.25 * 0.25 * (h_prom + 0.60))
-    vol_vigas_corona = perim_casa * (0.20 * 0.25) + ml_particiones * (0.15 * 0.20)
+    area_replantillo = n_col * (0.95 * 0.95) + ml_vcim_neto * 0.30
+    vol_columnas = n_col * (0.25 * 0.25 * (h_prom + 0.55))
+    vol_vigas_corona = perim_casa * (0.20 * 0.20) + (ml_particiones * 0.55) * (0.15 * 0.18)
     vol_est_sup = vol_columnas + vol_vigas_corona
-    acero_kg = (vol_cim_total + vol_est_sup) * 105.0
+    cuantia_acero = 90.0  # kg/m³ realista NEC 1 planta techo metálico liviano (suelo M4)
+    acero_kg = (vol_cim_total + vol_est_sup) * cuantia_acero
 
     # Movimiento de tierras
-    vol_exc_cim = n_col * (1.10 * 1.10 * 1.10) + max(0.0, ml_vigas_cim - n_col) * (0.40 * 0.55)
-    vol_exc_cerr = ml_cerr_vial_neto * (0.40 * 0.50)
-    vol_exc_cisterna = (arq.cisterna.volumen_m3 / 1.55) * (arq.cisterna.profundidad_m + 0.25) * 1.5
+    vol_exc_cim = n_col * (1.05 * 1.05 * 1.05) + ml_vcim_neto * (0.40 * 0.50)
+    vol_exc_cerr = ml_cerr_vial_neto * (0.35 * 0.45)
+    vol_exc_cisterna = (arq.cisterna.volumen_m3 / 1.55) * (arq.cisterna.profundidad_m + 0.25) * 1.4
     vol_exc_total = vol_exc_cim + vol_exc_cerr + vol_exc_cisterna
     vol_relleno_npt = (area_cubierta + area_acceso) * npt * 1.25
 
-    # Cubierta: remates perimetrales + canaleta posterior + bajantes
+    # Cubierta: remates perimetrales + canaleta posterior + bajantes + lavandería neta
     ancho_cub = float(verif_cub["ancho_cubierta_con_aleros_m"])
     prof_cub = float(verif_cub["profundidad_cubierta_con_aleros_m"])
     f_pend = float(verif_cub["factor_pendiente"])
     area_cub_incl = float(verif_cub["area_inclinada_m2"])
-    ml_canal_remates = ancho_cub * 2.0 + (prof_cub * f_pend) * 2.0 + 6.0  # incluye bajantes
+    pend_pct = float(verif_cub["pendiente_pct"])
+    ml_canaleta_post = ancho_cub
+    ml_flashing = ancho_cub + (prof_cub * f_pend) * 2.0
+    ml_bajantes = 6.0
+    ml_canal_remates = ml_canaleta_post + ml_flashing + ml_bajantes
+
+    # Descuenta traslape parcial del alero lateral oeste sobre pasillo lavandería
+    alero_oeste_m = float(arq.cubierta.alero_lateral_oeste_m)
+    area_cub_lav_neta = max(0.0, area_lav - alero_oeste_m * 3.40)
+
+    # Medianeras existentes: tramo visible vs tramo posterior detrás de vivienda (W = 9.50 m)
+    ml_med_oculta = min(ml_medianeras, W)
+    ml_med_visible = max(0.0, ml_medianeras - ml_med_oculta)
 
     # Puntos MEP orientativos (2 baños + cocina + lavandería + cisterna)
     ptos_agua = 16.0  # 2 inodoros, 2 lavamanos, 2 duchas, 1 fregadero, 2 lavandería, 2 exteriores, llaves paso/cisterna
@@ -282,11 +303,11 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
         ),
         "EST-01": (
             round(area_replantillo, 2),
-            f"{n_col} plintos (1×1 m) + zanjas de vigas de cimentación ({ml_vigas_cim:.1f} ml)",
+            f"{n_col} plintos (0.95×0.95 m) + vigas cim. netas ({ml_vcim_neto:.1f} ml)",
         ),
         "EST-02": (
             round(vol_cim_total, 2),
-            f"{n_col} plintos ({vol_plintos:.2f} m³) + {ml_vigas_cim:.1f} ml vigas cim. 25×35 cm ({vol_vcim:.2f} m³)",
+            f"{n_col} plintos ({vol_plintos:.2f} m³) + {ml_vcim_neto:.1f} ml vigas cim. 25×30 netas ({vol_vcim:.2f} m³)",
         ),
         "EST-03": (
             round(vol_est_sup, 2),
@@ -294,7 +315,7 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
         ),
         "EST-04": (
             round(acero_kg, 0),
-            f"Cuantía estimada NEC-SE-HM (1 planta M4): 105 kg/m³ × {vol_cim_total + vol_est_sup:.2f} m³",
+            f"Cuantía NEC-SE-HM (1 planta techo liviano M4): {cuantia_acero:.0f} kg/m³ × {vol_cim_total + vol_est_sup:.2f} m³",
         ),
         "EST-05": (round(area_cubierta, 2), f"Área cubierta vivienda = {area_cubierta:.2f} m²"),
         "MAM-01": (
@@ -306,42 +327,48 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
             f"Particiones {ml_particiones:.2f} ml × h={h_particion:.2f} m − {len(puertas_int_casa)} puertas ({area_puertas_int:.1f} m²)",
         ),
         "MAM-03": (
-            round(area_cerr_vial, 2),
-            f"Frentes calle 2→1 y 1→4 ({ml_frentes:.2f} ml − vanos {ancho_vanos_cerr:.2f} ml) × h={h_cerr:.2f} m",
+            round(ml_cerr_vial_neto, 2),
+            f"Frentes calle 2→1 y 1→4 ({ml_frentes:.2f} ml − vanos {ancho_vanos_cerr:.2f} ml) = {ml_cerr_vial_neto:.2f} ml (h={h_cerr:.2f} m → {area_cerr_vial:.1f} m²)",
         ),
         "MAM-04": (3.0, "2 pilares reforzados para portón motorizado 5.40 m + 1 para puerta peatonal"),
         "CUB-01": (
             round(area_cub_incl, 2),
-            f"Área inclinada 1 agua 25 % ({ancho_cub:.2f}×{prof_cub:.2f} m × {f_pend:.4f})",
+            f"Área inclinada 1 agua {pend_pct:.0f} % ({ancho_cub:.2f}×{prof_cub:.2f} m × {f_pend:.4f})",
         ),
         "CUB-02": (
             round(area_cub_incl, 2),
-            f"Plancha termoacústica con aleros (frontal {verif_cub['alero_frontal_m']:.2f} m, post. {verif_cub['alero_posterior_m']:.2f} m)",
+            f"Galvalume + aislante con aleros (frontal {verif_cub['alero_frontal_m']:.2f} m, post. {verif_cub['alero_posterior_m']:.2f} m)",
         ),
         "CUB-03": (
             round(ml_canal_remates, 2),
-            f"Canaleta borde post. ({ancho_cub:.1f} ml) + remate frontal/laterales + bajantes PVC",
+            f"Canaleta post. ({ml_canaleta_post:.1f} ml) + flashing perim. ({ml_flashing:.1f} ml) + bajantes PVC ({ml_bajantes:.0f} ml)",
         ),
-        "CUB-04": (round(area_lav, 2), f"Área pasillo lavandería P1–P4 = {area_lav:.2f} m²"),
-        "MEP-G01": (1.0, f"Cisterna subterránea {arq.cisterna.volumen_m3:.1f} m³ (prof. {arq.cisterna.profundidad_m:.1f} m)"),
+        "CUB-04": (
+            round(area_cub_lav_neta, 2),
+            f"Pasillo lavandería ({area_lav:.2f} m²) − traslape alero oeste ({alero_oeste_m:.2f} m) = {area_cub_lav_neta:.2f} m²",
+        ),
+        "MEP-G01": (
+            1.0,
+            f"Cisterna polietileno {arq.cisterna.volumen_m3:.1f} m³ ({int(arq.cisterna.volumen_m3 * 1000)} L, prof. {arq.cisterna.profundidad_m:.1f} m) con tapa",
+        ),
         "MEP-G02": (ptos_agua, "2 baños + cocina + lavandería + 2 llaves exteriores + impulsión cisterna"),
         "MEP-G03": (1.0, "Desagüe completo de 2 baños, cocina y lavandería hasta red municipal frente 2→1"),
         "MEP-G04": (ptos_elec, "Puntos iluminación y tomas en 6 ambientes + exteriores + punto motor portón"),
         "ACA-01": (
             round(area_enlucido_casa, 2),
-            f"2 caras muros ext. ({area_muro_ext_neta * 2:.1f} m²) + 2 caras int. ({area_muro_int_neta * 2:.1f} m²)",
+            f"Cara ext. ({area_muro_ext_neta:.1f}) + cara int. h≤{h_cielo_acab:.2f}m ({area_muro_ext_cara_int:.1f}) + 2 caras part. ({area_muro_int_visible * 2:.1f}) m²",
         ),
         "ACA-02": (
             round(area_pintura_casa, 2),
-            f"Superficie enlucida ({area_enlucido_casa:.1f} m²) − cerámica húmeda baños ({area_ceramica_banos:.1f} m²)",
+            f"Superficie enlucida visible ({area_enlucido_casa:.1f} m²) − cerámica baños ({area_ceramica_banos:.1f} m²)",
         ),
         "ACA-03": (
             round(area_medianeras, 2),
-            f"2 medianeras existentes (4→3 y 3→2: {ml_medianeras:.2f} ml) × h={h_cerr:.2f} m (sin muro nuevo)",
+            f"2 medianeras ({ml_med_visible:.2f} ml visibles resane/pintura + {ml_med_oculta:.2f} ml atrás sellado) × h={h_cerr:.2f} m",
         ),
         "ACA-04": (
-            round(area_cerr_vial * 2.0, 2),
-            f"Ambas caras cerramiento vial nuevo (2 × {area_cerr_vial:.2f} m²)",
+            round(area_cerr_vial, 2),
+            f"Cerramiento vial {ml_cerr_vial_neto:.2f} ml × h={h_cerr:.2f} m (cara calle enlucido+pintura; cara int. bloque visto sellado)",
         ),
         "CIE-01": (
             round(area_cubierta, 2),
@@ -364,17 +391,17 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
         ),
         "CAR-05": (
             float(len(portones_calle)),
-            "Portón corredizo 5.40 m con motor eléctrico desde el inicio (frente 2→1 junto a P2)",
+            "Portón corredizo 5.40 m con motor eléctrico desde el inicio (cerrajero local, frente 2→1)",
         ),
         "EQP-01": (float(len(banos)), "Baño máster + Baño social completo (4.0 m²)"),
-        "EQP-02": (3.20, "Mesón lineal cocina integrada (~3.20 ml)"),
+        "EQP-02": (3.20, "Mesón lineal hormigón revestido + puertas melamina cocina integrada (~3.20 ml)"),
         "EQP-03": (1.0, "Lavadero + llaves lavadora en pasillo P1–P4"),
         "EQP-04": (1.0, f"Bomba/hidroneumático para cisterna {arq.cisterna.volumen_m3:.1f} m³"),
         "EQP-05": (1.0, "Tablero, breakers, tierra, placas, tomas y luminarias LED empotradas en gypsum"),
         "EXT-01": (round(area_acceso, 2), f"Polígono acceso peatonal (gradas + rampa NPT +0.45 m) = {area_acceso:.2f} m²"),
         "EXT-02": (
             round(area_pisos_ext, 2),
-            f"Estacionamiento SUV ({area_est_suv:.1f}) + compacto ({area_est_comp:.1f}) + pasillo lav. ({area_lav:.1f}) m²",
+            f"Huellas hormigón + gravilla SUV ({area_est_suv:.1f}) + compacto ({area_est_comp:.1f}) + piso lav. ({area_lav:.1f}) m²",
         ),
     }
 
@@ -597,11 +624,11 @@ def _export_pdf(geom: ProjectGeometry, pres: dict[str, Any], pdf_path: Path) -> 
             color="#334155",
         )
 
-        # Sección 2: Verificación de Cubierta 1 agua 25 % + Altura libre habitable
+        # Sección 2: Verificación de Cubierta 1 agua + Altura libre habitable
         y -= 9.5
         status_txt = "CUMPLE HABITABILIDAD EN TODOS LOS AMBIENTES (≥ 2.40 m)" if vc["todos_ambientes_cumplen"] else "REVISAR ALTURAS"
         status_col = "#15803d" if vc["todos_ambientes_cumplen"] else "#b91c1c"
-        ax.text(12, y, "2. VERIFICACIÓN CUBIERTA 1 AGUA (25 % → POSTERIOR 4→3) Y ALTURA LIBRE HABITABLE", fontsize=8.5, fontweight="bold", color="#0f172a")
+        ax.text(12, y, f"2. VERIFICACIÓN CUBIERTA 1 AGUA ({vc['pendiente_pct']:.0f} % → POSTERIOR 4→3) Y ALTURA LIBRE HABITABLE", fontsize=8.5, fontweight="bold", color="#0f172a")
         ax.plot([12, 198], [y - 2.3, y - 2.3], color="#0f172a", linewidth=0.8)
         y -= 6.5
         ax.text(14, y, f"Estado: {status_txt}", fontsize=7.3, fontweight="bold", color=status_col)
@@ -675,18 +702,18 @@ def _export_pdf(geom: ProjectGeometry, pres: dict[str, Any], pdf_path: Path) -> 
             if k == "proyeccion_segundo_piso":
                 continue
             label = k.replace("_", " ").capitalize()
-            wrapped = textwrap.wrap(f"• {label}: {v}", width=114)
+            wrapped = textwrap.wrap(f"• {label}: {v}", width=118)
             for idx_w, line_txt in enumerate(wrapped):
-                ax.text(14 if idx_w == 0 else 16.5, y, line_txt, fontsize=6.2, color="#1e293b")
-                y -= 3.7
+                ax.text(14 if idx_w == 0 else 16.5, y, line_txt, fontsize=6.0, color="#1e293b")
+                y -= 3.35
 
-        y -= 1.5
-        ax.text(14, y, "Exclusiones explícitas:", fontsize=6.8, fontweight="bold", color="#991b1b")
-        y -= 3.8
+        y -= 1.2
+        ax.text(14, y, "Exclusiones explícitas:", fontsize=6.6, fontweight="bold", color="#991b1b")
+        y -= 3.4
         for exc in pres["exclusiones"]:
-            for idx_w, line_txt in enumerate(textwrap.wrap(f"– {exc}", width=114)):
-                ax.text(16 if idx_w == 0 else 18.5, y, line_txt, fontsize=6.1, color="#475569")
-                y -= 3.5
+            for idx_w, line_txt in enumerate(textwrap.wrap(f"– {exc}", width=118)):
+                ax.text(16 if idx_w == 0 else 18.5, y, line_txt, fontsize=5.9, color="#475569")
+                y -= 3.15
 
         ax.text(
             12,

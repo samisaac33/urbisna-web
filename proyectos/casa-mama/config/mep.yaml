@@ -3,7 +3,7 @@ fase: 3
 estado: pendiente
 
 hidraulico:
-  cisterna_m3: 4.0
+  cisterna_m3: 3.0
   metodo_tuberias: Hazen-Williams
   metodo_sanitario: Hunter
 
