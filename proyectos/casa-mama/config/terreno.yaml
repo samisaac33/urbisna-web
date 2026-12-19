@@ -84,11 +84,11 @@ terreno:
   orientacion_frente_largo: "SE"
 
 retiros:
-  oeste_frente_m: 2.0
-  sur_frente_m: 1.5
-  este_colindancia_m: 1.0
-  norte_posterior_m: 1.5
-  observacion: "IPRUS: ocupación «Con retiros». Ajustar a modelos 1–4 y ordenanza PUGS cuando publique tablas por zona MM."
+  oeste_frente_m: 1.5
+  sur_frente_m: 1.8
+  este_colindancia_m: 0.0
+  norte_posterior_m: 0.7
+  observacion: "Retiros de proyecto: posterior (4→3) 0.70 m, lateral oeste (1→4) 1.50 m, frontal (2→1) 1.80 m, lateral este (3→2) 0.00 m."
 
 cerramiento:
   perimetro_ml: 52.83

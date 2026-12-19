@@ -15,7 +15,8 @@
   "arquitectura": {
     "dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.dxf",
     "pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.pdf",
-    "svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.svg"
+    "svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.svg",
+    "png": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.png"
   },
   "json": "/agent/repos/urbisna-web/proyectos/casa-mama/output/project_data.json"
 }
