@@ -1,15 +1,322 @@
-# Fase 4 — APUs referencia Manabí (USD)
+# Fase 4 — Presupuesto preliminar de viabilidad y APUs de referencia Manabí (USD)
+# Criterio: obra gris + acabados para licitación con maestro de obra (1 planta optimizada,
+# sin proyección de segunda planta). Precios referenciales Portoviejo/Manabí sujetos a
+# cotización final en sitio.
 fase: 4
-estado: pendiente
+estado: activo
 moneda: USD
+proposito: "Preliminar de viabilidad para licitación con maestro de obra"
+alcance: "Obra gris + acabados (1 planta optimizada, sin proyección a 2.º piso)"
+nivel_constructivo: "Optimizado (funcional y durable para clima costero de Manabí)"
+referencia_precios: "Portoviejo / Manabí — USD (obra particular con maestro de obra)"
 
-partidas_referencia:
-  - rubro: "Excavación y relleno"
-    unidad: m3
-    precio_unitario: 8.5
-  - rubro: "Hormigón f'c=21 MPa"
-    unidad: m3
-    precio_unitario: 185.0
-  - rubro: "Mampostería bloque"
-    unidad: m2
-    precio_unitario: 22.0
+parametros_financieros:
+  imprevistos_pct: 10.0
+  iva_aplicable: false
+  nota_iva: >
+    Presupuesto de costo directo (materiales + mano de obra) para obra particular con
+    maestro de obra. No incluye IVA global de contratista; considerar IVA vigente solo
+    sobre facturas de materiales gravados o subcontratos facturados.
+
+criterios_alcance:
+  cubierta: "Metálica termoacústica a 1 agua (pendiente 25 %), drenaje hacia posterior 4→3, lado alto en frente 2→1"
+  cielo_raso: "Cielo raso horizontal de gypsum en TODA la vivienda a h = 2.55 m (plenum mín. 0.15 m atrás → 1.53 m frente)"
+  proyeccion_segundo_piso: false
+  agua_residual: "Conexión a red municipal de alcantarillado (desagüe domiciliario hasta caja de registro, sin pozo séptico)"
+  porton_vehicular: "Portón metálico corredizo 5.40 m con motor eléctrico desde el inicio"
+  cerramiento_medianeras: "Rehabilitación de 2 cerramientos linderantes existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura (sin muro nuevo)"
+  cerramiento_frentes_calle: "Muro nuevo de bloque h = 2.20 m con pilares, enlucido y pintura en frentes viales (2→1 y 1→4)"
+
+exclusiones:
+  - "Trámites municipales GAD Portoviejo, tasas, permisos y honorarios de diseño o dirección técnica"
+  - "Estudio de suelos de implantación (microzona sísmica M4 — suelo blando)"
+  - "Obras hidráulicas externas de mitigación de inundación fuera del relleno NPT +0.45 m y drenaje interno del lote"
+  - "Derechos de acometida/medidores definitivos de agua potable, alcantarillado y energía eléctrica CNEL EP"
+  - "Proyección estructural o reservas para segunda planta"
+  - "Aire acondicionado, electrodomésticos, línea blanca, cortinas y mobiliario suelto"
+
+precios_unitarios:
+  # --- A. OBRA GRIS ---
+  PRE-01:
+    etapa: obra_gris
+    capitulo: "01. Preliminares y movimiento de tierras"
+    rubro: "Limpieza, desbroce, trazado y replanteo del terreno"
+    unidad: "m²"
+    precio_unitario: 2.50
+    es_exterior: false
+  PRE-02:
+    etapa: obra_gris
+    capitulo: "01. Preliminares y movimiento de tierras"
+    rubro: "Excavación en zanjas de cimentación, cerramiento vial y cisterna"
+    unidad: "m³"
+    precio_unitario: 9.50
+    es_exterior: false
+  PRE-03:
+    etapa: obra_gris
+    capitulo: "01. Preliminares y movimiento de tierras"
+    rubro: "Relleno compactado con material de mejoramiento para NPT +0.45 m"
+    unidad: "m³"
+    precio_unitario: 18.50
+    es_exterior: false
+
+  EST-01:
+    etapa: obra_gris
+    capitulo: "02. Cimentación y estructura (1 planta)"
+    rubro: "Replantillo de hormigón simple f'c=14 MPa (e = 5 cm)"
+    unidad: "m²"
+    precio_unitario: 9.50
+    es_exterior: false
+  EST-02:
+    etapa: obra_gris
+    capitulo: "02. Cimentación y estructura (1 planta)"
+    rubro: "Hormigón armado f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso)"
+    unidad: "m³"
+    precio_unitario: 195.00
+    es_exterior: false
+  EST-03:
+    etapa: obra_gris
+    capitulo: "02. Cimentación y estructura (1 planta)"
+    rubro: "Hormigón armado f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona"
+    unidad: "m³"
+    precio_unitario: 215.00
+    es_exterior: false
+  EST-04:
+    etapa: obra_gris
+    capitulo: "02. Cimentación y estructura (1 planta)"
+    rubro: "Acero de refuerzo fy=420 MPa suministrado, figurado y colocado"
+    unidad: "kg"
+    precio_unitario: 1.85
+    es_exterior: false
+  EST-05:
+    etapa: obra_gris
+    capitulo: "02. Cimentación y estructura (1 planta)"
+    rubro: "Contrapiso hormigón simple f'c=18 MPa (e = 10 cm) con malla electrosoldada y polietileno"
+    unidad: "m²"
+    precio_unitario: 21.50
+    es_exterior: false
+
+  MAM-01:
+    etapa: obra_gris
+    capitulo: "03. Mampostería y cerramiento vial nuevo"
+    rubro: "Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda"
+    unidad: "m²"
+    precio_unitario: 22.00
+    es_exterior: false
+  MAM-02:
+    etapa: obra_gris
+    capitulo: "03. Mampostería y cerramiento vial nuevo"
+    rubro: "Mampostería de bloque vibrado e=12 cm en particiones interiores"
+    unidad: "m²"
+    precio_unitario: 19.50
+    es_exterior: false
+  MAM-03:
+    etapa: obra_gris
+    capitulo: "03. Mampostería y cerramiento vial nuevo"
+    rubro: "Cerramiento vial NUEVO en frentes 2→1 y 1→4 (cimiento simple + bloque e=15 cm h=2.20 m + pilares)"
+    unidad: "m²"
+    precio_unitario: 34.00
+    es_exterior: true
+  MAM-04:
+    etapa: obra_gris
+    capitulo: "03. Mampostería y cerramiento vial nuevo"
+    rubro: "Pilares reforzados y base guía para portón corredizo 5.40 m y puerta peatonal"
+    unidad: "u"
+    precio_unitario: 165.00
+    es_exterior: true
+
+  CUB-01:
+    etapa: obra_gris
+    capitulo: "04. Cubierta metálica 1 agua (25 % → posterior 4→3)"
+    rubro: "Estructura metálica liviana (vigas/correas tubo estructural con anticorrosivo) para 1 agua 25 %"
+    unidad: "m²"
+    precio_unitario: 24.00
+    es_exterior: false
+  CUB-02:
+    etapa: obra_gris
+    capitulo: "04. Cubierta metálica 1 agua (25 % → posterior 4→3)"
+    rubro: "Plancha metálica termoacústica con poliuretano (área inclinada real con aleros)"
+    unidad: "m²"
+    precio_unitario: 28.50
+    es_exterior: false
+  CUB-03:
+    etapa: obra_gris
+    capitulo: "04. Cubierta metálica 1 agua (25 % → posterior 4→3)"
+    rubro: "Remates perimetrales (flashing), canaleta y bajantes PVC aguas lluvias en borde posterior 4→3"
+    unidad: "ml"
+    precio_unitario: 14.50
+    es_exterior: false
+  CUB-04:
+    etapa: obra_gris
+    capitulo: "04. Cubierta metálica 1 agua (25 % → posterior 4→3)"
+    rubro: "Cubierta liviana semicubierta en pasillo lavandería (P1–P4)"
+    unidad: "m²"
+    precio_unitario: 38.00
+    es_exterior: true
+
+  MEP-G01:
+    etapa: obra_gris
+    capitulo: "05. Cisterna e instalaciones empotradas (gris)"
+    rubro: "Cisterna subterránea hormigón armado 4.0 m³ impermeabilizada con tapa sanitaria"
+    unidad: "glb"
+    precio_unitario: 1350.00
+    es_exterior: true
+  MEP-G02:
+    etapa: obra_gris
+    capitulo: "05. Cisterna e instalaciones empotradas (gris)"
+    rubro: "Red interna agua potable PVC presión empotrada (baños, cocina, lavandería y cisterna)"
+    unidad: "pto"
+    precio_unitario: 38.00
+    es_exterior: false
+  MEP-G03:
+    etapa: obra_gris
+    capitulo: "05. Cisterna e instalaciones empotradas (gris)"
+    rubro: "Red de desagüe sanitario PVC + cajas de registro + conexión a red municipal de alcantarillado"
+    unidad: "glb"
+    precio_unitario: 1150.00
+    es_exterior: false
+  MEP-G04:
+    etapa: obra_gris
+    capitulo: "05. Cisterna e instalaciones empotradas (gris)"
+    rubro: "Canalización eléctrica empotrada (tubería conduit, cajas y acometida hasta tablero)"
+    unidad: "pto"
+    precio_unitario: 24.00
+    es_exterior: false
+
+  # --- B. ACABADOS ---
+  ACA-01:
+    etapa: acabados
+    capitulo: "06. Enlucidos, pintura y rehabilitación de medianeras"
+    rubro: "Enlucido paleteado interior y exterior de vivienda (incluye filos y boquillas)"
+    unidad: "m²"
+    precio_unitario: 9.50
+    es_exterior: false
+  ACA-02:
+    etapa: acabados
+    capitulo: "06. Enlucidos, pintura y rehabilitación de medianeras"
+    rubro: "Empaste y pintura látex lavable interior + pintura exterior elastomérica (2 manos)"
+    unidad: "m²"
+    precio_unitario: 6.80
+    es_exterior: false
+  ACA-03:
+    etapa: acabados
+    capitulo: "06. Enlucidos, pintura y rehabilitación de medianeras"
+    rubro: "Rehabilitación de 2 cerramientos medianeros existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura"
+    unidad: "m²"
+    precio_unitario: 15.50
+    es_exterior: true
+  ACA-04:
+    etapa: acabados
+    capitulo: "06. Enlucidos, pintura y rehabilitación de medianeras"
+    rubro: "Enlucido y pintura (ambas caras) de cerramiento vial nuevo en frentes 2→1 y 1→4"
+    unidad: "m²"
+    precio_unitario: 14.50
+    es_exterior: true
+
+  CIE-01:
+    etapa: acabados
+    capitulo: "07. Cielos rasos (toda la vivienda), pisos y revestimientos"
+    rubro: "Cielo raso horizontal de gypsum en TODA la vivienda (h=2.55 m, estructura metálica, masillado y pintura)"
+    unidad: "m²"
+    precio_unitario: 22.50
+    es_exterior: false
+  PIS-01:
+    etapa: acabados
+    capitulo: "07. Cielos rasos (toda la vivienda), pisos y revestimientos"
+    rubro: "Piso de cerámica económica (45×45 cm) con pegamento, emporado y rodapiés en toda la vivienda"
+    unidad: "m²"
+    precio_unitario: 23.50
+    es_exterior: false
+  PIS-02:
+    etapa: acabados
+    capitulo: "07. Cielos rasos (toda la vivienda), pisos y revestimientos"
+    rubro: "Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m)"
+    unidad: "m²"
+    precio_unitario: 24.50
+    es_exterior: false
+
+  CAR-01:
+    etapa: acabados
+    capitulo: "08. Carpintería, aluminio y portón motorizado"
+    rubro: "Puertas exteriores de vivienda (principal 1.00 m y servicio cocina 0.90 m) metálica/madera reforzada"
+    unidad: "u"
+    precio_unitario: 290.00
+    es_exterior: false
+  CAR-02:
+    etapa: acabados
+    capitulo: "08. Carpintería, aluminio y portón motorizado"
+    rubro: "Puertas interiores batientes MDF/madera económica con marco y cerradura"
+    unidad: "u"
+    precio_unitario: 155.00
+    es_exterior: false
+  CAR-03:
+    etapa: acabados
+    capitulo: "08. Carpintería, aluminio y portón motorizado"
+    rubro: "Puerta peatonal metálica exterior (1.10 m) en cerramiento frontal 2→1 con cerradura"
+    unidad: "u"
+    precio_unitario: 260.00
+    es_exterior: true
+  CAR-04:
+    etapa: acabados
+    capitulo: "08. Carpintería, aluminio y portón motorizado"
+    rubro: "Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala)"
+    unidad: "m²"
+    precio_unitario: 95.00
+    es_exterior: false
+  CAR-05:
+    etapa: acabados
+    capitulo: "08. Carpintería, aluminio y portón motorizado"
+    rubro: "Portón vehicular metálico corredizo 5.40 m con motor eléctrico, cremallera, 2 controles y punto eléctrico"
+    unidad: "glb"
+    precio_unitario: 1850.00
+    es_exterior: true
+
+  EQP-01:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)"
+    unidad: "u"
+    precio_unitario: 420.00
+    es_exterior: false
+  EQP-02:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Mueble lineal de cocina en melamina + mesón económico + fregadero 1 pozo y grifería"
+    unidad: "ml"
+    precio_unitario: 280.00
+    es_exterior: false
+  EQP-03:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Lavadero/piedra con grifería y puntos completos para lavadora en pasillo lavandería"
+    unidad: "glb"
+    precio_unitario: 220.00
+    es_exterior: true
+  EQP-04:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Equipo hidroneumático / bomba de presión 0.5–1 HP instalada para cisterna 4.0 m³"
+    unidad: "glb"
+    precio_unitario: 380.00
+    es_exterior: true
+  EQP-05:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Terminación eléctrica (tablero, breakers, puesta a tierra, placas, tomas y luminarias LED en gypsum)"
+    unidad: "glb"
+    precio_unitario: 980.00
+    es_exterior: false
+
+  EXT-01:
+    etapa: acabados
+    capitulo: "10. Obras exteriores (acceso y estacionamiento)"
+    rubro: "Acceso peatonal pavimentado con gradas y rampa en hormigón antideslizante hacia NPT +0.45 m"
+    unidad: "m²"
+    precio_unitario: 45.00
+    es_exterior: true
+  EXT-02:
+    etapa: acabados
+    capitulo: "10. Obras exteriores (acceso y estacionamiento)"
+    rubro: "Piso de estacionamiento 2 vehículos (hormigón escobillado e=10 cm) y piso pasillo lavandería"
+    unidad: "m²"
+    precio_unitario: 28.00
+    es_exterior: true

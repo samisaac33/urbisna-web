@@ -14,7 +14,7 @@ sys.path.insert(0, str(SRC))
 from core.geometry import ProjectGeometry  # noqa: E402
 from core.implantacion import map_program_esquina_p4  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
-from modules import arquitectura_cad, export_web, ubicacion_solar  # noqa: E402
+from modules import arquitectura_cad, export_web, presupuesto, ubicacion_solar  # noqa: E402
 
 OUT = ROOT / "output"
 PUBLIC = ROOT.parent.parent / "public" / "casa-mama"
@@ -51,11 +51,24 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ubi = ubicacion_solar.generate(geom, OUT)
     arq = arquitectura_cad.generate(geom, OUT)
-    export_web.generate(geom, OUT / "project_data.json")
+    pres = presupuesto.generate(geom, OUT)
+    export_web.generate(geom, OUT / "project_data.json", presupuesto_data=pres["data"])
+
+    r = pres["data"]["resumen"]
+    print(
+        f"Presupuesto Fase 4: Obra Gris ${r['obra_gris_usd']:,.2f} | "
+        f"Acabados ${r['acabados_usd']:,.2f} | Directo ${r['costo_directo_usd']:,.2f} | "
+        f"Total (+{r['imprevistos_pct']:.0f}% imp.) ${r['total_viabilidad_usd']:,.2f}"
+    )
 
     manifest = {
         "ubicacion": ubi,
         "arquitectura": arq,
+        "presupuesto": {
+            "json": pres["json"],
+            "csv": pres["csv"],
+            "pdf": pres["pdf"],
+        },
         "json": str(OUT / "project_data.json"),
     }
     (OUT / "manifest.json").write_text(

@@ -215,4 +215,32 @@ vanos:
   ancho_m: 0.8
   tipo: ventana
   subtipo: ventana_alta
-cubierta: {tipo: metalica_termoacustica, pendiente_pct: 25, cumbrera_eje_x_m: 9.0}
+cubierta: {tipo: metalica_termoacustica, aguas: 1, pendiente_pct: 25.0, direccion_caida: posterior_4_3,
+  lado_alto: frente_2_1, altura_libre_cielo_m: 2.55, altura_bajo_estructura_lado_bajo_m: 2.7, altura_bajo_estructura_lado_alto_m: 4.08,
+  plenum_min_m: 0.15, alero_frontal_m: 1.2, alero_posterior_m: 0.45, alero_lateral_oeste_m: 0.4, alero_lateral_este_m: 0.15,
+  cielo_raso: gypsum_toda_la_vivienda, nota: 'Cubierta metálica termoacústica a una agua (25 %) con drenaje
+    hacia retiro posterior 4→3 (0.70 m) y lado alto en fachada frontal 2→1. Sin losa de hormigón en cubierta
+    (vivienda 1 planta optimizada). Cielo raso horizontal de gypsum a h=2.55 m en toda la vivienda; claro
+    estructural mínimo bajo viga/correa en lado posterior = 2.70 m (plenum 0.15 m atrás creciendo a 1.53
+    m al frente como cámara ventilada).
+
+    '}
+acabados: {nivel_constructivo: optimizado_viabilidad, cielo_raso: 'Cielo raso completo de gypsum en toda
+    la vivienda (sala-comedor, dormitorio máster, vestidor, cocina, baño máster y baño social) a h = 2.55
+    m sobre NPT.
+
+    ', cielo_raso_alcance: toda_la_vivienda, pisos_interiores: Cerámica económica formato medio (45×45
+    cm) con rodapiés, muros_humedos: Cerámica hasta h = 2.20 m en zonas húmedas de ambos baños, muros_interiores: 'Enlucido
+    paleteado, empaste y pintura látex lavable', puertas_ventanas: Puertas interiores MDF/madera económica;
+    ventanas aluminio serie económica vidrio claro, porton_vehicular: Portón metálico corredizo 5.40 m
+    con motor eléctrico desde el inicio, cerramiento_medianeras: 'Se aprovechan los 2 cerramientos linderantes
+    existentes (4→3 y 3→2): limpieza, resane, enlucido/impermeabilización y pintura (sin construir muro
+    nuevo).
+
+    ', cerramiento_frentes_calle: 'Cerramiento nuevo de bloque h = 2.20 m en frentes viales (2→1 y 1→4)
+    con pilares, enlucido y pintura.
+
+    ', agua_residual: Desagüe domiciliario conectado a red municipal de alcantarillado, nota: 'Criterio
+    optimizado para licitación con maestro de obra (obra gris + acabados, sin proyección de segunda planta).
+
+    '}

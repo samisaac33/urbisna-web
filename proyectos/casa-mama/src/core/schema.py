@@ -157,8 +157,54 @@ class Cisterna(BaseModel):
 
 class Cubierta(BaseModel):
     tipo: str
+    aguas: int = 1
     pendiente_pct: float
-    cumbrera_eje_x_m: float
+    direccion_caida: str = "posterior_4_3"
+    lado_alto: str = "frente_2_1"
+    altura_libre_cielo_m: float = 2.55
+    altura_bajo_estructura_lado_bajo_m: float = 2.70
+    altura_bajo_estructura_lado_alto_m: float = 4.08
+    plenum_min_m: float = 0.15
+    alero_frontal_m: float = 1.20
+    alero_posterior_m: float = 0.45
+    alero_lateral_oeste_m: float = 0.40
+    alero_lateral_este_m: float = 0.15
+    cielo_raso: str = "gypsum_toda_la_vivienda"
+    cumbrera_eje_x_m: float | None = None
+    nota: str = ""
+
+
+class AcabadosSpec(BaseModel):
+    nivel_constructivo: str = "optimizado_viabilidad"
+    cielo_raso: str = (
+        "Cielo raso horizontal de gypsum en toda la vivienda "
+        "(sala-comedor, dormitorio máster, vestidor, cocina, baño máster y baño social) "
+        "a h = 2.55 m"
+    )
+    cielo_raso_alcance: Literal["toda_la_vivienda", "solo_humedos"] = "toda_la_vivienda"
+    pisos_interiores: str = "Cerámica económica formato medio (45×45 cm) con rodapiés"
+    muros_humedos: str = "Cerámica hasta h = 2.20 m en zonas húmedas de ambos baños"
+    muros_interiores: str = "Enlucido paleteado, empaste y pintura látex lavable"
+    puertas_ventanas: str = (
+        "Puertas interiores MDF/madera económica batientes; "
+        "ventanas aluminio serie económica vidrio claro"
+    )
+    porton_vehicular: str = (
+        "Portón metálico corredizo 5.40 m con motor eléctrico desde el inicio"
+    )
+    cerramiento_medianeras: str = (
+        "Uso de los 2 cerramientos linderantes existentes (4→3 y 3→2): "
+        "limpieza, resane, enlucido/impermeabilización y pintura (sin muro nuevo)"
+    )
+    cerramiento_frentes_calle: str = (
+        "Cerramiento nuevo de bloque h = 2.20 m con pilares, enlucido y pintura "
+        "en frentes viales (2→1 y 1→4)"
+    )
+    agua_residual: str = (
+        "Desagüe domiciliario conectado a red municipal de alcantarillado "
+        "(sin pozo séptico)"
+    )
+    nota: str = ""
 
 
 class PlanoConfig(BaseModel):
@@ -198,6 +244,7 @@ class ArquitecturaConfig(BaseModel):
     cisterna: Cisterna
     vanos: list[Vano]
     cubierta: Cubierta
+    acabados: AcabadosSpec = Field(default_factory=AcabadosSpec)
 
     @property
     def huella_vertices_m(self) -> list[tuple[float, float]]:
