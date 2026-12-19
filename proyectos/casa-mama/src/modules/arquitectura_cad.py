@@ -64,7 +64,7 @@ _ROOM_LABEL = {
     "bano_master": "BAÑO MÁSTER",
     "sala_comedor": "SALA — COMEDOR",
     "cocina": "COCINA",
-    "bano_social": "BAÑO SOCIAL",
+    "bano_social": "MEDIO BAÑO\nSOCIAL",
 }
 
 _EXT_LABEL = {
@@ -184,14 +184,16 @@ def _build_wall_solids(geom: ProjectGeometry, fr: dict) -> tuple[list[Polygon], 
     huella = geom.huella
     perim_wall = huella.difference(huella.buffer(-t_ext, join_style=2))
 
-    # Tabiques interiores (ejes reales del programa: núcleo húmedo posterior + social libre)
-    part_lines = [
-        LineString([mp(3.8, 0.0), mp(3.8, D)]),  # Privado | Social
-        LineString([mp(0.0, 2.0), mp(5.6, 2.0)]),  # Franja servicios traseros (baños + vestidor) | Frente
-        LineString([mp(2.2, 0.0), mp(2.2, 2.0)]),  # Baño máster | Vestidor
-        LineString([mp(5.6, 0.0), mp(5.6, 2.0)]),  # Baño social | Comedor (privacidad visual/acústica)
+    # Tabiques interiores (ejes reales del programa: Vestidor | Baño máster || Medio baño social | Comedor)
+    part_lines_12 = [
+        LineString([mp(3.8, 2.0), mp(3.8, D)]),  # Privado | Social
+        LineString([mp(0.0, 2.0), mp(5.1, 2.0)]),  # Franja servicios traseros | Frente
+        LineString([mp(1.6, 0.0), mp(1.6, 2.0)]),  # Vestidor | Baño máster
+        LineString([mp(5.1, 0.0), mp(5.1, 2.0)]),  # Medio baño social | Comedor (privacidad)
     ]
-    parts = [ln.buffer(t_int / 2.0, cap_style=2) for ln in part_lines]
+    # Muro húmedo compartido entre ambos baños (e = 0.15 m para tuberías y acústica)
+    wet_wall = LineString([mp(3.8, 0.0), mp(3.8, 2.0)]).buffer(0.15 / 2.0, cap_style=2)
+    parts = [ln.buffer(t_int / 2.0, cap_style=2) for ln in part_lines_12] + [wet_wall]
     house_walls = unary_union([perim_wall, *parts]).intersection(huella)
 
     # Recortar vanos de casa
@@ -278,36 +280,32 @@ def _build_furniture(fr: dict) -> tuple[list[list[tuple[float, float]]], list[tu
     polys.append(_local_rect(mp, 0.20, 4.65, 0.65, 5.10))  # Velador der
     polys.append(_local_rect(mp, 3.35, 3.30, 3.72, 4.90))  # Cómoda / TV
 
-    # 2. Baño máster accesible (x: 0→2.2, y: 0→2.0)
-    polys.append(_local_rect(mp, 0.16, 0.16, 1.05, 1.25))  # Ducha a ras de piso
-    lines.append((mp(0.16, 0.16), mp(1.05, 1.25)))
-    lines.append((mp(1.05, 0.16), mp(0.16, 1.25)))
-    circles.append((mp(0.60, 0.70), 0.06))
-    polys.append(_local_rect(mp, 0.16, 1.38, 0.90, 1.88))  # Mesón lavamanos
-    circles.append((mp(0.53, 1.63), 0.17))
-    polys.append(_local_rect(mp, 1.45, 0.16, 1.90, 0.40))  # Tanque WC
-    circles.append((mp(1.68, 0.62), 0.20))  # Taza WC
+    # 2. Vestidor (x: 0→1.6, y: 0→2.0) — protegido lejos de la humedad entre baños
+    polys.append(_local_rect(mp, 0.16, 0.16, 0.62, 1.86))  # Clóset oeste
+    lines.append((mp(0.39, 0.20), mp(0.39, 1.82)))
+    polys.append(_local_rect(mp, 0.62, 0.16, 1.52, 0.64))  # Clóset norte
+    lines.append((mp(0.66, 0.40), mp(1.48, 0.40)))
 
-    # 3. Vestidor (x: 2.2→3.8, y: 0→2.0)
-    polys.append(_local_rect(mp, 2.28, 0.16, 2.74, 1.86))  # Clóset oeste
-    lines.append((mp(2.51, 0.20), mp(2.51, 1.82)))
-    polys.append(_local_rect(mp, 2.74, 0.16, 3.72, 0.66))  # Clóset norte
-    lines.append((mp(2.78, 0.41), mp(3.68, 0.41)))
+    # 3. Baño máster accesible (x: 1.6→3.8, y: 0→2.0) — muro húmedo compartido x=3.8
+    polys.append(_local_rect(mp, 1.68, 0.14, 2.64, 1.02))  # Ducha a ras de piso
+    lines.append((mp(1.68, 0.14), mp(2.64, 1.02)))
+    lines.append((mp(2.64, 0.14), mp(1.68, 1.02)))
+    circles.append((mp(2.16, 0.58), 0.06))
+    polys.append(_local_rect(mp, 3.05, 0.16, 3.52, 0.40))  # Tanque WC junto a muro húmedo
+    circles.append((mp(3.28, 0.62), 0.20))  # Taza WC
+    polys.append(_local_rect(mp, 3.20, 1.08, 3.70, 1.88))  # Mesón lavamanos en muro húmedo x=3.8
+    circles.append((mp(3.45, 1.48), 0.17))
 
-    # 4. Baño social completo 3.6 m² en eje trasero (x: 3.8→5.6, y: 0→2.0)
-    polys.append(_local_rect(mp, 3.88, 0.16, 4.74, 1.00))  # Ducha
-    lines.append((mp(3.88, 0.16), mp(4.74, 1.00)))
-    lines.append((mp(4.74, 0.16), mp(3.88, 1.00)))
-    circles.append((mp(4.31, 0.58), 0.05))
-    polys.append(_local_rect(mp, 4.96, 0.16, 5.42, 0.40))  # Tanque WC
-    circles.append((mp(5.19, 0.60), 0.18))  # Taza WC
-    polys.append(_local_rect(mp, 5.04, 1.15, 5.52, 1.88))  # Lavamanos
-    circles.append((mp(5.28, 1.52), 0.16))
+    # 4. Medio baño social SIN ducha (x: 3.8→5.1, y: 0→2.0) — espalda con espalda con baño máster
+    polys.append(_local_rect(mp, 4.18, 0.16, 4.64, 0.40))  # Tanque WC
+    circles.append((mp(4.41, 0.62), 0.18))  # Taza WC
+    polys.append(_local_rect(mp, 3.90, 1.05, 4.36, 1.75))  # Lavamanos en muro húmedo x=3.8
+    circles.append((mp(4.13, 1.40), 0.16))
 
-    # 5. Sala — comedor en L (Sala frente x: 3.8→7.1, Comedor atrás-derecha x: 5.6→9.5, y: 0→2.2)
-    # Comedor 6 puestos (atrás-derecha, totalmente separado del baño social por muro x=5.6)
-    polys.append(_local_rect(mp, 6.55, 0.68, 8.05, 1.58))  # Mesa comedor 1.50×0.90
-    for sx in (6.80, 7.30, 7.80):
+    # 5. Sala — comedor en L (Sala frente x: 3.8→7.1, Comedor ampliado atrás-derecha x: 5.1→9.5, y: 0→2.2)
+    # Comedor 6 puestos (4.40 m de ancho, totalmente separado del medio baño por muro x=5.1)
+    polys.append(_local_rect(mp, 6.25, 0.68, 7.85, 1.58))  # Mesa comedor 1.60×0.90
+    for sx in (6.52, 7.05, 7.58):
         polys.append(_local_rect(mp, sx - 0.18, 0.30, sx + 0.18, 0.62))
         polys.append(_local_rect(mp, sx - 0.18, 1.64, sx + 0.18, 1.96))
     # Sala (frente-centro, dejando paso limpio desde puerta x=4.5→5.5 y pasillo detrás del sofá)
@@ -560,7 +558,7 @@ def build_dxf(geom: ProjectGeometry, path: Path) -> None:
 
         # Cadenas de cotas exteriores
         _draw_dim_chain_dxf(
-            msp, [mp(0, 0), mp(2.2, 0), mp(3.8, 0), mp(5.6, 0), mp(W, 0)], (-n[0], -n[1]), 1.15
+            msp, [mp(0, 0), mp(1.6, 0), mp(3.8, 0), mp(5.1, 0), mp(W, 0)], (-n[0], -n[1]), 1.15
         )
         _draw_dim_chain_dxf(msp, [mp(0, 0), mp(W, 0)], (-n[0], -n[1]), 1.75)
         _draw_dim_chain_dxf(msp, [mp(0, 0), mp(0, 2.0), mp(0, D)], (-u[0], -u[1]), 1.95)
@@ -1062,10 +1060,10 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         # 8. Etiquetas limpias de ambientes (ubicadas en espacio libre, con área y dimensiones)
         room_label_pos = {
             "dormitorio_master": (mp(2.70, 3.70), "3.80 × 3.50 m"),
-            "bano_master": (mp(1.18, 0.95), "2.20 × 2.00 m"),
-            "vestidor": (mp(3.05, 1.25), "1.60 × 2.00 m"),
-            "bano_social": (mp(4.70, 1.35), "1.80 × 2.00 m"),
-            "sala_comedor": (mp(5.40, 2.55), "Sala + Comedor en L"),
+            "vestidor": (mp(0.88, 1.25), "1.60 × 2.00 m"),
+            "bano_master": (mp(2.70, 1.25), "2.20 × 2.00 m"),
+            "bano_social": (mp(4.45, 1.25), "1.30 × 2.00 m"),
+            "sala_comedor": (mp(5.40, 2.55), "Sala + Comedor 4.40 m"),
             "cocina": (mp(8.22, 3.55), "2.40 × 3.30 m"),
         }
         house_ang = math.degrees(math.atan2(u[1], u[0]))
@@ -1138,7 +1136,7 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         # Posterior (fuera de 4→3): parciales + total 9.50
         _draw_dim_chain_mpl(
             ax,
-            [mp(0.0, 0.0), mp(2.2, 0.0), mp(3.8, 0.0), mp(5.6, 0.0), mp(W, 0.0)],
+            [mp(0.0, 0.0), mp(1.6, 0.0), mp(3.8, 0.0), mp(5.1, 0.0), mp(W, 0.0)],
             (-n[0], -n[1]),
             0.95,
         )

@@ -243,20 +243,21 @@ def map_program_esquina_p4(
     huella_ring = [mp(0, 0), mp(W, 0), mp(W, D), mp(0, D)]
 
     # Distribución interior exacta (52.25 m²):
-    # - Franja trasera de servicios (y=0.0→2.0): Baño máster + Vestidor + Baño social (eje húmedo posterior)
+    # - Franja trasera de servicios (y=0.0→2.0): Vestidor (1.60) | Baño máster (2.20) | Medio baño social sin ducha (1.30)
+    #   con ambos baños espalda con espalda en muro húmedo compartido x=3.80 (e=15 cm)
     # - Dormitorio máster al FRENTE-OESTE (x=0.0→3.8, y=2.0→5.5)
-    # - Sala-comedor en L (19.83 m²): Sala frente-centro + Comedor atrás-derecha separado del baño social
+    # - Sala-comedor en L (20.83 m²): Sala frente-centro + Comedor ampliado atrás-derecha (4.40 m de ancho)
     # - Cocina integrada frente-derecha (x=7.1→9.5, y=2.2→5.5) con ventana al ESTE (garaje) y salida directa
     ambientes_spec = [
-        ("bano_master", "Baño máster", "servicio", [(0.0, 0.0), (2.2, 0.0), (2.2, 2.0), (0.0, 2.0)]),
-        ("vestidor", "Vestidor", "servicio", [(2.2, 0.0), (3.8, 0.0), (3.8, 2.0), (2.2, 2.0)]),
-        ("bano_social", "Baño social", "servicio", [(3.8, 0.0), (5.6, 0.0), (5.6, 2.0), (3.8, 2.0)]),
+        ("vestidor", "Vestidor", "servicio", [(0.0, 0.0), (1.6, 0.0), (1.6, 2.0), (0.0, 2.0)]),
+        ("bano_master", "Baño máster", "servicio", [(1.6, 0.0), (3.8, 0.0), (3.8, 2.0), (1.6, 2.0)]),
+        ("bano_social", "Medio baño social", "servicio", [(3.8, 0.0), (5.1, 0.0), (5.1, 2.0), (3.8, 2.0)]),
         ("dormitorio_master", "Dormitorio máster", "habitacion", [(0.0, 2.0), (3.8, 2.0), (3.8, D), (0.0, D)]),
         (
             "sala_comedor",
             "Sala — comedor",
             "social",
-            [(3.8, 2.0), (5.6, 2.0), (5.6, 0.0), (W, 0.0), (W, 2.2), (7.1, 2.2), (7.1, D), (3.8, D)],
+            [(3.8, 2.0), (5.1, 2.0), (5.1, 0.0), (W, 0.0), (W, 2.2), (7.1, 2.2), (7.1, D), (3.8, D)],
         ),
         ("cocina", "Cocina integrada", "servicio", [(7.1, 2.2), (W, 2.2), (W, D), (7.1, D)]),
     ]
@@ -371,37 +372,37 @@ def map_program_esquina_p4(
             giro="izquierda",
             apertura=(-u[0], -u[1]),
         ),
-        # Puerta Baño máster accesible 0.90 m (abre hacia el baño, pegada a pared derecha)
-        _vano_rec(
-            "puerta_bano_master",
-            "interior",
-            mp(1.15, 2.0),
-            mp(2.05, 2.0),
-            "puerta",
-            "batiente",
-            giro="derecha",
-            apertura=(-n[0], -n[1]),
-        ),
-        # Puerta Vestidor 0.85 m (abre hacia el vestidor)
+        # Puerta Vestidor 0.85 m (abre hacia el vestidor, esquina posterior oeste)
         _vano_rec(
             "puerta_vestidor",
             "interior",
-            mp(2.85, 2.0),
-            mp(3.70, 2.0),
+            mp(0.65, 2.0),
+            mp(1.50, 2.0),
             "puerta",
             "batiente",
             giro="derecha",
             apertura=(-n[0], -n[1]),
         ),
-        # Puerta Baño social 0.85 m (desde hall distribuidor, separada del comedor y cocina)
+        # Puerta Baño máster accesible 0.90 m (abre hacia el baño, junto al núcleo húmedo)
         _vano_rec(
-            "puerta_bano_social",
+            "puerta_bano_master",
             "interior",
-            mp(3.95, 2.0),
-            mp(4.80, 2.0),
+            mp(1.75, 2.0),
+            mp(2.65, 2.0),
             "puerta",
             "batiente",
             giro="izquierda",
+            apertura=(-n[0], -n[1]),
+        ),
+        # Puerta Medio baño social 0.85 m (sin ducha; desde hall distribuidor, espalda con espalda con baño máster)
+        _vano_rec(
+            "puerta_bano_social",
+            "interior",
+            mp(4.05, 2.0),
+            mp(4.90, 2.0),
+            "puerta",
+            "batiente",
+            giro="derecha",
             apertura=(-n[0], -n[1]),
         ),
         # Puerta de servicio Cocina/Comedor → Garaje 0.90 m
@@ -422,24 +423,24 @@ def map_program_esquina_p4(
         _vano_rec(
             "ventana_sala_posterior",
             "posterior",
-            mp(6.50, 0.0),
-            mp(8.30, 0.0),
+            mp(6.05, 0.0),
+            mp(8.05, 0.0),
             "ventana",
             "ventana_alta",
         ),
         _vano_rec(
             "ventana_bano_master",
             "posterior",
-            mp(0.65, 0.0),
-            mp(1.55, 0.0),
+            mp(2.15, 0.0),
+            mp(3.05, 0.0),
             "ventana",
             "ventana_alta",
         ),
         _vano_rec(
             "ventana_bano_social",
             "posterior",
-            mp(4.30, 0.0),
-            mp(5.10, 0.0),
+            mp(4.05, 0.0),
+            mp(4.85, 0.0),
             "ventana",
             "ventana_alta",
         ),

@@ -229,11 +229,13 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
     h_particion = h_bajo  # suben hasta cierre superior de cielo + 0.15 m
     area_muro_int_neta = max(0.0, ml_particiones * h_particion - area_puertas_int)
 
-    # Cerámica en paredes húmedas de ambos baños (h = 2.20 m)
-    banos = [(a, p) for a, p in amb_list if "bano" in a.id]
-    perim_banos = sum(p.length for _, p in banos)
-    vanos_banos_area = (0.90 + 0.85) * h_puerta + (0.90 + 0.80) * 0.60
-    area_ceramica_banos = max(0.0, perim_banos * 2.20 - vanos_banos_area)
+    # Cerámica en paredes húmedas: baño máster completo (h = 2.20 m) + zócalo húmedo medio baño social (sin ducha)
+    bano_master_poly = amb_by_id.get("bano_master")
+    perim_bano_master = bano_master_poly.length if bano_master_poly is not None else 8.40
+    vanos_bano_master = (0.90 * h_puerta) + (0.90 * 0.60)
+    area_cer_bano_master = max(0.0, perim_bano_master * 2.20 - vanos_bano_master)
+    area_cer_medio_bano = 3.10  # zócalo/pared húmeda tras lavamanos e inodoro (sin ducha)
+    area_ceramica_banos = area_cer_bano_master + area_cer_medio_bano
 
     # Enlucido y pintura vivienda: cara exterior completa + caras interiores SOLO hasta
     # cielo raso (h_cielo + 0.05 m), evitando presupuestar acabado fino en plenum oculto.
@@ -287,8 +289,8 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
     ml_med_oculta = min(ml_medianeras, W)
     ml_med_visible = max(0.0, ml_medianeras - ml_med_oculta)
 
-    # Puntos MEP orientativos (2 baños + cocina + lavandería + cisterna)
-    ptos_agua = 16.0  # 2 inodoros, 2 lavamanos, 2 duchas, 1 fregadero, 2 lavandería, 2 exteriores, llaves paso/cisterna
+    # Puntos MEP orientativos (1 baño completo + 1 medio baño sin ducha + cocina + lavandería + cisterna)
+    ptos_agua = 15.0  # 2 inodoros, 2 lavamanos, 1 ducha, 1 fregadero, 2 lavandería, 2 exteriores, llaves paso/cisterna
     ptos_elec = 30.0  # iluminación + tomas en 6 ambientes + cocina + lavandería + exteriores/portón
 
     return {
@@ -351,7 +353,7 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
             1.0,
             f"Cisterna polietileno {arq.cisterna.volumen_m3:.1f} m³ ({int(arq.cisterna.volumen_m3 * 1000)} L, prof. {arq.cisterna.profundidad_m:.1f} m) con tapa",
         ),
-        "MEP-G02": (ptos_agua, "2 baños + cocina + lavandería + 2 llaves exteriores + impulsión cisterna"),
+        "MEP-G02": (ptos_agua, "Baño máster + medio baño social (sin ducha) + cocina + lavandería + ext./cisterna"),
         "MEP-G03": (1.0, "Desagüe completo de 2 baños, cocina y lavandería hasta red municipal frente 2→1"),
         "MEP-G04": (ptos_elec, "Puntos iluminación y tomas en 6 ambientes + exteriores + punto motor portón"),
         "ACA-01": (
@@ -377,7 +379,7 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
         "PIS-01": (round(area_cubierta, 2), f"Área cubierta 6 ambientes = {area_cubierta:.2f} m²"),
         "PIS-02": (
             round(area_ceramica_banos, 2),
-            f"Perímetro 2 baños ({perim_banos:.1f} ml) × h=2.20 m − puertas/ventanas",
+            f"Baño máster completo ({perim_bano_master:.1f} ml × 2.20 − vanos = {area_cer_bano_master:.1f}) + pared húmeda medio baño ({area_cer_medio_bano:.1f}) m²",
         ),
         "CAR-01": (float(len(puertas_ext_casa)), "Puerta principal (1.00 m) + puerta servicio cocina (0.90 m)"),
         "CAR-02": (
@@ -393,7 +395,8 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
             float(len(portones_calle)),
             "Portón corredizo 5.40 m con motor eléctrico desde el inicio (cerrajero local, frente 2→1)",
         ),
-        "EQP-01": (float(len(banos)), "Baño máster (4.4 m²) + Baño social completo (3.6 m²) en eje trasero"),
+        "EQP-01": (1.0, "Baño máster completo (4.4 m²): inodoro, lavamanos, ducha y accesorios"),
+        "EQP-01B": (1.0, "Medio baño social sin ducha (2.6 m²): inodoro, lavamanos y accesorios"),
         "EQP-02": (3.20, "Mesón lineal hormigón revestido + puertas melamina cocina integrada (~3.20 ml)"),
         "EQP-03": (1.0, "Lavadero + llaves lavadora en pasillo P1–P4"),
         "EQP-04": (1.0, f"Bomba/hidroneumático para cisterna {arq.cisterna.volumen_m3:.1f} m³"),

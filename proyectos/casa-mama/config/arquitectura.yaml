@@ -16,29 +16,29 @@ edificacion:
   - [12.582, 7.613]
   - [4.508, 2.606]
 ambientes:
-- id: bano_master
-  nombre: Baño máster
-  tipo: servicio
-  vertices_m:
-  - [1.61, 7.281]
-  - [3.479, 8.44]
-  - [4.533, 6.74]
-  - [2.664, 5.581]
 - id: vestidor
   nombre: Vestidor
   tipo: servicio
   vertices_m:
-  - [3.479, 8.44]
+  - [1.61, 7.281]
+  - [2.969, 8.124]
+  - [4.023, 6.424]
+  - [2.664, 5.581]
+- id: bano_master
+  nombre: Baño máster
+  tipo: servicio
+  vertices_m:
+  - [2.969, 8.124]
   - [4.839, 9.283]
   - [5.893, 7.583]
-  - [4.533, 6.74]
+  - [4.023, 6.424]
 - id: bano_social
-  nombre: Baño social
+  nombre: Medio baño social
   tipo: servicio
   vertices_m:
   - [4.839, 9.283]
-  - [6.369, 10.232]
-  - [7.423, 8.532]
+  - [5.944, 9.968]
+  - [6.998, 8.268]
   - [5.893, 7.583]
 - id: dormitorio_master
   nombre: Dormitorio máster
@@ -53,8 +53,8 @@ ambientes:
   tipo: social
   vertices_m:
   - [5.893, 7.583]
-  - [7.423, 8.532]
-  - [6.369, 10.232]
+  - [6.998, 8.268]
+  - [5.944, 9.968]
   - [9.683, 12.287]
   - [10.843, 10.417]
   - [8.803, 9.152]
@@ -141,32 +141,32 @@ vanos:
   subtipo: batiente
   giro: izquierda
   sentido_apertura_m: [-0.8499, -0.527]
+- id: puerta_vestidor
+  muro: interior
+  posicion_m: [3.216, 5.923]
+  hasta_m: [3.938, 6.371]
+  ancho_m: 0.85
+  tipo: puerta
+  subtipo: batiente
+  giro: derecha
+  sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_bano_master
   muro: interior
-  posicion_m: [3.641, 6.187]
-  hasta_m: [4.406, 6.661]
+  posicion_m: [4.151, 6.503]
+  hasta_m: [4.916, 6.977]
   ancho_m: 0.9
   tipo: puerta
   subtipo: batiente
-  giro: derecha
-  sentido_apertura_m: [-0.527, 0.8499]
-- id: puerta_vestidor
-  muro: interior
-  posicion_m: [5.086, 7.083]
-  hasta_m: [5.808, 7.531]
-  ancho_m: 0.85
-  tipo: puerta
-  subtipo: batiente
-  giro: derecha
+  giro: izquierda
   sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_bano_social
   muro: interior
-  posicion_m: [6.021, 7.662]
-  hasta_m: [6.743, 8.11]
+  posicion_m: [6.106, 7.715]
+  hasta_m: [6.828, 8.163]
   ancho_m: 0.85
   tipo: puerta
   subtipo: batiente
-  giro: izquierda
+  giro: derecha
   sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_servicio_cocina
   muro: este_garaje
@@ -200,22 +200,22 @@ vanos:
   subtipo: ventana
 - id: ventana_sala_posterior
   muro: posterior
-  posicion_m: [7.134, 10.706]
-  hasta_m: [8.663, 11.655]
-  ancho_m: 1.8
+  posicion_m: [6.751, 10.469]
+  hasta_m: [8.451, 11.523]
+  ancho_m: 2.0
   tipo: ventana
   subtipo: ventana_alta
 - id: ventana_bano_master
   muro: posterior
-  posicion_m: [2.162, 7.623]
-  hasta_m: [2.927, 8.097]
+  posicion_m: [3.437, 8.414]
+  hasta_m: [4.202, 8.888]
   ancho_m: 0.9
   tipo: ventana
   subtipo: ventana_alta
 - id: ventana_bano_social
   muro: posterior
-  posicion_m: [5.264, 9.547]
-  hasta_m: [5.944, 9.968]
+  posicion_m: [5.052, 9.415]
+  hasta_m: [5.731, 9.836]
   ancho_m: 0.8
   tipo: ventana
   subtipo: ventana_alta

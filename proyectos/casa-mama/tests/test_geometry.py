@@ -50,9 +50,12 @@ def test_area_cubierta_rango(geom: ProjectGeometry) -> None:
 
 def test_bano_social_eje_trasero_y_ventana_cocina_este(geom: ProjectGeometry) -> None:
     by_id = {a.id: p for a, p in geom.ambientes_cubiertos}
-    # Baño social está en eje trasero junto al vestidor, separado de la cocina
-    assert by_id["bano_social"].distance(by_id["vestidor"]) < 0.05
-    assert by_id["bano_social"].distance(by_id["cocina"]) > 1.0
+    # Ambos baños comparten muro húmedo en eje trasero (baño máster junto a medio baño social), separados de la cocina
+    assert by_id["bano_social"].distance(by_id["bano_master"]) < 0.05
+    assert by_id["bano_social"].distance(by_id["cocina"]) > 1.5
+    # Medio baño social sin ducha (2.60 m²) libera +0.50 m al comedor (sala_comedor = 20.83 m²)
+    assert by_id["bano_social"].area == pytest.approx(2.60, abs=0.05)
+    assert by_id["sala_comedor"].area == pytest.approx(20.83, abs=0.05)
     # Ventana de cocina orientada al este (hacia el garaje), no al frente calle
     vanos_by_id = {v.id: v for v in geom.bundle.arquitectura.vanos}
     assert "ventana_cocina_este" in vanos_by_id

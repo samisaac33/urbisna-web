@@ -771,44 +771,43 @@ export function buildInteriorFurniture(): THREE.Group {
   addBox(0.45, 0.48, 0.45, 0.42, 0.24, 2.62, lightWoodMat);
   addBox(0.45, 0.48, 0.45, 0.42, 0.24, 4.88, lightWoodMat);
 
-  // --- 2. VESTIDOR (x: 2.2..3.8, z: 0..2.0) ---
-  addBox(1.38, 2.15, 0.5, 3.05, 1.075, 0.36, lightWoodMat); // rear closet
-  addBox(0.44, 2.15, 1.15, 2.5, 1.075, 1.2, lightWoodMat); // west closet
+  // --- 2. VESTIDOR (x: 0..1.6, z: 0..2.0) — protegido lejos de humedad ---
+  addBox(0.46, 2.15, 1.65, 0.39, 1.075, 1.0, lightWoodMat); // west closet
+  addBox(0.92, 2.15, 0.48, 1.06, 1.075, 0.38, lightWoodMat); // rear closet
 
-  // --- 3. BAÑO MÁSTER (x: 0..2.2, z: 0..2.0) ---
-  addBox(0.75, 0.82, 0.5, 0.54, 0.41, 1.63, lightWoodMat); // vanity
-  addBox(0.77, 0.04, 0.52, 0.54, 0.84, 1.63, ceramic);
-  addBox(0.42, 0.42, 0.65, 1.68, 0.21, 0.46, ceramic); // toilet
-  addBox(0.42, 0.4, 0.18, 1.68, 0.6, 0.22, ceramic); // tank
-  // Glass shower screen
-  addBox(0.02, 1.95, 1.05, 1.05, 0.975, 0.68, showerGlass);
+  // --- 3. BAÑO MÁSTER (x: 1.6..3.8, z: 0..2.0) — muro húmedo compartido x=3.8 ---
+  addBox(0.5, 0.82, 0.8, 3.45, 0.41, 1.48, lightWoodMat); // vanity on wet wall x=3.8
+  addBox(0.52, 0.04, 0.82, 3.45, 0.84, 1.48, ceramic);
+  addBox(0.42, 0.42, 0.62, 3.28, 0.21, 0.48, ceramic); // toilet
+  addBox(0.42, 0.4, 0.18, 3.28, 0.6, 0.22, ceramic); // tank
+  // Walk-in shower glass screen (back-left x=1.68..2.64, z=0.14..1.02)
+  addBox(0.94, 1.95, 0.02, 2.16, 0.975, 1.02, showerGlass);
 
-  // --- 4. BAÑO SOCIAL EN EJE TRASERO (x: 3.8..5.6, z: 0..2.0) ---
-  addBox(0.46, 0.82, 0.72, 5.28, 0.41, 1.52, lightWoodMat); // vanity on east wall
-  addBox(0.48, 0.04, 0.74, 5.28, 0.84, 1.52, ceramic);
-  addBox(0.42, 0.42, 0.62, 5.19, 0.21, 0.46, ceramic); // toilet
-  addBox(0.42, 0.4, 0.18, 5.19, 0.6, 0.22, ceramic); // tank
-  addBox(0.86, 1.95, 0.02, 4.31, 0.975, 1.0, showerGlass); // shower screen
+  // --- 4. MEDIO BAÑO SOCIAL SIN DUCHA (x: 3.8..5.1, z: 0..2.0) — espalda con espalda con baño máster ---
+  addBox(0.46, 0.82, 0.7, 4.13, 0.41, 1.4, lightWoodMat); // vanity on shared wet wall x=3.8
+  addBox(0.48, 0.04, 0.72, 4.13, 0.84, 1.4, ceramic);
+  addBox(0.42, 0.42, 0.62, 4.41, 0.21, 0.48, ceramic); // toilet
+  addBox(0.42, 0.4, 0.18, 4.41, 0.6, 0.22, ceramic); // tank
 
-  // --- 5. SALA — COMEDOR EN L (Sala x: 3.8..7.1, Comedor atrás-derecha x: 5.6..9.5, z: 0..2.2) ---
-  // Dining table (rear-right z = 0.68..1.58, separated from social bath by x=5.6 wall)
-  addBox(1.5, 0.06, 0.9, 7.3, 0.75, 1.13, woodMat);
+  // --- 5. SALA — COMEDOR EN L (Sala x: 3.8..7.1, Comedor ampliado 4.40 m atrás-derecha x: 5.1..9.5, z: 0..2.2) ---
+  // Dining table (1.60×0.90 m centered at x=7.05, separated from half-bath by x=5.1 wall)
+  addBox(1.6, 0.06, 0.9, 7.05, 0.75, 1.13, woodMat);
   for (const [lx, lz] of [
-    [6.65, 0.76],
-    [7.95, 0.76],
-    [6.65, 1.5],
-    [7.95, 1.5],
+    [6.35, 0.76],
+    [7.75, 0.76],
+    [6.35, 1.5],
+    [7.75, 1.5],
   ]) {
     addBox(0.06, 0.72, 0.06, lx, 0.36, lz, woodMat);
   }
   // 6 dining chairs
   for (const [cx, cz] of [
-    [6.8, 0.46],
-    [7.3, 0.46],
-    [7.8, 0.46],
-    [6.8, 1.8],
-    [7.3, 1.8],
-    [7.8, 1.8],
+    [6.52, 0.46],
+    [7.05, 0.46],
+    [7.58, 0.46],
+    [6.52, 1.8],
+    [7.05, 1.8],
+    [7.58, 1.8],
   ]) {
     addBox(0.4, 0.44, 0.4, cx, 0.22, cz, lightWoodMat);
     addBox(0.4, 0.45, 0.06, cx, 0.66, cz < 1.13 ? cz - 0.17 : cz + 0.17, lightWoodMat);

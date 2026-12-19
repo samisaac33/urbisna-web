@@ -262,8 +262,8 @@
   ],
   "ambientes": [
     {
-      "id": "bano_master",
-      "nombre": "Baño máster",
+      "id": "vestidor",
+      "nombre": "Vestidor",
       "tipo": "servicio",
       "vertices": [
         [
@@ -271,12 +271,12 @@
           7.281
         ],
         [
-          3.479,
-          8.44
+          2.969,
+          8.124
         ],
         [
-          4.533,
-          6.74
+          4.023,
+          6.424
         ],
         [
           2.664,
@@ -287,41 +287,41 @@
           7.281
         ]
       ],
-      "area_m2": 4.4,
-      "altura_m": 2.55
-    },
-    {
-      "id": "vestidor",
-      "nombre": "Vestidor",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          3.479,
-          8.44
-        ],
-        [
-          4.839,
-          9.283
-        ],
-        [
-          5.893,
-          7.583
-        ],
-        [
-          4.533,
-          6.74
-        ],
-        [
-          3.479,
-          8.44
-        ]
-      ],
       "area_m2": 3.2,
       "altura_m": 2.55
     },
     {
+      "id": "bano_master",
+      "nombre": "Baño máster",
+      "tipo": "servicio",
+      "vertices": [
+        [
+          2.969,
+          8.124
+        ],
+        [
+          4.839,
+          9.283
+        ],
+        [
+          5.893,
+          7.583
+        ],
+        [
+          4.023,
+          6.424
+        ],
+        [
+          2.969,
+          8.124
+        ]
+      ],
+      "area_m2": 4.4,
+      "altura_m": 2.55
+    },
+    {
       "id": "bano_social",
-      "nombre": "Baño social",
+      "nombre": "Medio baño social",
       "tipo": "servicio",
       "vertices": [
         [
@@ -329,12 +329,12 @@
           9.283
         ],
         [
-          6.369,
-          10.232
+          5.944,
+          9.968
         ],
         [
-          7.423,
-          8.532
+          6.998,
+          8.268
         ],
         [
           5.893,
@@ -345,7 +345,7 @@
           9.283
         ]
       ],
-      "area_m2": 3.6,
+      "area_m2": 2.6,
       "altura_m": 2.55
     },
     {
@@ -387,12 +387,12 @@
           7.583
         ],
         [
-          7.423,
-          8.532
+          6.998,
+          8.268
         ],
         [
-          6.369,
-          10.232
+          5.944,
+          9.968
         ],
         [
           9.683,
@@ -419,7 +419,7 @@
           7.583
         ]
       ],
-      "area_m2": 19.83,
+      "area_m2": 20.83,
       "altura_m": 2.55
     },
     {
@@ -688,15 +688,35 @@
       "giro": "izquierda"
     },
     {
+      "id": "puerta_vestidor",
+      "muro": "interior",
+      "posicion_m": [
+        3.216,
+        5.923
+      ],
+      "hasta_m": [
+        3.938,
+        6.371
+      ],
+      "sentido_apertura_m": [
+        -0.527,
+        0.8499
+      ],
+      "ancho_m": 0.85,
+      "tipo": "puerta",
+      "subtipo": "batiente",
+      "giro": "derecha"
+    },
+    {
       "id": "puerta_bano_master",
       "muro": "interior",
       "posicion_m": [
-        3.641,
-        6.187
+        4.151,
+        6.503
       ],
       "hasta_m": [
-        4.406,
-        6.661
+        4.916,
+        6.977
       ],
       "sentido_apertura_m": [
         -0.527,
@@ -705,38 +725,18 @@
       "ancho_m": 0.9,
       "tipo": "puerta",
       "subtipo": "batiente",
-      "giro": "derecha"
-    },
-    {
-      "id": "puerta_vestidor",
-      "muro": "interior",
-      "posicion_m": [
-        5.086,
-        7.083
-      ],
-      "hasta_m": [
-        5.808,
-        7.531
-      ],
-      "sentido_apertura_m": [
-        -0.527,
-        0.8499
-      ],
-      "ancho_m": 0.85,
-      "tipo": "puerta",
-      "subtipo": "batiente",
-      "giro": "derecha"
+      "giro": "izquierda"
     },
     {
       "id": "puerta_bano_social",
       "muro": "interior",
       "posicion_m": [
-        6.021,
-        7.662
+        6.106,
+        7.715
       ],
       "hasta_m": [
-        6.743,
-        8.11
+        6.828,
+        8.163
       ],
       "sentido_apertura_m": [
         -0.527,
@@ -745,7 +745,7 @@
       "ancho_m": 0.85,
       "tipo": "puerta",
       "subtipo": "batiente",
-      "giro": "izquierda"
+      "giro": "derecha"
     },
     {
       "id": "puerta_servicio_cocina",
@@ -822,15 +822,15 @@
       "id": "ventana_sala_posterior",
       "muro": "posterior",
       "posicion_m": [
-        7.134,
-        10.706
+        6.751,
+        10.469
       ],
       "hasta_m": [
-        8.663,
-        11.655
+        8.451,
+        11.523
       ],
       "sentido_apertura_m": null,
-      "ancho_m": 1.8,
+      "ancho_m": 2.0,
       "tipo": "ventana",
       "subtipo": "ventana_alta",
       "giro": null
@@ -839,12 +839,12 @@
       "id": "ventana_bano_master",
       "muro": "posterior",
       "posicion_m": [
-        2.162,
-        7.623
+        3.437,
+        8.414
       ],
       "hasta_m": [
-        2.927,
-        8.097
+        4.202,
+        8.888
       ],
       "sentido_apertura_m": null,
       "ancho_m": 0.9,
@@ -856,12 +856,12 @@
       "id": "ventana_bano_social",
       "muro": "posterior",
       "posicion_m": [
-        5.264,
-        9.547
+        5.052,
+        9.415
       ],
       "hasta_m": [
-        5.944,
-        9.968
+        5.731,
+        9.836
       ],
       "sentido_apertura_m": null,
       "ancho_m": 0.8,
@@ -884,22 +884,22 @@
       "area_m2": 153.0
     },
     {
-      "id": "bano_master",
-      "nombre": "Baño máster",
-      "tipo": "servicio",
-      "area_m2": 4.4
-    },
-    {
       "id": "vestidor",
       "nombre": "Vestidor",
       "tipo": "servicio",
       "area_m2": 3.2
     },
     {
-      "id": "bano_social",
-      "nombre": "Baño social",
+      "id": "bano_master",
+      "nombre": "Baño máster",
       "tipo": "servicio",
-      "area_m2": 3.6
+      "area_m2": 4.4
+    },
+    {
+      "id": "bano_social",
+      "nombre": "Medio baño social",
+      "tipo": "servicio",
+      "area_m2": 2.6
     },
     {
       "id": "dormitorio_master",
@@ -911,7 +911,7 @@
       "id": "sala_comedor",
       "nombre": "Sala — comedor",
       "tipo": "social",
-      "area_m2": 19.83
+      "area_m2": 20.83
     },
     {
       "id": "cocina",
@@ -965,19 +965,19 @@
     "area_cubierta_m2": 52.25,
     "area_lote_m2": 147.08,
     "resumen": {
-      "obra_gris_usd": 14140.76,
-      "obra_gris_pct": 53.2,
-      "acabados_usd": 12436.67,
-      "acabados_pct": 46.8,
-      "costo_directo_usd": 26577.43,
-      "solo_edificacion_usd": 20105.97,
+      "obra_gris_usd": 14076.67,
+      "obra_gris_pct": 53.8,
+      "acabados_usd": 12109.04,
+      "acabados_pct": 46.2,
+      "costo_directo_usd": 26185.71,
+      "solo_edificacion_usd": 19714.25,
       "obras_exteriores_y_cerramiento_usd": 6471.46,
       "imprevistos_pct": 10.0,
-      "imprevistos_usd": 2657.74,
-      "total_viabilidad_usd": 29235.17,
-      "costo_m2_edificacion_usd": 384.8,
-      "costo_m2_directo_total_usd": 508.66,
-      "costo_m2_con_imprevistos_usd": 559.52
+      "imprevistos_usd": 2618.57,
+      "total_viabilidad_usd": 28804.28,
+      "costo_m2_edificacion_usd": 377.31,
+      "costo_m2_directo_total_usd": 501.17,
+      "costo_m2_con_imprevistos_usd": 551.29
     },
     "parametros_financieros": {
       "imprevistos_pct": 10.0,
@@ -1035,20 +1035,6 @@
       "nota_sin_losa": "Al ser vivienda de 1 planta sin proyección a 2.º piso, se prescinde de losa de hormigón en cubierta: se usan vigas corona/amarre a h ≥ 2.70 m en lado bajo posterior y estructura metálica liviana con cubierta al 14 %. El cielo raso horizontal de gypsum a h = 2.55 m garantiza ≥ 2.40 m habitables en los 6 ambientes y crea una cámara de aire ventilada (0.15 m atrás → 0.92 m al frente).",
       "ambientes": [
         {
-          "id": "bano_master",
-          "nombre": "Baño máster",
-          "tipo": "servicio",
-          "area_m2": 4.4,
-          "y_desde_posterior_min_m": 0.0,
-          "y_desde_posterior_max_m": 2.0,
-          "altura_cielo_raso_m": 2.55,
-          "altura_bajo_estructura_min_m": 2.7,
-          "altura_bajo_estructura_max_m": 2.98,
-          "plenum_min_m": 0.15,
-          "plenum_max_m": 0.43,
-          "cumple_habitable": true
-        },
-        {
           "id": "vestidor",
           "nombre": "Vestidor",
           "tipo": "servicio",
@@ -1063,10 +1049,24 @@
           "cumple_habitable": true
         },
         {
-          "id": "bano_social",
-          "nombre": "Baño social",
+          "id": "bano_master",
+          "nombre": "Baño máster",
           "tipo": "servicio",
-          "area_m2": 3.6,
+          "area_m2": 4.4,
+          "y_desde_posterior_min_m": 0.0,
+          "y_desde_posterior_max_m": 2.0,
+          "altura_cielo_raso_m": 2.55,
+          "altura_bajo_estructura_min_m": 2.7,
+          "altura_bajo_estructura_max_m": 2.98,
+          "plenum_min_m": 0.15,
+          "plenum_max_m": 0.43,
+          "cumple_habitable": true
+        },
+        {
+          "id": "bano_social",
+          "nombre": "Medio baño social",
+          "tipo": "servicio",
+          "area_m2": 2.6,
           "y_desde_posterior_min_m": 0.0,
           "y_desde_posterior_max_m": 2.0,
           "altura_cielo_raso_m": 2.55,
@@ -1094,7 +1094,7 @@
           "id": "sala_comedor",
           "nombre": "Sala — comedor",
           "tipo": "social",
-          "area_m2": 19.83,
+          "area_m2": 20.83,
           "y_desde_posterior_min_m": 0.0,
           "y_desde_posterior_max_m": 5.5,
           "altura_cielo_raso_m": 2.55,
@@ -1124,19 +1124,19 @@
       {
         "capitulo": "01. Preliminares y movimiento de tierras",
         "etapa": "obra_gris",
-        "subtotal_usd": 959.46,
+        "subtotal_usd": 959.06,
         "items": 3
       },
       {
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "etapa": "obra_gris",
-        "subtotal_usd": 4199.93,
+        "subtotal_usd": 4187.84,
         "items": 5
       },
       {
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "etapa": "obra_gris",
-        "subtotal_usd": 3470.12,
+        "subtotal_usd": 3448.52,
         "items": 4
       },
       {
@@ -1148,32 +1148,32 @@
       {
         "capitulo": "05. Cisterna e instalaciones empotradas (gris)",
         "etapa": "obra_gris",
-        "subtotal_usd": 2650.0,
+        "subtotal_usd": 2620.0,
         "items": 4
       },
       {
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
         "etapa": "acabados",
-        "subtotal_usd": 3426.59,
+        "subtotal_usd": 3450.65,
         "items": 4
       },
       {
         "capitulo": "07. Cielos rasos (toda la vivienda), pisos y revestimientos",
         "etapa": "acabados",
-        "subtotal_usd": 2475.95,
+        "subtotal_usd": 2254.42,
         "items": 3
       },
       {
         "capitulo": "08. Carpintería, aluminio y portón motorizado",
         "etapa": "acabados",
-        "subtotal_usd": 3354.52,
+        "subtotal_usd": 3364.36,
         "items": 5
       },
       {
         "capitulo": "09. Baños, cocina y terminación MEP",
         "etapa": "acabados",
-        "subtotal_usd": 2624.0,
-        "items": 5
+        "subtotal_usd": 2484.0,
+        "items": 6
       },
       {
         "capitulo": "10. Obras exteriores (acceso y estacionamiento)",
@@ -1201,9 +1201,9 @@
         "capitulo": "01. Preliminares y movimiento de tierras",
         "rubro": "Excavación en zanjas de cimentación, cerramiento vial y cisterna",
         "unidad": "m³",
-        "cantidad": 28.48,
+        "cantidad": 28.43,
         "precio_unitario_usd": 8.0,
-        "subtotal_usd": 227.84,
+        "subtotal_usd": 227.44,
         "es_exterior": false,
         "formula": "Cimentación (19.5) + cerramiento vial (3.1) + cisterna (5.8) m³"
       },
@@ -1225,11 +1225,11 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Replantillo de hormigón simple f'c=14 MPa (e = 5 cm)",
         "unidad": "m²",
-        "cantidad": 19.26,
+        "cantidad": 19.18,
         "precio_unitario_usd": 8.0,
-        "subtotal_usd": 154.08,
+        "subtotal_usd": 153.44,
         "es_exterior": false,
-        "formula": "12 plintos (0.95×0.95 m) + vigas cim. netas (28.1 ml)"
+        "formula": "12 plintos (0.95×0.95 m) + vigas cim. netas (27.8 ml)"
       },
       {
         "codigo": "EST-02",
@@ -1237,11 +1237,11 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Hormigón f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso; sin acero)",
         "unidad": "m³",
-        "cantidad": 5.56,
+        "cantidad": 5.53,
         "precio_unitario_usd": 155.0,
-        "subtotal_usd": 861.8,
+        "subtotal_usd": 857.15,
         "es_exterior": false,
-        "formula": "12 plintos (3.25 m³) + 28.1 ml vigas cim. 25×30 netas (2.31 m³)"
+        "formula": "12 plintos (3.25 m³) + 27.8 ml vigas cim. 25×30 netas (2.28 m³)"
       },
       {
         "codigo": "EST-03",
@@ -1249,9 +1249,9 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Hormigón f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona (sin acero)",
         "unidad": "m³",
-        "cantidad": 4.15,
+        "cantidad": 4.14,
         "precio_unitario_usd": 170.0,
-        "subtotal_usd": 705.5,
+        "subtotal_usd": 703.8,
         "es_exterior": false,
         "formula": "12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.42 m³)"
       },
@@ -1261,11 +1261,11 @@
         "capitulo": "02. Cimentación y estructura (1 planta)",
         "rubro": "Acero de refuerzo fy=420 MPa suministrado, figurado y colocado",
         "unidad": "kg",
-        "cantidad": 874.0,
+        "cantidad": 871.0,
         "precio_unitario_usd": 1.7,
-        "subtotal_usd": 1485.8,
+        "subtotal_usd": 1480.7,
         "es_exterior": false,
-        "formula": "Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.71 m³"
+        "formula": "Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.68 m³"
       },
       {
         "codigo": "EST-05",
@@ -1285,11 +1285,11 @@
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "rubro": "Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda",
         "unidad": "m²",
-        "cantidad": 75.86,
+        "cantidad": 75.75,
         "precio_unitario_usd": 17.0,
-        "subtotal_usd": 1289.62,
+        "subtotal_usd": 1287.75,
         "es_exterior": false,
-        "formula": "Perímetro 30.0 m (h=2.70→3.47 m) − vanos (11.9 m²) − col."
+        "formula": "Perímetro 30.0 m (h=2.70→3.47 m) − vanos (12.0 m²) − col."
       },
       {
         "codigo": "MAM-02",
@@ -1297,11 +1297,11 @@
         "capitulo": "03. Mampostería y cerramiento vial nuevo",
         "rubro": "Mampostería de bloque vibrado e=12 cm en particiones interiores",
         "unidad": "m²",
-        "cantidad": 33.27,
+        "cantidad": 31.91,
         "precio_unitario_usd": 14.5,
-        "subtotal_usd": 482.42,
+        "subtotal_usd": 462.69,
         "es_exterior": false,
-        "formula": "Particiones 15.08 ml × h=2.70 m − 4 puertas (7.5 m²)"
+        "formula": "Particiones 14.58 ml × h=2.70 m − 4 puertas (7.5 m²)"
       },
       {
         "codigo": "MAM-03",
@@ -1393,11 +1393,11 @@
         "capitulo": "05. Cisterna e instalaciones empotradas (gris)",
         "rubro": "Red interna agua potable PVC presión empotrada (baños, cocina, lavandería y cisterna)",
         "unidad": "pto",
-        "cantidad": 16.0,
+        "cantidad": 15.0,
         "precio_unitario_usd": 30.0,
-        "subtotal_usd": 480.0,
+        "subtotal_usd": 450.0,
         "es_exterior": false,
-        "formula": "2 baños + cocina + lavandería + 2 llaves exteriores + impulsión cisterna"
+        "formula": "Baño máster + medio baño social (sin ducha) + cocina + lavandería + ext./cisterna"
       },
       {
         "codigo": "MEP-G03",
@@ -1429,11 +1429,11 @@
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
         "rubro": "Enlucido paleteado exterior e interior visible hasta cielo raso h=2.55 m (sin plenum oculto)",
         "unidad": "m²",
-        "cantidad": 201.55,
+        "cantidad": 198.73,
         "precio_unitario_usd": 7.2,
-        "subtotal_usd": 1451.16,
+        "subtotal_usd": 1430.86,
         "es_exterior": false,
-        "formula": "Cara ext. (75.9) + cara int. h≤2.60m (62.2) + 2 caras part. (63.5) m²"
+        "formula": "Cara ext. (75.7) + cara int. h≤2.60m (62.1) + 2 caras part. (60.9) m²"
       },
       {
         "codigo": "ACA-02",
@@ -1441,11 +1441,11 @@
         "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
         "rubro": "Empaste y pintura látex lavable interior (h≤2.55 m) + pintura exterior elastomérica (2 manos)",
         "unidad": "m²",
-        "cantidad": 171.05,
+        "cantidad": 179.58,
         "precio_unitario_usd": 5.2,
-        "subtotal_usd": 889.46,
+        "subtotal_usd": 933.82,
         "es_exterior": false,
-        "formula": "Superficie enlucida visible (201.6 m²) − cerámica baños (30.5 m²)"
+        "formula": "Superficie enlucida visible (198.7 m²) − cerámica baños (19.2 m²)"
       },
       {
         "codigo": "ACA-03",
@@ -1499,13 +1499,13 @@
         "codigo": "PIS-02",
         "etapa": "acabados",
         "capitulo": "07. Cielos rasos (toda la vivienda), pisos y revestimientos",
-        "rubro": "Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m)",
+        "rubro": "Revestimiento cerámico en baño máster (h=2.20 m) y pared húmeda medio baño social (sin ducha)",
         "unidad": "m²",
-        "cantidad": 30.51,
+        "cantidad": 19.15,
         "precio_unitario_usd": 19.5,
-        "subtotal_usd": 594.95,
+        "subtotal_usd": 373.42,
         "es_exterior": false,
-        "formula": "Perímetro 2 baños (16.0 ml) × h=2.20 m − puertas/ventanas"
+        "formula": "Baño máster completo (8.4 ml × 2.20 − vanos = 16.1) + pared húmeda medio baño (3.1) m²"
       },
       {
         "codigo": "CAR-01",
@@ -1549,11 +1549,11 @@
         "capitulo": "08. Carpintería, aluminio y portón motorizado",
         "rubro": "Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala)",
         "unidad": "m²",
-        "cantidad": 7.86,
+        "cantidad": 7.98,
         "precio_unitario_usd": 82.0,
-        "subtotal_usd": 644.52,
+        "subtotal_usd": 654.36,
         "es_exterior": false,
-        "formula": "6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.86 m²"
+        "formula": "6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.98 m²"
       },
       {
         "codigo": "CAR-05",
@@ -1571,13 +1571,25 @@
         "codigo": "EQP-01",
         "etapa": "acabados",
         "capitulo": "09. Baños, cocina y terminación MEP",
-        "rubro": "Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)",
+        "rubro": "Aparatos sanitarios y grifería económica baño máster completo (inodoro, lavamanos, ducha y accesorios)",
         "unidad": "u",
-        "cantidad": 2.0,
+        "cantidad": 1.0,
         "precio_unitario_usd": 360.0,
-        "subtotal_usd": 720.0,
+        "subtotal_usd": 360.0,
         "es_exterior": false,
-        "formula": "Baño máster (4.4 m²) + Baño social completo (3.6 m²) en eje trasero"
+        "formula": "Baño máster completo (4.4 m²): inodoro, lavamanos, ducha y accesorios"
+      },
+      {
+        "codigo": "EQP-01B",
+        "etapa": "acabados",
+        "capitulo": "09. Baños, cocina y terminación MEP",
+        "rubro": "Aparatos sanitarios y grifería medio baño social sin ducha (inodoro, lavamanos y accesorios)",
+        "unidad": "u",
+        "cantidad": 1.0,
+        "precio_unitario_usd": 220.0,
+        "subtotal_usd": 220.0,
+        "es_exterior": false,
+        "formula": "Medio baño social sin ducha (2.6 m²): inodoro, lavamanos y accesorios"
       },
       {
         "codigo": "EQP-02",
