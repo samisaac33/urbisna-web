@@ -268,9 +268,9 @@ export default function Viewer3D({
     const cub = data.cubierta ?? {};
     const hCielo = cub.altura_libre_cielo_m ?? data.edificacion.altura_m ?? 2.55;
     const hLow = cub.altura_bajo_estructura_lado_bajo_m ?? 2.7;
-    const pendPct = cub.pendiente_pct ?? 25;
+    const pendPct = cub.pendiente_pct ?? 14;
     const pend = pendPct / 100;
-    const aleroFront = cub.alero_frontal_m ?? 1.2;
+    const aleroFront = cub.alero_frontal_m ?? 0.8;
     const aleroPost = cub.alero_posterior_m ?? 0.45;
     const aleroWest = cub.alero_lateral_oeste_m ?? 0.4;
     const aleroEast = cub.alero_lateral_este_m ?? 0.15;

@@ -1010,7 +1010,7 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         for ctr, rad in f_circles:
             ax.add_patch(Circle(ctr, rad, facecolor="#f8fafc", edgecolor="#64748b", linewidth=0.55, zorder=6))
 
-        # Cisterna 4 m³
+        # Cisterna subterránea
         ccx, ccy = geom.bundle.arquitectura.cisterna.centro_m
         ax.add_patch(
             Circle((ccx, ccy), 0.90, facecolor="#dbeafe", edgecolor="#1d4ed8", linewidth=0.8, linestyle="--", alpha=0.65, zorder=5)
@@ -1018,7 +1018,7 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         ax.text(
             ccx,
             ccy,
-            "CISTERNA\n4.0 m³",
+            f"CISTERNA\n{geom.bundle.arquitectura.cisterna.volumen_m3:.1f} m³",
             fontsize=5.4,
             fontweight="bold",
             ha="center",

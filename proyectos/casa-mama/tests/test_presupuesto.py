@@ -27,11 +27,13 @@ def test_cubierta_una_agua_y_acabados_yaml(geom: ProjectGeometry) -> None:
     acab = geom.bundle.arquitectura.acabados
 
     assert cub.aguas == 1
-    assert cub.pendiente_pct == pytest.approx(25.0)
+    assert cub.pendiente_pct == pytest.approx(14.0)
+    assert cub.alero_frontal_m == pytest.approx(0.80)
     assert cub.direccion_caida == "posterior_4_3"
     assert cub.lado_alto == "frente_2_1"
     assert cub.cielo_raso == "gypsum_toda_la_vivienda"
     assert acab.cielo_raso_alcance == "toda_la_vivienda"
+    assert geom.bundle.arquitectura.cisterna.volumen_m3 == pytest.approx(3.0)
     assert "motor" in acab.porton_vehicular.lower()
     assert "red municipal" in acab.agua_residual.lower()
     assert "linderantes" in acab.cerramiento_medianeras.lower()
@@ -72,6 +74,11 @@ def test_presupuesto_calculo_y_coherencia(geom: ProjectGeometry) -> None:
     assert by_code["CIE-01"]["cantidad"] == pytest.approx(geom.area_cubierta_m2, abs=0.05)
     # Particiones interiores coherentes con A01 (~15.5 ml × 2.70 - puertas ≈ 34 m²)
     assert 30.0 <= by_code["MAM-02"]["cantidad"] <= 40.0
+    # Cerramiento vial nuevo medido en metros lineales netos (26.47 - 6.50 = 19.97 ml)
+    assert by_code["MAM-03"]["unidad"] == "ml"
+    assert by_code["MAM-03"]["cantidad"] == pytest.approx(19.97, abs=0.2)
+    # Enlucido excluye plenum oculto sobre cielo raso (< 2 * MAM-01 + 2 * MAM-02)
+    assert by_code["ACA-01"]["cantidad"] < (by_code["MAM-01"]["cantidad"] * 2.0 + by_code["MAM-02"]["cantidad"] * 2.0)
     # 2 medianeras existentes (4→3 y 3→2 ≈ 26.36 ml × 2.20 m ≈ 58 m²) rehabilitadas, sin muro nuevo
     assert by_code["ACA-03"]["cantidad"] == pytest.approx(57.99, abs=0.5)
     # Portón motorizado y red municipal incluidos

@@ -453,7 +453,7 @@ def map_program_esquina_p4(
             "retiro_frontal_m": fr["retiro_front"],
             "retiro_este_m": fr["retiro_este"],
             "acceso_vehicular": "porton_corredizo_5_4m_frente_2_1_junto_p2",
-            "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), sin cubierta",
+            "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), huellas de hormigón + gravilla compactada, sin cubierta",
         },
         "huella_vertices_m": _round_ring(huella_ring),
         "ambientes": ambientes,

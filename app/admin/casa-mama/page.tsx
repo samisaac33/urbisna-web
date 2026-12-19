@@ -175,7 +175,7 @@ export default function CasaMamaAdminPage() {
                 'Cargas NEC-SE-CG · Hormigón NEC-SE-HM / ACI 318',
                 'Eléctrico NEC-SB-IE · CNEL EP',
                 'Chaflán esquina vial R=2 m en vértice 1 (gráfico predial)',
-                'Cubierta metálica termoacústica 1 agua (25 % → posterior 4→3), cielo raso gypsum en toda la vivienda (h = 2,55 m)',
+                `Cubierta metálica 1 agua (${data.cubierta?.pendiente_pct ?? 14} % → posterior 4→3, alero frontal ${data.cubierta?.alero_frontal_m ?? 0.8} m), cielo raso gypsum en toda la vivienda (h = ${data.cubierta?.altura_libre_cielo_m ?? 2.55} m)`,
               ]} />
             </section>
           </div>
