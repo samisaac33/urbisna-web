@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "casa-mama:build": "cd proyectos/casa-mama && (test -x .venv/bin/python || python3 -m virtualenv .venv) && .venv/bin/pip -q install -r requirements.txt && .venv/bin/python build_all.py"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
