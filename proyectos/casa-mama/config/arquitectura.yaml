@@ -1,192 +1,213 @@
 plano:
   mostrar_edificacion: true
   escala: '1:50'
-  nota: Implantación lote GPS + chaflán; fachada principal frente corto 3→2 (~8 m).
+  nota: Fachada principal frente largo 2→1; estacionamiento abierto 2 vehículos; acceso vehicular 1→4.
 implantacion:
-  fachada_principal: frente_corto_arista_3_2
-  fachada_ancho_m: 5.0
-  profundidad_edificio_m: 14.0
-  retiro_desde_frente_corto_m: 1.5
-  offset_centrado_frente_m: 1.635
+  fachada_principal: frente_largo_arista_2_1
+  fachada_ancho_m: 14.0
+  profundidad_edificio_m: 5.0
+  retiro_desde_frente_largo_m: 1.5
+  offset_desde_v2_m: 2.0
+  acceso_vehicular: porton_arista_1_4_lado_v2
+  estacionamiento: 2 vehículos (SUV + compacto), sin cubierta
 proyeccion_segundo_piso: false
 altura_entrepiso_m: 2.55
 espesor_muro_m: 0.15
 alero_proteccion_so_m: 1.2
 edificacion:
   huella_vertices_m:
-  - - 14.957
-    - 14.537
-  - - 2.769
-    - 7.649
-  - - 5.229
-    - 3.296
-  - - 17.417
-    - 10.184
+  - - 14.392
+    - 14.101
+  - - 2.43
+    - 6.829
+  - - 5.027
+    - 2.556
+  - - 16.99
+    - 9.829
 ambientes:
 - id: dormitorio_master
   nombre: Dormitorio máster
   tipo: habitacion
   vertices_m:
-  - - 14.957
-    - 14.537
-  - - 10.604
-    - 12.077
-  - - 11.982
-    - 9.639
-  - - 16.335
-    - 12.099
-- id: walk_in_closet
-  nombre: Walk-in closet
+  - - 14.392
+    - 14.101
+  - - 10.12
+    - 11.504
+  - - 11.575
+    - 9.111
+  - - 15.847
+    - 11.709
+- id: vestidor
+  nombre: Vestidor (sin walk-in independiente)
   tipo: servicio
   vertices_m:
-  - - 16.335
-    - 12.099
-  - - 14.158
-    - 10.869
-  - - 15.241
-    - 8.954
-  - - 17.417
-    - 10.184
+  - - 15.847
+    - 11.709
+  - - 13.711
+    - 10.41
+  - - 14.854
+    - 8.53
+  - - 16.99
+    - 9.829
 - id: bano_master
   nombre: Baño máster (ducha accesible)
   tipo: servicio
   vertices_m:
-  - - 14.158
-    - 10.869
-  - - 11.982
-    - 9.639
-  - - 13.064
-    - 7.724
-  - - 15.241
-    - 8.954
+  - - 13.711
+    - 10.41
+  - - 11.575
+    - 9.111
+  - - 12.717
+    - 7.231
+  - - 14.854
+    - 8.53
 - id: sala_comedor
   nombre: Sala — comedor
   tipo: social
   vertices_m:
-  - - 10.604
-    - 12.077
-  - - 4.945
-    - 8.879
-  - - 6.421
-    - 6.267
-  - - 12.08
-    - 9.465
+  - - 10.12
+    - 11.504
+  - - 4.566
+    - 8.127
+  - - 6.124
+    - 5.564
+  - - 11.678
+    - 8.94
 - id: cocina
   nombre: Cocina integrada
   tipo: servicio
   vertices_m:
-  - - 4.945
-    - 8.879
-  - - 2.769
-    - 7.649
-  - - 3.851
-    - 5.734
-  - - 6.028
-    - 6.964
+  - - 4.566
+    - 8.127
+  - - 2.43
+    - 6.829
+  - - 3.572
+    - 4.949
+  - - 5.709
+    - 6.247
 - id: bano_social
   nombre: Baño social (1/2)
   tipo: servicio
   vertices_m:
-  - - 6.028
-    - 6.964
-  - - 3.851
-    - 5.734
-  - - 4.491
-    - 4.602
-  - - 6.667
-    - 5.832
+  - - 5.709
+    - 6.247
+  - - 3.572
+    - 4.949
+  - - 4.248
+    - 3.838
+  - - 6.384
+    - 5.137
 - id: lavanderia
   nombre: Lavandería
   tipo: servicio
   vertices_m:
-  - - 12.08
-    - 9.465
-  - - 6.421
-    - 6.267
-  - - 7.405
-    - 4.526
-  - - 13.064
-    - 7.724
+  - - 11.678
+    - 8.94
+  - - 6.124
+    - 5.564
+  - - 7.163
+    - 3.855
+  - - 12.717
+    - 7.231
 areas_exteriores:
+- id: estacionamiento_suv
+  nombre: Estacionamiento SUV (cielo abierto)
+  tipo: exterior
+  vertices_m:
+  - - 1.398
+    - 7.979
+  - - 4.836
+    - 2.323
+  - - 3.239
+    - 1.352
+  - - 0.107
+    - 7.178
+- id: estacionamiento_compacto
+  nombre: Estacionamiento compacto (cielo abierto)
+  tipo: exterior
+  vertices_m:
+  - - 1.398
+    - 7.979
+  - - 4.836
+    - 2.323
+  - - 3.239
+    - 1.352
+  - - 0.107
+    - 7.178
 - id: porche
-  nombre: Porche sombreado
+  nombre: Porche sombreado (fachada)
   tipo: exterior
   vertices_m:
-  - - 17.417
-    - 10.184
-  - - 10.452
-    - 6.248
-  - - 11.043
-    - 5.203
-  - - 18.008
-    - 9.139
-- id: parqueadero
-  nombre: Parqueadero (1 vehículo)
-  tipo: exterior
-  vertices_m:
-  - - 9.714
-    - 7.554
-  - - 2.749
-    - 3.618
-  - - 4.225
-    - 1.006
-  - - 11.19
-    - 4.942
+  - - 17.613
+    - 8.803
+  - - 11.632
+    - 5.167
+  - - 11.008
+    - 6.192
+  - - 16.99
+    - 9.829
 - id: patio_posterior
-  nombre: Patio posterior ventilado
+  nombre: Patio posterior (medianera 4→3)
   tipo: exterior
   vertices_m:
-  - - 14.889
-    - 14.556
-  - - 2.788
-    - 7.717
-  - - 2.342
-    - 8.506
-  - - 14.165
-    - 15.837
-  nota: Banda posterior recortada al lindero colindancia tras implantación.
+  - - 2.446
+    - 6.897
+  - - 2.083
+    - 7.495
+  - - 13.96
+    - 14.716
+  - - 14.324
+    - 14.118
 cisterna:
   volumen_m3: 4.0
   centro_m:
-  - 3.147
-  - 9.012
+  - 4.474
+  - 9.241
   profundidad_m: 2.2
 vanos:
 - id: puerta_principal
-  muro: frente_corto
+  muro: frente_largo
   posicion_m:
-  - 11.323
-  - 6.74
+  - 11.436
+  - 6.452
   ancho_m: 1.0
   tipo: puerta
   giro: izquierda
-- id: puerta_master
-  muro: este_interno
+- id: porton_vehicular
+  muro: frente_esquinero_1_4
   posicion_m:
-  - 11.342
-  - 10.771
+  - 2.254
+  - 2.621
+  ancho_m: 5.2
+  tipo: puerta
+  giro: izquierda
+- id: puerta_master
+  muro: interior
+  posicion_m:
+  - 10.899
+  - 10.222
   ancho_m: 0.9
   tipo: puerta
   giro: derecha
 - id: ventana_master
-  muro: posterior
+  muro: medianera_o_posterior
   posicion_m:
-  - 12.781
-  - 13.307
+  - 12.36
+  - 12.632
   ancho_m: 1.2
   tipo: ventana
 - id: ventana_sala
-  muro: posterior
+  muro: frente_largo
   posicion_m:
-  - 7.992
-  - 10.601
+  - 10.154
+  - 5.673
   ancho_m: 2.4
   tipo: ventana
 - id: ventana_cocina
-  muro: flanco_oriente
+  muro: frente_largo
   posicion_m:
-  - 3.261
-  - 6.779
+  - 3.035
+  - 6.026
   ancho_m: 1.5
   tipo: ventana
 cubierta:

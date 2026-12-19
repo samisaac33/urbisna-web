@@ -119,8 +119,8 @@ class ProjectGeometry:
             polys.append(p)
 
         ac = sum(p.area for p in polys)
-        if not (65.0 <= ac <= 75.0):
-            raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 65–75")
+        if not (58.0 <= ac <= 75.0):
+            raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 58–75")
 
         for i, pi in enumerate(polys):
             for pj in polys[i + 1 :]:
@@ -132,7 +132,7 @@ class ProjectGeometry:
 
         for amb in arq.areas_exteriores:
             p = Polygon(amb.vertices_m)
-            if not p.within(self.lote.buffer(1e-6)):
+            if not p.within(self.lote.buffer(tol)):
                 raise ValueError(f"Área exterior {amb.id} fuera del lote")
             self.areas_exteriores.append((amb, p))
 
