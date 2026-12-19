@@ -412,12 +412,13 @@ export default function Viewer3D({
 
     // Interior floors per room at y = 0 (NPT)
     const floorSpecs: [string, number, number, number, number, number][] = [
-      ['bano_master', 0, 2.3, 0, 2.0, pal.floorBath],
-      ['vestidor', 2.3, 4.0, 0, 2.0, pal.floorMain],
-      ['dormitorio_master', 0, 4.0, 2.0, D, pal.floorMain],
-      ['sala_comedor', 4.0, 7.3, 0, D, pal.floorMain],
-      ['bano_social', 7.3, W, 0, 1.8, pal.floorBath],
-      ['cocina', 7.3, W, 1.8, D, pal.floorMain],
+      ['vestidor', 0, 1.6, 0, 2.0, pal.floorMain],
+      ['bano_master', 1.6, 3.8, 0, 2.0, pal.floorBath],
+      ['bano_social', 3.8, 5.1, 0, 2.0, pal.floorBath],
+      ['dormitorio_master', 0, 3.8, 2.0, D, pal.floorMain],
+      ['sala_comedor_post', 5.1, W, 0, 2.0, pal.floorMain],
+      ['sala_comedor_front', 3.8, 7.3, 2.0, D, pal.floorMain],
+      ['cocina', 7.3, W, 2.0, D, pal.floorMain],
     ];
     for (const [, x0, x1, z0, z1, col] of floorSpecs) {
       const fm = new THREE.Mesh(
@@ -478,10 +479,10 @@ export default function Viewer3D({
       buildWallWithOpenings(W, 0, W, D, tExt, hLow, hHigh, eastOps, pal.wallExt, pal),
     );
 
-    // 4 Interior partitions (e = 0.12 m, height = hCielo = 2.55 m; cocina integrada & comedor stay open!)
+    // 5 Interior partitions (e = 0.12 m, plus e = 0.15 m shared wet wall x=3.8 between both baths)
     const pPrivOps = wallOpenings((a, b, v) =>
       v.muro === 'interior' && Math.abs(a[0] - 3.8) < 0.15 && Math.abs(b[0] - 3.8) < 0.15
-        ? [a[1], b[1]]
+        ? [a[1] - 2.0, b[1] - 2.0]
         : null,
     );
     const pRearStripOps = wallOpenings((a, b, v) =>
@@ -491,10 +492,11 @@ export default function Viewer3D({
     );
 
     wallsGroup.add(
-      buildWallWithOpenings(3.8, 0, 3.8, D, tInt, hCielo, hCielo, pPrivOps, pal.wallInt, pal),
-      buildWallWithOpenings(0, 2.0, 5.6, 2.0, tInt, hCielo, hCielo, pRearStripOps, pal.wallInt, pal),
-      buildWallWithOpenings(2.2, 0, 2.2, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
-      buildWallWithOpenings(5.6, 0, 5.6, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
+      buildWallWithOpenings(3.8, 0, 3.8, 2.0, 0.15, hCielo, hCielo, [], pal.wallInt, pal),
+      buildWallWithOpenings(3.8, 2.0, 3.8, D, tInt, hCielo, hCielo, pPrivOps, pal.wallInt, pal),
+      buildWallWithOpenings(0, 2.0, 5.1, 2.0, tInt, hCielo, hCielo, pRearStripOps, pal.wallInt, pal),
+      buildWallWithOpenings(1.6, 0, 1.6, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
+      buildWallWithOpenings(5.1, 0, 5.1, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
     );
 
     // Pedestrian access steps + ramp up to NPT +0.45 m
@@ -749,20 +751,37 @@ export default function Viewer3D({
     </button>
   );
 
+  const pendPctDisplay = data.cubierta?.pendiente_pct ?? 14;
+  const hLowDisplay = data.cubierta?.altura_bajo_estructura_lado_bajo_m ?? 2.7;
+  const hHighDisplay = data.cubierta?.altura_bajo_estructura_lado_alto_m ?? 3.47;
+  const hCieloDisplay = data.cubierta?.altura_libre_cielo_m ?? 2.55;
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">
-            {isCompleto
-              ? 'Visor 3D Completo (paquete integral puntos 1–7)'
-              : 'Visor 3D Arquitectónico (maqueta pura sin mobiliario ni vehículos)'}
+            Visor 3D Completo (paquete integral con capas arquitectónicas y mobiliario)
           </p>
           <p className="text-xs text-slate-400">
-            Cubierta 1 agua 25 % → posterior 4→3 (2,70 → 4,08 m) · Cielo gypsum h = 2,55 m · NPT +0,45 m
+            Cubierta 1 agua {pendPctDisplay.toFixed(0)} % → posterior 4→3 ({hLowDisplay.toFixed(2).replace('.', ',')} → {hHighDisplay.toFixed(2).replace('.', ',')} m) · Cielo gypsum h = {hCieloDisplay.toFixed(2).replace('.', ',')} m · NPT +0,45 m
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          {isCompleto && (
+            <a
+              href="/casa-mama/recorrido-loli-guadamud-farias.mp4"
+              download="Diseno_Exclusivo_Loli_Guadamud_Farias.mp4"
+              className="mr-2 inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-500"
+            >
+              <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Descargar recorrido 3D narrado (.mp4)
+            </a>
+          )}
           <span className="mr-1 text-[11px] uppercase tracking-wide text-slate-500">Cámara:</span>
           {(
             [

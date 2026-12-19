@@ -20,7 +20,6 @@ import {
 type TabId =
   | 'resumen'
   | 'visor3d_completo'
-  | 'visor3d_arq'
   | 'planos'
   | 'estructura'
   | 'mep'
@@ -29,7 +28,6 @@ type TabId =
 const TABS: { id: TabId; label: string; fase?: string }[] = [
   { id: 'resumen', label: 'Resumen y normativa' },
   { id: 'visor3d_completo', label: 'Visor 3D Completo' },
-  { id: 'visor3d_arq', label: 'Visor 3D Arquitectónico' },
   { id: 'planos', label: 'Planos 2D y descargas' },
   { id: 'presupuesto', label: 'Presupuesto Fase 4' },
   { id: 'estructura', label: 'Estructural', fase: 'Pendiente Fase 2' },
@@ -183,10 +181,6 @@ export default function CasaMamaAdminPage() {
 
         {tab === 'visor3d_completo' && data && (
           <Viewer3D key="completo" data={data} mode="completo" />
-        )}
-
-        {tab === 'visor3d_arq' && data && (
-          <Viewer3D key="arquitectonico" data={data} mode="arquitectonico" />
         )}
 
         {tab === 'planos' && (

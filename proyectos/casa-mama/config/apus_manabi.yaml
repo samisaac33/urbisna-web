@@ -231,7 +231,7 @@ precios_unitarios:
   PIS-02:
     etapa: acabados
     capitulo: "07. Cielos rasos (toda la vivienda), pisos y revestimientos"
-    rubro: "Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m)"
+    rubro: "Revestimiento cerámico en baño máster (h=2.20 m) y pared húmeda medio baño social (sin ducha)"
     unidad: "m²"
     precio_unitario: 19.50
     es_exterior: false
@@ -275,9 +275,16 @@ precios_unitarios:
   EQP-01:
     etapa: acabados
     capitulo: "09. Baños, cocina y terminación MEP"
-    rubro: "Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)"
+    rubro: "Aparatos sanitarios y grifería económica baño máster completo (inodoro, lavamanos, ducha y accesorios)"
     unidad: "u"
     precio_unitario: 360.00
+    es_exterior: false
+  EQP-01B:
+    etapa: acabados
+    capitulo: "09. Baños, cocina y terminación MEP"
+    rubro: "Aparatos sanitarios y grifería medio baño social sin ducha (inodoro, lavamanos y accesorios)"
+    unidad: "u"
+    precio_unitario: 220.00
     es_exterior: false
   EQP-02:
     etapa: acabados

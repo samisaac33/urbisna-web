@@ -75,9 +75,16 @@ def main() -> int:
         __import__("json").dumps(manifest, indent=2), encoding="utf-8"
     )
 
+    preserved_mp4: list[tuple[str, bytes]] = []
     if PUBLIC.exists():
+        for mp4 in PUBLIC.glob("*.mp4"):
+            preserved_mp4.append((mp4.name, mp4.read_bytes()))
         shutil.rmtree(PUBLIC)
     shutil.copytree(OUT, PUBLIC)
+    for name, content in preserved_mp4:
+        dest = PUBLIC / name
+        if not dest.exists():
+            dest.write_bytes(content)
     print(f"Artefactos sincronizados → {PUBLIC}")
     return 0
 
