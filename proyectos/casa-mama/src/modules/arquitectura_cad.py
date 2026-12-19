@@ -11,6 +11,8 @@ from ezdxf import units
 from ezdxf.enums import TextEntityAlignment
 from matplotlib.patches import Arc, Polygon as MplPolygon
 
+from shapely.geometry import LineString, Point
+
 from core.geometry import ProjectGeometry
 
 DOC_NAME = "A01_planta_arquitectonica"
@@ -226,16 +228,47 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
             )
         )
 
+    lote_xy = list(geom.lote.exterior.coords)
     verts = geom.bundle.terreno.terreno.vertices_m
+    chaflan_ids = {c.vertice_id for c in geom.bundle.terreno.terreno.chaflanes}
     for (x, y), vid in zip(verts, geom.vertex_ids()):
-        ax.plot(x, y, "o", color="#c62828", markersize=8)
-        ax.text(x, y, f" {vid}", fontsize=11, fontweight="bold", color="#b71c1c")
+        px, py = x, y
+        if vid in chaflan_ids:
+            corner = Point(x, y)
+            d_min = float("inf")
+            for a in range(len(lote_xy) - 1):
+                mid = Point(
+                    (lote_xy[a][0] + lote_xy[a + 1][0]) / 2,
+                    (lote_xy[a][1] + lote_xy[a + 1][1]) / 2,
+                )
+                if not corner.buffer(3.5).contains(mid):
+                    continue
+                d = corner.distance(mid)
+                if d < d_min and d > 0.05:
+                    d_min = d
+                    px, py = mid.x, mid.y
+        ax.plot(px, py, "o", color="#c62828", markersize=8)
+        label = f" {vid}" if vid not in chaflan_ids else f" {vid} (R=2m)"
+        ax.text(px, py, label, fontsize=11, fontweight="bold", color="#b71c1c")
 
     for ar in geom.bundle.terreno.terreno.aristas:
         ids = geom.vertex_ids()
-        p1 = verts[ids.index(ar.desde_id)]
-        p2 = verts[ids.index(ar.hasta_id)]
+        i, j = ids.index(ar.desde_id), ids.index(ar.hasta_id)
+        p1, p2 = verts[i], verts[j]
         mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+        chaflan_at = {c.vertice_id for c in geom.bundle.terreno.terreno.chaflanes}
+        if ar.desde_id in chaflan_at or ar.hasta_id in chaflan_at:
+            seg = LineString([p1, p2])
+            best = None
+            best_d = float("inf")
+            for a in range(len(lote_xy) - 1):
+                mid = Point((lote_xy[a][0] + lote_xy[a + 1][0]) / 2, (lote_xy[a][1] + lote_xy[a + 1][1]) / 2)
+                d = seg.distance(mid)
+                if d < best_d:
+                    best_d = d
+                    best = (mid.x, mid.y)
+            if best and best_d < 2.5:
+                mx, my = best
         ax.text(mx, my, f"{ar.longitud_m:.2f} m", fontsize=9, ha="center", color="#1a237e")
         ax.text(
             mx,

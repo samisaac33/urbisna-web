@@ -5,6 +5,8 @@ from __future__ import annotations
 import math
 from typing import Sequence
 
+from shapely.geometry import Point, Polygon
+
 
 def _unit(ax: float, ay: float) -> tuple[float, float]:
     ln = math.hypot(ax, ay)
@@ -13,13 +15,65 @@ def _unit(ax: float, ay: float) -> tuple[float, float]:
     return ax / ln, ay / ln
 
 
+def _signed_area(vertices: Sequence[tuple[float, float]]) -> float:
+    a = 0.0
+    n = len(vertices)
+    for k in range(n):
+        x1, y1 = vertices[k]
+        x2, y2 = vertices[(k + 1) % n]
+        a += x1 * y2 - x2 * y1
+    return a * 0.5
+
+
+def _arc_points(
+    cx: float,
+    cy: float,
+    t1: tuple[float, float],
+    t2: tuple[float, float],
+    radius_m: float,
+    arc_segments: int,
+    corner: tuple[float, float],
+    sharp: Polygon,
+) -> list[tuple[float, float]]:
+    a1 = math.atan2(t1[1] - cy, t1[0] - cx)
+    a2 = math.atan2(t2[1] - cy, t2[0] - cx)
+
+    def sample(a_start: float, a_end: float) -> list[tuple[float, float]]:
+        if a_end < a_start:
+            a_end += 2 * math.pi
+        pts: list[tuple[float, float]] = []
+        for k in range(arc_segments + 1):
+            ang = a_start + (a_end - a_start) * k / arc_segments
+            pts.append((cx + radius_m * math.cos(ang), cy + radius_m * math.sin(ang)))
+        return pts
+
+    cand1 = sample(a1, a2)
+    cand2 = sample(a2, a1)
+
+    def orient_from_t1(pts: list[tuple[float, float]]) -> list[tuple[float, float]]:
+        d_start_t1 = math.hypot(pts[0][0] - t1[0], pts[0][1] - t1[1])
+        d_end_t1 = math.hypot(pts[-1][0] - t1[0], pts[-1][1] - t1[1])
+        if d_end_t1 < d_start_t1:
+            pts = list(reversed(pts))
+        return pts
+
+    def score(pts: list[tuple[float, float]]) -> tuple[int, float]:
+        mid = pts[len(pts) // 2]
+        cut = 0 if sharp.contains(Point(mid)) else 1
+        dist = Point(corner).distance(Point(mid))
+        return (cut, -dist)
+
+    chosen = cand1 if score(cand1) >= score(cand2) else cand2
+    return orient_from_t1(chosen)
+
+
 def fillet_polygon(
     vertices: Sequence[tuple[float, float]],
     fillet_at_index: int,
     radius_m: float,
     arc_segments: int = 12,
 ) -> list[tuple[float, float]]:
-    """Reemplaza el vértice `fillet_at_index` por un arco circular (chaflán vial)."""
+    """Recorta el vértice `fillet_at_index` con un arco circular (chaflán vial IPRUS)."""
     n = len(vertices)
     if radius_m <= 0 or n < 3:
         return list(vertices)
@@ -28,6 +82,7 @@ def fillet_polygon(
     p_prev = vertices[(i - 1) % n]
     p_corner = vertices[i]
     p_next = vertices[(i + 1) % n]
+    sharp = Polygon(vertices)
 
     v1x, v1y = _unit(p_prev[0] - p_corner[0], p_prev[1] - p_corner[1])
     v2x, v2y = _unit(p_next[0] - p_corner[0], p_next[1] - p_corner[1])
@@ -50,31 +105,34 @@ def fillet_polygon(
 
     bis_x, bis_y = _unit(v1x + v2x, v1y + v2y)
     h = radius_m / math.sin(theta / 2)
-    # Centro del arco hacia el interior del lote (esquina convexa vial)
-    cx = p_corner[0] - bis_x * h
-    cy = p_corner[1] - bis_y * h
 
-    a1 = math.atan2(t1[1] - cy, t1[0] - cx)
-    a2 = math.atan2(t2[1] - cy, t2[0] - cx)
-    if a2 < a1:
-        a2 += 2 * math.pi
-    if a2 - a1 > math.pi:
-        a1, a2 = a2, a1 + 2 * math.pi
-
-    arc_pts: list[tuple[float, float]] = []
-    for k in range(arc_segments + 1):
-        ang = a1 + (a2 - a1) * k / arc_segments
-        arc_pts.append((cx + radius_m * math.cos(ang), cy + radius_m * math.sin(ang)))
-
-    out: list[tuple[float, float]] = []
-    for j in range(n):
-        if j == i:
-            out.append(t1)
-            if len(arc_pts) > 2:
-                out.extend(arc_pts[1:-1])
+    best_coords: list[tuple[float, float]] | None = None
+    corner_pt = Point(p_corner)
+    for sign in (1.0, -1.0):
+        cx = p_corner[0] + sign * bis_x * h
+        cy = p_corner[1] + sign * bis_y * h
+        arc_pts = _arc_points(cx, cy, t1, t2, radius_m, arc_segments, p_corner, sharp)
+        out: list[tuple[float, float]] = []
+        for j in range(n):
+            if j == i:
+                out.append(t1)
+                if len(arc_pts) > 2:
+                    out.extend(arc_pts[1:-1])
+                else:
+                    out.extend(arc_pts)
+                out.append(t2)
             else:
-                out.extend(arc_pts)
-            out.append(t2)
-        else:
-            out.append(vertices[j])
-    return out
+                out.append(vertices[j])
+        poly = Polygon(out)
+        if not poly.is_valid or poly.is_empty:
+            continue
+        if poly.contains(corner_pt):
+            continue
+        if poly.area > sharp.area + 0.05:
+            continue
+        if best_coords is None or poly.area < Polygon(best_coords).area:
+            best_coords = out
+
+    if best_coords is not None:
+        return best_coords
+    return list(vertices)
