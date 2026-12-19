@@ -119,8 +119,8 @@ class ProjectGeometry:
             polys.append(p)
 
         ac = sum(p.area for p in polys)
-        if not (58.0 <= ac <= 75.0):
-            raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 58–75")
+        if not (44.0 <= ac <= 72.0):
+            raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 44–72")
 
         for i, pi in enumerate(polys):
             for pj in polys[i + 1 :]:

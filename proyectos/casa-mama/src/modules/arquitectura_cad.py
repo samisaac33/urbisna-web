@@ -37,6 +37,26 @@ _EXTERIOR_FILL = {
     "estacionamiento_2_vehiculos": "#fff59d",
     "porche": "#d7ccc8",
     "patio_posterior": "#a5d6a7",
+    "patio_servicio": "#c5e1a5",
+}
+
+_ROOM_SHORT = {
+    "dormitorio_master": "Dorm. máster",
+    "vestidor": "Vestidor",
+    "bano_master": "Baño máster",
+    "sala_comedor": "Sala — com.",
+    "cocina": "Cocina",
+    "bano_social": "Baño social",
+    "lavanderia": "Lavandería",
+}
+
+_EXTERIOR_SHORT = {
+    "estacionamiento_suv": "SUV",
+    "estacionamiento_compacto": "Compacto",
+    "estacionamiento_2_vehiculos": "2 plazas",
+    "porche": "Porche",
+    "patio_posterior": "Patio post.",
+    "patio_servicio": "Patio serv.",
 }
 
 
@@ -83,7 +103,143 @@ def _draw_polygon(msp, layer: str, coords: list[tuple[float, float]], close: boo
     msp.add_lwpolyline(pts, dxfattribs={"layer": layer, "closed": close})
 
 
-def _draw_terreno(msp, geom: ProjectGeometry) -> None:
+def _poly_edges(poly) -> list[tuple[float, tuple[float, float], tuple[float, float]]]:
+    coords = list(poly.exterior.coords)
+    out: list[tuple[float, tuple[float, float], tuple[float, float]]] = []
+    for i in range(len(coords) - 1):
+        a, b = coords[i], coords[i + 1]
+        ln = math.hypot(b[0] - a[0], b[1] - a[1])
+        if ln >= 0.4:
+            out.append((ln, a, b))
+    return out
+
+
+def _dim_outward_sign(
+    a: tuple[float, float], b: tuple[float, float], cx: float, cy: float
+) -> float:
+    mx, my = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / ln, dx / ln
+    vx, vy = mx - cx, my - cy
+    return -1.0 if (nx * vx + ny * vy) > 0 else 1.0
+
+
+def _draw_dimension_mpl(
+    ax,
+    a: tuple[float, float],
+    b: tuple[float, float],
+    *,
+    sign: float,
+    pad: float,
+    label: str | None = None,
+    fontsize: float = 4.8,
+) -> None:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / ln * sign, dx / ln * sign
+    a2 = (a[0] + nx * pad, a[1] + ny * pad)
+    b2 = (b[0] + nx * pad, b[1] + ny * pad)
+    col = "#263238"
+    ax.plot([a[0], a2[0]], [a[1], a2[1]], color=col, linewidth=0.35, zorder=6)
+    ax.plot([b[0], b2[0]], [b[1], b2[1]], color=col, linewidth=0.35, zorder=6)
+    ax.plot([a2[0], b2[0]], [a2[1], b2[1]], color=col, linewidth=0.55, zorder=6)
+    txt = label if label is not None else f"{ln:.2f}"
+    mx, my = (a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2
+    ax.text(
+        mx,
+        my,
+        txt,
+        fontsize=fontsize,
+        ha="center",
+        va="center",
+        color=col,
+        zorder=7,
+        bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="#cfd8dc", linewidth=0.3),
+    )
+
+
+def _draw_dimension_dxf(
+    msp,
+    a: tuple[float, float],
+    b: tuple[float, float],
+    *,
+    sign: float,
+    pad: float,
+    label: str | None = None,
+) -> None:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ln = math.hypot(dx, dy) or 1.0
+    nx, ny = -dy / ln * sign, dx / ln * sign
+    a2 = (a[0] + nx * pad, a[1] + ny * pad)
+    b2 = (b[0] + nx * pad, b[1] + ny * pad)
+    msp.add_line((a[0], a[1]), a2, dxfattribs={"layer": "COTA"})
+    msp.add_line((b[0], b[1]), b2, dxfattribs={"layer": "COTA"})
+    msp.add_line(a2, b2, dxfattribs={"layer": "COTA"})
+    txt = label if label is not None else f"{ln:.2f}"
+    msp.add_text(txt, dxfattribs={"layer": "COTA", "height": 0.1}).set_placement(
+        ((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2),
+        align=TextEntityAlignment.MIDDLE_CENTER,
+    )
+
+
+def _room_dimension_edges(poly, max_edges: int = 2) -> list[tuple[float, tuple[float, float], tuple[float, float]]]:
+    edges = _poly_edges(poly)
+    if not edges:
+        return []
+    uniq: list[tuple[float, tuple[float, float], tuple[float, float]]] = []
+    seen: set[float] = set()
+    for ln, a, b in sorted(edges, reverse=True, key=lambda e: e[0]):
+        key = round(ln, 2)
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append((ln, a, b))
+        if len(uniq) >= max_edges:
+            break
+    return uniq
+
+
+def _draw_room_dims_mpl(ax, geom: ProjectGeometry) -> None:
+    for amb, poly in geom.ambientes_cubiertos:
+        cx, cy = poly.centroid.x, poly.centroid.y
+        for ln, a, b in _room_dimension_edges(poly):
+            sign = _dim_outward_sign(a, b, cx, cy)
+            _draw_dimension_mpl(ax, a, b, sign=sign, pad=0.32, label=f"{ln:.2f}", fontsize=4.4)
+
+
+def _draw_room_dims_dxf(msp, geom: ProjectGeometry) -> None:
+    for _, poly in geom.ambientes_cubiertos:
+        cx, cy = poly.centroid.x, poly.centroid.y
+        for ln, a, b in _room_dimension_edges(poly):
+            sign = _dim_outward_sign(a, b, cx, cy)
+            _draw_dimension_dxf(msp, a, b, sign=sign, pad=0.3, label=f"{ln:.2f}")
+
+
+def _draw_door_mpl(ax, geom: ProjectGeometry, vano) -> None:
+    (x1, y1), (x2, y2) = _vano_segment(geom, vano)
+    w = vano.ancho_m
+    ax.plot([x1, x2], [y1, y2], color="#4e342e", linewidth=1.6, zorder=8)
+    hinge = (x1, y1) if vano.giro == "izquierda" else (x2, y2)
+    ang = math.degrees(math.atan2(y2 - y1, x2 - x1))
+    t1 = ang if vano.giro == "izquierda" else ang - 90
+    ax.add_patch(
+        Arc(
+            hinge,
+            w * 2,
+            w * 2,
+            angle=0,
+            theta1=t1,
+            theta2=t1 + 90,
+            edgecolor="#6d4c41",
+            linewidth=0.75,
+            fill=False,
+            zorder=8,
+        )
+    )
+
+
+def _draw_terreno(msp, geom: ProjectGeometry, *, plano_arquitectonico: bool = False) -> None:
     lote_coords = list(geom.lote.exterior.coords)
     _draw_polygon(msp, "LOTE", lote_coords)
     try:
@@ -125,15 +281,21 @@ def _draw_terreno(msp, geom: ProjectGeometry) -> None:
         nx, ny = -dy / ln, dx / ln
         off = 0.55
         cx, cy = mx + nx * off, my + ny * off
-        msp.add_text(
-            f"{ar.longitud_m:.2f}",
-            dxfattribs={"layer": "COTA", "height": 0.22},
-        ).set_placement((cx, cy), align=TextEntityAlignment.MIDDLE_CENTER)
-        lx, ly = mx - nx * 1.2, my - ny * 1.2
-        msp.add_text(
-            ar.lindero[:42],
-            dxfattribs={"layer": "TEXTO", "height": 0.1},
-        ).set_placement((lx, ly))
+        if not plano_arquitectonico:
+            msp.add_text(
+                f"{ar.longitud_m:.2f}",
+                dxfattribs={"layer": "COTA", "height": 0.22},
+            ).set_placement((cx, cy), align=TextEntityAlignment.MIDDLE_CENTER)
+            lx, ly = mx - nx * 1.2, my - ny * 1.2
+            msp.add_text(
+                ar.lindero[:42],
+                dxfattribs={"layer": "TEXTO", "height": 0.1},
+            ).set_placement((lx, ly))
+        else:
+            msp.add_text(
+                f"{ar.desde_id}-{ar.hasta_id}: {ar.longitud_m:.2f}m",
+                dxfattribs={"layer": "COTA", "height": 0.09},
+            ).set_placement((cx + nx * 1.8, cy + ny * 1.8), align=TextEntityAlignment.MIDDLE_CENTER)
 
 
 def _wall_double_hatch(msp, geom: ProjectGeometry) -> None:
@@ -204,10 +366,10 @@ def _draw_exterior_areas(msp, geom: ProjectGeometry) -> None:
             except Exception:
                 pass
         rp = poly.representative_point()
-        short = amb.nombre.replace(" (cielo abierto)", "")
+        short = _EXTERIOR_SHORT.get(amb.id, amb.nombre)
         msp.add_text(
             short,
-            dxfattribs={"layer": "TEXTO", "height": 0.11},
+            dxfattribs={"layer": "TEXTO", "height": 0.1},
         ).set_placement(rp.coords[0], align=TextEntityAlignment.MIDDLE_CENTER)
 
 
@@ -255,33 +417,45 @@ def _title_block(msp, geom: ProjectGeometry) -> None:
 
 def _area_table(msp, geom: ProjectGeometry) -> None:
     bounds = geom.lote.bounds
-    x0, y0 = bounds[0] - 0.5, bounds[3] - 4.5
+    x0, y0 = bounds[2] - 7.8, bounds[1] - 0.2
     msp.add_text(
-        "DATOS DE TERRENO",
-        dxfattribs={"layer": "TEXTO", "height": 0.15},
-    ).set_placement((x0, y0 + 0.5))
-    for i, row in enumerate(geom.cuadro_areas):
-        line = f"{row.nombre}: {row.area_m2:.2f} m²"
-        msp.add_text(line, dxfattribs={"layer": "TEXTO", "height": 0.11}).set_placement(
-            (x0, y0 - i * 0.22)
+        "CUADRO DE ÁREAS (m²)",
+        dxfattribs={"layer": "TEXTO", "height": 0.12},
+    ).set_placement((x0, y0 + 2.9))
+    rows = [r for r in geom.cuadro_areas if r.tipo in ("habitacion", "social", "servicio", "exterior", "resumen")]
+    for i, row in enumerate(rows[:14]):
+        short = _ROOM_SHORT.get(row.id, row.nombre)
+        if row.id.startswith("estacionamiento"):
+            short = _EXTERIOR_SHORT.get(row.id, row.nombre)
+        line = f"{short}: {row.area_m2:.2f}"
+        msp.add_text(line, dxfattribs={"layer": "TEXTO", "height": 0.09}).set_placement(
+            (x0, y0 + 2.55 - i * 0.18)
         )
 
 
 def build_dxf(geom: ProjectGeometry, path: Path) -> None:
     doc = _setup_doc()
     msp = doc.modelspace()
-    _draw_terreno(msp, geom)
-    if geom.mostrar_edificacion:
+    arch = geom.mostrar_edificacion
+    _draw_terreno(msp, geom, plano_arquitectonico=arch)
+    if arch:
+        _draw_exterior_areas(msp, geom)
         for amb, poly in geom.ambientes_cubiertos:
             _draw_polygon(msp, "EJES", list(poly.exterior.coords))
+            rp = poly.representative_point()
             msp.add_text(
-                amb.nombre,
-                dxfattribs={"layer": "TEXTO", "height": 0.14},
-            ).set_placement(
-                poly.representative_point().coords[0],
-                align=TextEntityAlignment.MIDDLE_CENTER,
-            )
-        _draw_exterior_areas(msp, geom)
+                _ROOM_SHORT.get(amb.id, amb.nombre),
+                dxfattribs={"layer": "TEXTO", "height": 0.11},
+            ).set_placement(rp.coords[0], align=TextEntityAlignment.MIDDLE_CENTER)
+        _draw_room_dims_dxf(msp, geom)
+        if not geom.huella.is_empty:
+            edges = _room_dimension_edges(geom.huella, max_edges=2)
+            cx, cy = geom.huella.centroid.x, geom.huella.centroid.y
+            for ln, a, b in edges:
+                sign = _dim_outward_sign(a, b, cx, cy)
+                _draw_dimension_dxf(
+                    msp, a, b, sign=sign, pad=0.55, label=f"{ln:.2f} (huella)"
+                )
         _wall_double_hatch(msp, geom)
         _draw_doors_windows(msp, geom)
     _north_arrow(msp, geom)
@@ -338,11 +512,15 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         label = f" {vid}" if vid not in chaflan_ids else f" {vid} (R=2m)"
         ax.text(px, py, label, fontsize=11, fontweight="bold", color="#b71c1c")
 
+    arch = geom.mostrar_edificacion
     for ar in geom.bundle.terreno.terreno.aristas:
         ids = geom.vertex_ids()
         i, j = ids.index(ar.desde_id), ids.index(ar.hasta_id)
         p1, p2 = verts[i], verts[j]
         mx, my = (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2
+        dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+        ln = math.hypot(dx, dy) or 1.0
+        nx, ny = -dy / ln, dx / ln
         chaflan_at = {c.vertice_id for c in geom.bundle.terreno.terreno.chaflanes}
         if ar.desde_id in chaflan_at or ar.hasta_id in chaflan_at:
             seg = LineString([p1, p2])
@@ -356,18 +534,22 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                     best = (mid.x, mid.y)
             if best and best_d < 2.5:
                 mx, my = best
-        ax.text(mx, my, f"{ar.longitud_m:.2f} m", fontsize=9, ha="center", color="#1a237e")
+        off = 2.4 if arch else 0.55
         ax.text(
-            mx,
-            my - 0.9,
-            ar.lindero,
-            fontsize=6.5,
+            mx + nx * off,
+            my + ny * off,
+            f"{ar.desde_id}–{ar.hasta_id}: {ar.longitud_m:.2f} m",
+            fontsize=6 if arch else 9,
             ha="center",
-            color="#37474f",
-            wrap=True,
+            color="#1a237e",
+            bbox=dict(boxstyle="round,pad=0.15", facecolor="white", edgecolor="none", alpha=0.75)
+            if arch
+            else None,
         )
+        if not arch:
+            ax.text(mx, my - 0.9, ar.lindero, fontsize=6.5, ha="center", color="#37474f", wrap=True)
 
-    if geom.mostrar_edificacion:
+    if arch:
         for amb, poly in geom.areas_exteriores:
             fc = _EXTERIOR_FILL.get(amb.id, "#eceff1")
             hatch = "///" if amb.id.startswith("estacionamiento") else None
@@ -376,31 +558,33 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                     list(poly.exterior.coords),
                     fill=True,
                     facecolor=fc,
-                    edgecolor="#f57f17" if amb.id.startswith("estacionamiento") else "#5d4037",
+                    edgecolor="#ef6c00" if amb.id.startswith("estacionamiento") else "#5d4037",
                     linewidth=1.0,
-                    alpha=0.75,
+                    alpha=0.72,
                     hatch=hatch,
+                    zorder=3,
                 )
             )
             rp = poly.representative_point()
-            label = amb.nombre.replace(" (cielo abierto)", "")
             ax.text(
                 rp.x,
                 rp.y,
-                label,
+                _EXTERIOR_SHORT.get(amb.id, amb.nombre),
                 fontsize=5.5,
                 ha="center",
                 va="center",
-                color="#e65100" if amb.id.startswith("estacionamiento") else "#37474f",
-                fontweight="bold" if amb.id.startswith("estacionamiento") else "normal",
+                color="#e65100",
+                fontweight="bold",
+                zorder=4,
             )
         if not geom.huella.is_empty:
             ax.add_patch(
                 MplPolygon(
                     list(geom.huella.exterior.coords),
                     fill=False,
-                    edgecolor="#37474f",
-                    linewidth=1.8,
+                    edgecolor="#263238",
+                    linewidth=1.6,
+                    zorder=5,
                 )
             )
         for amb, poly in geom.ambientes_cubiertos:
@@ -408,39 +592,78 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                 MplPolygon(
                     list(poly.exterior.coords),
                     fill=True,
-                    facecolor="#e8f4fc",
-                    edgecolor="#666",
-                    linewidth=0.8,
-                    alpha=0.9,
+                    facecolor="#e3f2fd",
+                    edgecolor="#455a64",
+                    linewidth=0.9,
+                    alpha=0.92,
+                    zorder=5,
                 )
             )
             rp = poly.representative_point()
             ax.text(
                 rp.x,
                 rp.y,
-                amb.nombre,
-                fontsize=6,
+                _ROOM_SHORT.get(amb.id, amb.nombre),
+                fontsize=5.2,
                 ha="center",
                 va="center",
-                color="#263238",
+                color="#102027",
+                zorder=6,
+                bbox=dict(boxstyle="round,pad=0.2", facecolor="white", edgecolor="none", alpha=0.7),
             )
+        _draw_room_dims_mpl(ax, geom)
+        if not geom.huella.is_empty:
+            cx, cy = geom.huella.centroid.x, geom.huella.centroid.y
+            for ln, a, b in _room_dimension_edges(geom.huella, max_edges=2):
+                sign = _dim_outward_sign(a, b, cx, cy)
+                _draw_dimension_mpl(ax, a, b, sign=sign, pad=0.62, label=f"{ln:.2f}", fontsize=5.2)
         for vano in geom.bundle.arquitectura.vanos:
-            (x1, y1), (x2, y2) = _vano_segment(geom, vano)
-            color = "#6d4c41" if vano.tipo == "puerta" else "#0277bd"
-            lw = 2.2 if vano.id == "porton_vehicular" else 1.3
-            ax.plot([x1, x2], [y1, y2], color=color, linewidth=lw, solid_capstyle="round")
-            if vano.id == "porton_vehicular":
+            if vano.tipo == "puerta":
+                _draw_door_mpl(ax, geom, vano)
+            else:
+                (x1, y1), (x2, y2) = _vano_segment(geom, vano)
                 mx, my = (x1 + x2) / 2, (y1 + y2) / 2
                 dx, dy = _unit(x2 - x1, y2 - y1)
-                ax.text(
-                    mx + dy * 0.6,
-                    my - dx * 0.6,
-                    "Portón vehicular",
-                    fontsize=6,
-                    ha="center",
-                    color="#4e342e",
-                    fontweight="bold",
+                nx, ny = -dy * (vano.ancho_m / 2), dx * (vano.ancho_m / 2)
+                ax.plot(
+                    [mx - nx, mx + nx],
+                    [my - ny, my + ny],
+                    color="#1565c0",
+                    linewidth=1.8,
+                    zorder=8,
                 )
+        impl = geom.bundle.arquitectura.implantacion
+        legend = (
+            f"Implantación: {impl.anclaje or '—'} | "
+            f"Huella {impl.fachada_ancho_m:.1f}×{impl.profundidad_edificio_m:.1f} m | "
+            f"{impl.estacionamiento or ''}"
+        )
+        b = geom.lote.bounds
+        ax.text(
+            b[0] - 1.2,
+            b[1] - 1.0,
+            legend,
+            fontsize=5.5,
+            ha="left",
+            va="top",
+            color="#37474f",
+            bbox=dict(boxstyle="round,pad=0.25", facecolor="#fafafa", edgecolor="#b0bec5"),
+        )
+        rows = [r for r in geom.cuadro_areas if r.tipo in ("habitacion", "social", "servicio", "exterior", "resumen")]
+        y_tab = b[3] - 0.5
+        ax.text(b[2] - 0.5, y_tab, "Cuadro de áreas (m²)", fontsize=6, ha="right", color="#263238")
+        for i, row in enumerate(rows[:10]):
+            short = _ROOM_SHORT.get(row.id, row.nombre)
+            if row.id.startswith("estacionamiento"):
+                short = _EXTERIOR_SHORT.get(row.id, row.nombre)
+            ax.text(
+                b[2] - 0.5,
+                y_tab - 0.45 - i * 0.38,
+                f"{short}: {row.area_m2:.2f}",
+                fontsize=5,
+                ha="right",
+                color="#455a64",
+            )
 
     b = geom.lote.bounds
     pad = 2.5
@@ -458,7 +681,8 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
     titulo = "Ubicación en lote — terreno y linderos"
     if geom.mostrar_edificacion:
         titulo = f"Planta arquitectónica — {geom.bundle.terreno.proyecto.nombre}"
-    ax.set_title(titulo, fontsize=12)
+    escala = geom.bundle.arquitectura.plano.escala
+    ax.set_title(f"{titulo}  ·  Escala {escala}", fontsize=11)
     fig.tight_layout()
     fig.savefig(out_base.with_suffix(".pdf"), bbox_inches="tight")
     fig.savefig(out_base.with_suffix(".svg"), bbox_inches="tight")
