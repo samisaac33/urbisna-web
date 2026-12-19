@@ -40,6 +40,7 @@ def generate(geom: ProjectGeometry, out_path: Path) -> dict:
             "area_m2": round(geom.lote.area, 2),
             "zona_edificable": _ring(geom.zona_edificable.exterior.coords),
         },
+        "implantacion": arq.implantacion.model_dump() if arq.implantacion else None,
         "edificacion": {
             "mostrar_en_plano": geom.mostrar_edificacion,
             "altura_m": h,

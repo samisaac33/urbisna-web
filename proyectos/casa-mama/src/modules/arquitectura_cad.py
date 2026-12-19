@@ -153,10 +153,15 @@ def _title_block(msp, geom: ProjectGeometry) -> None:
     )
     area = geom.lote.area
     cos_txt = f"{geom.cos:.3f}" if geom.mostrar_edificacion else "— (obra pendiente)"
+    doc_tipo = (
+        "PLANTA ARQUITECTÓNICA — ESC."
+        if geom.mostrar_edificacion
+        else "PLANTA DE UBICACIÓN EN LOTE — ESC."
+    )
     lines = [
         "GAD MUNICIPAL DE PORTOVIEJO",
         meta.nombre.upper(),
-        f"PLANTA DE UBICACIÓN EN LOTE — ESC. {escala}",
+        f"{doc_tipo} {escala}",
         f"ÁREA LOTE: {area:.2f} m² | PERÍMETRO: {geom.lote.length:.2f} m",
         f"COS: {cos_txt}",
         "Vértices 1–4 georreferenciados (GPS)",
@@ -281,6 +286,15 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         )
 
     if geom.mostrar_edificacion:
+        if not geom.huella.is_empty:
+            ax.add_patch(
+                MplPolygon(
+                    list(geom.huella.exterior.coords),
+                    fill=False,
+                    edgecolor="#37474f",
+                    linewidth=1.8,
+                )
+            )
         for amb, poly in geom.ambientes_cubiertos:
             ax.add_patch(
                 MplPolygon(
@@ -291,6 +305,16 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                     linewidth=0.8,
                     alpha=0.9,
                 )
+            )
+            rp = poly.representative_point()
+            ax.text(
+                rp.x,
+                rp.y,
+                amb.nombre,
+                fontsize=6,
+                ha="center",
+                va="center",
+                color="#263238",
             )
 
     b = geom.lote.bounds
