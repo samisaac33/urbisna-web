@@ -37,13 +37,19 @@ def generate(geom: ProjectGeometry, out_path: Path) -> dict:
             "zona_edificable": _ring(geom.zona_edificable.exterior.coords),
         },
         "edificacion": {
+            "mostrar_en_plano": geom.mostrar_edificacion,
             "altura_m": h,
             "proyeccion_segundo_piso": arq.proyeccion_segundo_piso,
-            "huella": _ring(geom.huella.exterior.coords),
+            "huella": _ring(geom.huella.exterior.coords)
+            if not geom.huella.is_empty
+            else [],
             "area_cubierta_m2": round(geom.area_cubierta_m2, 2),
             "cos": round(geom.cos, 4),
             "espesor_muro_m": arq.espesor_muro_m,
         },
+        "lote_aristas": [
+            a.model_dump() for a in geom.bundle.terreno.terreno.aristas
+        ],
         "ambientes": [
             {
                 "id": a.id,

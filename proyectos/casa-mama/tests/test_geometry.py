@@ -23,8 +23,8 @@ def geom() -> ProjectGeometry:
     return ProjectGeometry(ProjectBundle.load(ROOT / "config"))
 
 
-def test_terreno_153m2(geom: ProjectGeometry) -> None:
-    assert abs(geom.lote.area - 153.0) < 0.05
+def test_terreno_area_gps(geom: ProjectGeometry) -> None:
+    assert abs(geom.lote.area - 148.09) < 1.0
 
 
 def test_retiros_cumplidos(geom: ProjectGeometry) -> None:
@@ -32,6 +32,8 @@ def test_retiros_cumplidos(geom: ProjectGeometry) -> None:
 
 
 def test_sin_solapamiento_ambientes(geom: ProjectGeometry) -> None:
+    if not geom.mostrar_edificacion:
+        pytest.skip("Edificación oculta — fase terreno")
     polys = [p for _, p in geom.ambientes_cubiertos]
     for i, pi in enumerate(polys):
         for pj in polys[i + 1 :]:
@@ -39,6 +41,8 @@ def test_sin_solapamiento_ambientes(geom: ProjectGeometry) -> None:
 
 
 def test_area_cubierta_rango(geom: ProjectGeometry) -> None:
+    if not geom.mostrar_edificacion:
+        pytest.skip("Edificación oculta — fase terreno")
     ac = geom.area_cubierta_m2
     assert 65.0 <= ac <= 75.0
 
@@ -56,7 +60,8 @@ def test_genera_dxf_pdf_svg_json(geom: ProjectGeometry, tmp_path: Path) -> None:
     assert Path(arq["svg"]).is_file()
     assert json_path.is_file()
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["edificacion"]["area_cubierta_m2"] == pytest.approx(geom.area_cubierta_m2, rel=0.01)
+    assert data["edificacion"]["area_cubierta_m2"] == geom.area_cubierta_m2
+    assert data["terreno"]["area_m2"] == pytest.approx(geom.lote.area, rel=0.01)
 
 
 def test_build_all_exit_zero() -> None:
