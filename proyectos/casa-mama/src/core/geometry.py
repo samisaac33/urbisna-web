@@ -103,7 +103,9 @@ class ProjectGeometry:
 
         arq = self.bundle.arquitectura
         self.huella = Polygon(arq.huella_vertices_m)
-        if not self.huella.within(self.zona_edificable.buffer(1e-6)):
+        # Tolerancia mm por redondeo YAML / implantación afín
+        tol = 0.02
+        if not self.huella.within(self.zona_edificable.buffer(tol)):
             raise ValueError("La huella edificada no cumple retiros / zona edificable")
 
         polys: list[Polygon] = []
@@ -111,7 +113,7 @@ class ProjectGeometry:
             p = Polygon(amb.vertices_m)
             if not p.is_valid or p.area < 0.5:
                 raise ValueError(f"Ambiente inválido: {amb.id}")
-            if not p.within(self.huella.buffer(1e-6)):
+            if not p.within(self.huella.buffer(tol)):
                 raise ValueError(f"Ambiente {amb.id} fuera de la huella")
             self.ambientes_cubiertos.append((amb, p))
             polys.append(p)

@@ -157,8 +157,17 @@ class PlanoConfig(BaseModel):
     nota: str = ""
 
 
+class ImplantacionConfig(BaseModel):
+    fachada_principal: str
+    fachada_ancho_m: float
+    profundidad_edificio_m: float
+    retiro_desde_frente_corto_m: float
+    offset_centrado_frente_m: float
+
+
 class ArquitecturaConfig(BaseModel):
     plano: PlanoConfig = Field(default_factory=PlanoConfig)
+    implantacion: ImplantacionConfig | None = None
     proyeccion_segundo_piso: bool = False
     altura_entrepiso_m: float
     espesor_muro_m: float

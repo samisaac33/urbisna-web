@@ -61,7 +61,9 @@ def test_genera_dxf_pdf_svg_json(geom: ProjectGeometry, tmp_path: Path) -> None:
     assert Path(arq["svg"]).is_file()
     assert json_path.is_file()
     data = json.loads(json_path.read_text(encoding="utf-8"))
-    assert data["edificacion"]["area_cubierta_m2"] == geom.area_cubierta_m2
+    assert data["edificacion"]["area_cubierta_m2"] == pytest.approx(
+        geom.area_cubierta_m2, abs=0.02
+    )
     assert data["terreno"]["area_m2"] == pytest.approx(geom.lote.area, rel=0.01)
 
 
