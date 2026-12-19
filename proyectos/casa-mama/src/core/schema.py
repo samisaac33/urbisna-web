@@ -17,6 +17,20 @@ class ProyectoMeta(BaseModel):
     npt_sobre_rasante_m: float
 
 
+class VerticeGps(BaseModel):
+    id: int
+    lat: float
+    lon: float
+    etiqueta: str = ""
+
+
+class AristaLindero(BaseModel):
+    desde_id: int
+    hasta_id: int
+    longitud_m: float
+    lindero: str
+
+
 class TerrenoPoligono(BaseModel):
     vertices_m: list[tuple[float, float]]
     area_esperada_m2: float
@@ -24,6 +38,10 @@ class TerrenoPoligono(BaseModel):
     frente_largo_m: float
     orientacion_frente_corto: str
     orientacion_frente_largo: str
+    vertices_gps: list[VerticeGps] = Field(default_factory=list)
+    aristas: list[AristaLindero] = Field(default_factory=list)
+    area_medida_gps_m2: float | None = None
+    area_escritura_m2: float | None = None
 
     @field_validator("vertices_m", mode="before")
     @classmethod
@@ -103,7 +121,14 @@ class Cubierta(BaseModel):
     cumbrera_eje_x_m: float
 
 
+class PlanoConfig(BaseModel):
+    mostrar_edificacion: bool = True
+    escala: str = "1:50"
+    nota: str = ""
+
+
 class ArquitecturaConfig(BaseModel):
+    plano: PlanoConfig = Field(default_factory=PlanoConfig)
     proyeccion_segundo_piso: bool = False
     altura_entrepiso_m: float
     espesor_muro_m: float

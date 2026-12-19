@@ -21,376 +21,96 @@
       "sur_frente_m": 1.5,
       "este_colindancia_m": 1.0,
       "norte_posterior_m": 1.5,
-      "observacion": "Lote esquinero; ambos frentes vial con retiro frontal parametrizado."
+      "observacion": "Lote esquinero; retiros provisionales hasta IRURR."
     }
   },
   "terreno": {
     "vertices": [
       [
         0.0,
-        0.0
+        7.112
       ],
       [
-        18.0,
-        0.0
+        15.459,
+        16.698
       ],
       [
-        18.0,
-        8.5
+        19.478,
+        9.586
+      ],
+      [
+        3.71,
+        0.0
       ],
       [
         0.0,
-        8.5
-      ],
-      [
-        0.0,
-        0.0
+        7.112
       ]
     ],
-    "area_m2": 153.0,
+    "area_m2": 148.09,
     "zona_edificable": [
       [
-        2.0,
-        1.5
+        1.3159992404742924,
+        6.751386719856425
       ],
       [
-        17.0,
-        1.5
+        15.100816280798476,
+        15.299239501313675
       ],
       [
-        17.0,
-        7.0
+        18.130849966120177,
+        9.937308779739169
       ],
       [
-        2.0,
-        7.0
+        4.102819015299644,
+        1.4091057930214108
       ],
       [
-        2.0,
-        1.5
+        1.3159992404742924,
+        6.751386719856425
       ]
     ]
   },
   "edificacion": {
+    "mostrar_en_plano": false,
     "altura_m": 2.55,
     "proyeccion_segundo_piso": false,
-    "huella": [
-      [
-        2.0,
-        2.0
-      ],
-      [
-        16.0,
-        2.0
-      ],
-      [
-        16.0,
-        7.0
-      ],
-      [
-        2.0,
-        7.0
-      ],
-      [
-        2.0,
-        2.0
-      ]
-    ],
-    "area_cubierta_m2": 66.25,
-    "cos": 0.433,
+    "huella": [],
+    "area_cubierta_m2": 0,
+    "cos": 0.0,
     "espesor_muro_m": 0.15
   },
-  "ambientes": [
+  "lote_aristas": [
     {
-      "id": "dormitorio_master",
-      "nombre": "Dormitorio máster",
-      "tipo": "habitacion",
-      "vertices": [
-        [
-          2.0,
-          2.0
-        ],
-        [
-          7.0,
-          2.0
-        ],
-        [
-          7.0,
-          4.8
-        ],
-        [
-          2.0,
-          4.8
-        ],
-        [
-          2.0,
-          2.0
-        ]
-      ],
-      "area_m2": 14.0,
-      "altura_m": 2.55
+      "desde_id": 4,
+      "hasta_id": 3,
+      "longitud_m": 18.19,
+      "lindero": "Colindancia noroeste — vivienda existente"
     },
     {
-      "id": "walk_in_closet",
-      "nombre": "Walk-in closet",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          2.0,
-          4.8
-        ],
-        [
-          4.5,
-          4.8
-        ],
-        [
-          4.5,
-          7.0
-        ],
-        [
-          2.0,
-          7.0
-        ],
-        [
-          2.0,
-          4.8
-        ]
-      ],
-      "area_m2": 5.5,
-      "altura_m": 2.55
+      "desde_id": 3,
+      "hasta_id": 2,
+      "longitud_m": 8.17,
+      "lindero": "Frente / calle (lado corto ~8 m)"
     },
     {
-      "id": "bano_master",
-      "nombre": "Baño máster (ducha accesible)",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          4.5,
-          4.8
-        ],
-        [
-          7.0,
-          4.8
-        ],
-        [
-          7.0,
-          7.0
-        ],
-        [
-          4.5,
-          7.0
-        ],
-        [
-          4.5,
-          4.8
-        ]
-      ],
-      "area_m2": 5.5,
-      "altura_m": 2.55
+      "desde_id": 2,
+      "hasta_id": 1,
+      "longitud_m": 18.45,
+      "lindero": "Frente / calle (lado largo ~18 m)"
     },
     {
-      "id": "sala_comedor",
-      "nombre": "Sala — comedor",
-      "tipo": "social",
-      "vertices": [
-        [
-          7.0,
-          2.0
-        ],
-        [
-          13.5,
-          2.0
-        ],
-        [
-          13.5,
-          5.0
-        ],
-        [
-          7.0,
-          5.0
-        ],
-        [
-          7.0,
-          2.0
-        ]
-      ],
-      "area_m2": 19.5,
-      "altura_m": 2.55
-    },
-    {
-      "id": "cocina",
-      "nombre": "Cocina integrada",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          13.5,
-          2.0
-        ],
-        [
-          16.0,
-          2.0
-        ],
-        [
-          16.0,
-          4.2
-        ],
-        [
-          13.5,
-          4.2
-        ],
-        [
-          13.5,
-          2.0
-        ]
-      ],
-      "area_m2": 5.5,
-      "altura_m": 2.55
-    },
-    {
-      "id": "bano_social",
-      "nombre": "Baño social (1/2)",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          13.5,
-          4.2
-        ],
-        [
-          16.0,
-          4.2
-        ],
-        [
-          16.0,
-          5.5
-        ],
-        [
-          13.5,
-          5.5
-        ],
-        [
-          13.5,
-          4.2
-        ]
-      ],
-      "area_m2": 3.25,
-      "altura_m": 2.55
-    },
-    {
-      "id": "lavanderia",
-      "nombre": "Lavandería",
-      "tipo": "servicio",
-      "vertices": [
-        [
-          7.0,
-          5.0
-        ],
-        [
-          13.5,
-          5.0
-        ],
-        [
-          13.5,
-          7.0
-        ],
-        [
-          7.0,
-          7.0
-        ],
-        [
-          7.0,
-          5.0
-        ]
-      ],
-      "area_m2": 13.0,
-      "altura_m": 2.55
+      "desde_id": 1,
+      "hasta_id": 4,
+      "longitud_m": 8.02,
+      "lindero": "Frente / calle esquinero (lado corto ~8 m)"
     }
   ],
-  "areas_exteriores": [
-    {
-      "id": "porche",
-      "nombre": "Porche sombreado",
-      "vertices": [
-        [
-          2.0,
-          7.0
-        ],
-        [
-          10.0,
-          7.0
-        ],
-        [
-          10.0,
-          8.2
-        ],
-        [
-          2.0,
-          8.2
-        ],
-        [
-          2.0,
-          7.0
-        ]
-      ],
-      "area_m2": 9.6
-    },
-    {
-      "id": "parqueadero",
-      "nombre": "Parqueadero (1 vehículo)",
-      "vertices": [
-        [
-          10.0,
-          5.5
-        ],
-        [
-          18.0,
-          5.5
-        ],
-        [
-          18.0,
-          8.5
-        ],
-        [
-          10.0,
-          8.5
-        ],
-        [
-          10.0,
-          5.5
-        ]
-      ],
-      "area_m2": 24.0
-    },
-    {
-      "id": "patio_posterior",
-      "nombre": "Patio posterior ventilado",
-      "vertices": [
-        [
-          2.0,
-          0.0
-        ],
-        [
-          16.0,
-          0.0
-        ],
-        [
-          16.0,
-          2.0
-        ],
-        [
-          2.0,
-          2.0
-        ],
-        [
-          2.0,
-          0.0
-        ]
-      ],
-      "area_m2": 28.0
-    }
-  ],
+  "ambientes": [],
+  "areas_exteriores": [],
   "cerramiento": {
     "altura_m": 2.2,
-    "perimetro_ml": 53.0
+    "perimetro_ml": 52.83
   },
   "cisterna": {
     "volumen_m3": 4.0,
@@ -464,70 +184,16 @@
   ],
   "cuadro_areas": [
     {
-      "id": "dormitorio_master",
-      "nombre": "Dormitorio máster",
-      "tipo": "habitacion",
-      "area_m2": 14.0
+      "id": "terreno",
+      "nombre": "Área del lote (medida GPS)",
+      "tipo": "terreno",
+      "area_m2": 148.09
     },
     {
-      "id": "walk_in_closet",
-      "nombre": "Walk-in closet",
-      "tipo": "servicio",
-      "area_m2": 5.5
-    },
-    {
-      "id": "bano_master",
-      "nombre": "Baño máster (ducha accesible)",
-      "tipo": "servicio",
-      "area_m2": 5.5
-    },
-    {
-      "id": "sala_comedor",
-      "nombre": "Sala — comedor",
-      "tipo": "social",
-      "area_m2": 19.5
-    },
-    {
-      "id": "cocina",
-      "nombre": "Cocina integrada",
-      "tipo": "servicio",
-      "area_m2": 5.5
-    },
-    {
-      "id": "bano_social",
-      "nombre": "Baño social (1/2)",
-      "tipo": "servicio",
-      "area_m2": 3.25
-    },
-    {
-      "id": "lavanderia",
-      "nombre": "Lavandería",
-      "tipo": "servicio",
-      "area_m2": 13.0
-    },
-    {
-      "id": "total_cubierta",
-      "nombre": "Total área cubierta",
-      "tipo": "resumen",
-      "area_m2": 66.25
-    },
-    {
-      "id": "porche",
-      "nombre": "Porche sombreado",
-      "tipo": "exterior",
-      "area_m2": 9.6
-    },
-    {
-      "id": "parqueadero",
-      "nombre": "Parqueadero (1 vehículo)",
-      "tipo": "exterior",
-      "area_m2": 24.0
-    },
-    {
-      "id": "patio_posterior",
-      "nombre": "Patio posterior ventilado",
-      "tipo": "exterior",
-      "area_m2": 28.0
+      "id": "terreno_escritura",
+      "nombre": "Área escritura (referencia)",
+      "tipo": "terreno",
+      "area_m2": 153.0
     }
   ],
   "solar": {

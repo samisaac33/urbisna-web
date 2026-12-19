@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from shapely.geometry import Polygon
+
 from core.schema import Ambiente, ProjectBundle
 
 
@@ -29,6 +30,10 @@ class ProjectGeometry:
     def __post_init__(self) -> None:
         self._build()
 
+    @property
+    def mostrar_edificacion(self) -> bool:
+        return self.bundle.arquitectura.plano.mostrar_edificacion
+
     def _build(self) -> None:
         t = self.bundle.terreno
         r = t.retiros
@@ -39,17 +44,45 @@ class ProjectGeometry:
 
         area_lote = self.lote.area
         expected = t.terreno.area_esperada_m2
-        if abs(area_lote - expected) > 0.05:
-            raise ValueError(f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected} m²")
+        if abs(area_lote - expected) > 1.0:
+            raise ValueError(
+                f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected:.2f} m² (±1 m²)"
+            )
 
-        # Zona edificable: rectángulo interno por retiros (lote rectangular)
-        x_min = r.oeste_frente_m
-        x_max = t.terreno.vertices_m[1][0] - r.este_colindancia_m
-        y_min = r.norte_posterior_m
-        y_max = t.terreno.vertices_m[2][1] - r.sur_frente_m
-        self.zona_edificable = Polygon(
-            [(x_min, y_min), (x_max, y_min), (x_max, y_max), (x_min, y_max)]
+        inset = min(
+            r.oeste_frente_m,
+            r.sur_frente_m,
+            r.este_colindancia_m,
+            r.norte_posterior_m,
         )
+        zona = self.lote.buffer(-inset, join_style=2)
+        if zona.is_empty or zona.geom_type != "Polygon":
+            raise ValueError("Zona edificable inválida (retiros excesivos para el polígono)")
+        self.zona_edificable = (
+            zona if zona.geom_type == "Polygon" else max(zona.geoms, key=lambda g: g.area)
+        )
+
+        self.cuadro_areas.append(
+            AreaRow(
+                "terreno",
+                "Área del lote (medida GPS)",
+                "terreno",
+                round(area_lote, 2),
+            )
+        )
+        if t.terreno.area_escritura_m2:
+            self.cuadro_areas.append(
+                AreaRow(
+                    "terreno_escritura",
+                    "Área escritura (referencia)",
+                    "terreno",
+                    float(t.terreno.area_escritura_m2),
+                )
+            )
+
+        if not self.mostrar_edificacion:
+            self.huella = Polygon()
+            return
 
         arq = self.bundle.arquitectura
         self.huella = Polygon(arq.huella_vertices_m)
@@ -85,10 +118,10 @@ class ProjectGeometry:
             self.areas_exteriores.append((amb, p))
 
         cubiertos = sum(p.area for _, p in self.ambientes_cubiertos)
-        self.cuadro_areas = [
-            AreaRow(a.id, a.nombre, a.tipo, round(p.area, 2))
-            for a, p in self.ambientes_cubiertos
-        ]
+        for a, p in self.ambientes_cubiertos:
+            self.cuadro_areas.append(
+                AreaRow(a.id, a.nombre, a.tipo, round(p.area, 2))
+            )
         self.cuadro_areas.append(
             AreaRow("total_cubierta", "Total área cubierta", "resumen", round(cubiertos, 2))
         )
@@ -103,7 +136,20 @@ class ProjectGeometry:
 
     @property
     def cos(self) -> float:
+        if self.lote.area <= 0:
+            return 0.0
         return self.area_cubierta_m2 / self.lote.area
 
     def retiros_cumplidos(self) -> bool:
+        if not self.mostrar_edificacion:
+            return (
+                not self.zona_edificable.is_empty
+                and self.zona_edificable.within(self.lote.buffer(1e-6))
+            )
         return self.huella.within(self.zona_edificable.buffer(1e-6))
+
+    def vertex_ids(self) -> list[int]:
+        gps = self.bundle.terreno.terreno.vertices_gps
+        if len(gps) == len(self.bundle.terreno.terreno.vertices_m):
+            return [v.id for v in gps]
+        return list(range(1, len(self.bundle.terreno.terreno.vertices_m) + 1))

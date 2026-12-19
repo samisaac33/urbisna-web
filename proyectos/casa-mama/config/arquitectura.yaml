@@ -1,3 +1,8 @@
+plano:
+  mostrar_edificacion: false
+  escala: "1:50"
+  nota: "Fase revisión — definición de terreno y linderos antes de implantar obra."
+
 proyeccion_segundo_piso: false
 altura_entrepiso_m: 2.55
 espesor_muro_m: 0.15
