@@ -61,12 +61,23 @@ class ProjectGeometry:
             r.este_colindancia_m,
             r.norte_posterior_m,
         )
-        zona = self.lote.buffer(-inset, join_style=2)
-        if zona.is_empty or zona.geom_type != "Polygon":
+        # join_style=1 (mitre) conserva paralelo al chaflán; round/bevel generan picos en esquina vial
+        zona = self.lote.buffer(-inset, join_style=1, mitre_limit=2.0)
+        if zona.is_empty:
             raise ValueError("Zona edificable inválida (retiros excesivos para el polígono)")
-        self.zona_edificable = (
-            zona if zona.geom_type == "Polygon" else max(zona.geoms, key=lambda g: g.area)
-        )
+        if zona.geom_type == "Polygon":
+            self.zona_edificable = zona
+        elif zona.geom_type == "MultiPolygon":
+            self.zona_edificable = max(zona.geoms, key=lambda g: g.area)
+        else:
+            raise ValueError("Zona edificable inválida (retiros excesivos para el polígono)")
+        if not self.zona_edificable.is_valid:
+            zona = self.zona_edificable.buffer(0)
+            if zona.is_empty or zona.geom_type not in ("Polygon", "MultiPolygon"):
+                raise ValueError("Zona edificable inválida tras offset de retiros")
+            self.zona_edificable = (
+                zona if zona.geom_type == "Polygon" else max(zona.geoms, key=lambda g: g.area)
+            )
 
         self.cuadro_areas.append(
             AreaRow(

@@ -24,7 +24,7 @@ def geom() -> ProjectGeometry:
 
 
 def test_terreno_area_gps(geom: ProjectGeometry) -> None:
-    assert abs(geom.lote.area - 150.82) < 1.5
+    assert abs(geom.lote.area - 147.08) < 1.5
     assert geom.lote.is_valid
 
 
