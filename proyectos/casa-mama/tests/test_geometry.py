@@ -65,6 +65,9 @@ def test_genera_dxf_pdf_svg_json(geom: ProjectGeometry, tmp_path: Path) -> None:
         geom.area_cubierta_m2, abs=0.02
     )
     assert data["terreno"]["area_m2"] == pytest.approx(geom.lote.area, rel=0.01)
+    assert "marco_local" in data
+    assert data["marco_local"]["W"] == pytest.approx(9.5)
+    assert data["marco_local"]["D"] == pytest.approx(5.5)
 
 
 def test_build_all_exit_zero() -> None:

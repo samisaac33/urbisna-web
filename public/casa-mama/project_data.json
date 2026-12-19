@@ -164,6 +164,46 @@
     "acceso_vehicular": "porton_corredizo_5_4m_frente_2_1_junto_p2",
     "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), sin cubierta"
   },
+  "marco_local": {
+    "origin": [
+      1.6096,
+      7.2805
+    ],
+    "u": [
+      0.849868,
+      0.526996
+    ],
+    "n": [
+      0.526996,
+      -0.849868
+    ],
+    "W": 9.5,
+    "D": 5.5,
+    "v1": [
+      3.71,
+      0.0
+    ],
+    "v2": [
+      19.478,
+      9.586
+    ],
+    "v3": [
+      15.459,
+      16.698
+    ],
+    "v4": [
+      0.0,
+      7.112
+    ],
+    "t_21": [
+      -0.854485,
+      -0.519476
+    ],
+    "n_21": [
+      -0.519476,
+      0.854485
+    ]
+  },
   "edificacion": {
     "mostrar_en_plano": true,
     "altura_m": 2.55,

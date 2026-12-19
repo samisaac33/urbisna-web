@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from core.geometry import ProjectGeometry
+from core.implantacion import house_local_frame
 
 
 def _ring(coords) -> list[list[float]]:
@@ -20,6 +21,20 @@ def generate(
     arq = geom.bundle.arquitectura
     t = geom.bundle.terreno
     h = arq.altura_entrepiso_m
+    fr = house_local_frame(geom.bundle)
+    marco_local = {
+        "origin": [round(float(fr["origin"][0]), 4), round(float(fr["origin"][1]), 4)],
+        "u": [round(float(fr["u"][0]), 6), round(float(fr["u"][1]), 6)],
+        "n": [round(float(fr["n"][0]), 6), round(float(fr["n"][1]), 6)],
+        "W": float(fr["W"]),
+        "D": float(fr["D"]),
+        "v1": [round(float(fr["v1"][0]), 4), round(float(fr["v1"][1]), 4)],
+        "v2": [round(float(fr["v2"][0]), 4), round(float(fr["v2"][1]), 4)],
+        "v3": [round(float(fr["v3"][0]), 4), round(float(fr["v3"][1]), 4)],
+        "v4": [round(float(fr["v4"][0]), 4), round(float(fr["v4"][1]), 4)],
+        "t_21": [round(float(fr["t_21"][0]), 6), round(float(fr["t_21"][1]), 6)],
+        "n_21": [round(float(fr["n_21"][0]), 6), round(float(fr["n_21"][1]), 6)],
+    }
     data = {
         "version": 1,
         "proyecto": {
@@ -45,6 +60,7 @@ def generate(
             "zona_edificable": _ring(geom.zona_edificable.exterior.coords),
         },
         "implantacion": arq.implantacion.model_dump() if arq.implantacion else None,
+        "marco_local": marco_local,
         "edificacion": {
             "mostrar_en_plano": geom.mostrar_edificacion,
             "altura_m": h,
