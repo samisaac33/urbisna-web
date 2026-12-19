@@ -18,5 +18,10 @@
     "svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.svg",
     "png": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.png"
   },
+  "presupuesto": {
+    "json": "/agent/repos/urbisna-web/proyectos/casa-mama/output/P01_presupuesto_viabilidad.json",
+    "csv": "/agent/repos/urbisna-web/proyectos/casa-mama/output/P01_presupuesto_viabilidad.csv",
+    "pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/P01_presupuesto_viabilidad.pdf"
+  },
   "json": "/agent/repos/urbisna-web/proyectos/casa-mama/output/project_data.json"
 }

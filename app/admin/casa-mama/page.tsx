@@ -4,10 +4,13 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useAdminAuth } from '@/lib/useAdminAuth';
-import Viewer3D, { type ProjectData } from '@/components/casa-mama/Viewer3D';
+import Viewer3D, { type PresupuestoData, type ProjectData } from '@/components/casa-mama/Viewer3D';
 import {
   Box,
+  Calculator,
+  CheckCircle2,
   Download,
+  FileSpreadsheet,
   FileText,
   Layers,
   LayoutDashboard,
@@ -20,9 +23,9 @@ const TABS: { id: TabId; label: string; fase?: string }[] = [
   { id: 'resumen', label: 'Resumen y normativa' },
   { id: 'visor3d', label: 'Visor 3D' },
   { id: 'planos', label: 'Planos 2D y descargas' },
+  { id: 'presupuesto', label: 'Presupuesto Fase 4' },
   { id: 'estructura', label: 'Estructural', fase: 'Pendiente Fase 2' },
   { id: 'mep', label: 'MEP', fase: 'Pendiente Fase 3' },
-  { id: 'presupuesto', label: 'Presupuesto / Cronograma', fase: 'Pendiente Fase 4' },
 ];
 
 const ASSET = '/casa-mama';
@@ -164,6 +167,7 @@ export default function CasaMamaAdminPage() {
                 'Cargas NEC-SE-CG · Hormigón NEC-SE-HM / ACI 318',
                 'Eléctrico NEC-SB-IE · CNEL EP',
                 'Chaflán esquina vial R=2 m en vértice 1 (gráfico predial)',
+                'Cubierta metálica termoacústica 1 agua (25 % → posterior 4→3), cielo raso gypsum en toda la vivienda (h = 2,55 m)',
               ]} />
             </section>
           </div>
@@ -175,7 +179,11 @@ export default function CasaMamaAdminPage() {
           <PlanosPanel />
         )}
 
-        {['estructura', 'mep', 'presupuesto'].includes(tab) && (
+        {tab === 'presupuesto' && data?.presupuesto && (
+          <PresupuestoPanel presupuesto={data.presupuesto} />
+        )}
+
+        {['estructura', 'mep'].includes(tab) && (
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 py-20 text-center">
             <Lock className="mb-3 h-10 w-10 text-slate-600" />
             <p className="text-lg text-slate-300">
@@ -232,6 +240,8 @@ function PlanosPanel() {
     { name: 'Planta arquitectónica (SVG)', href: `${ASSET}/A01_planta_arquitectonica.svg`, icon: FileText },
     { name: 'Planta arquitectónica (PDF)', href: `${ASSET}/A01_planta_arquitectonica.pdf`, icon: FileText },
     { name: 'Planta arquitectónica (DXF)', href: `${ASSET}/A01_planta_arquitectonica.dxf`, icon: Download },
+    { name: 'Presupuesto viabilidad Fase 4 (PDF)', href: `${ASSET}/P01_presupuesto_viabilidad.pdf`, icon: Calculator },
+    { name: 'Presupuesto viabilidad Fase 4 (CSV Excel)', href: `${ASSET}/P01_presupuesto_viabilidad.csv`, icon: FileSpreadsheet },
     { name: 'Ubicación / asoleamiento (PDF)', href: `${ASSET}/U00_ubicacion_asoleamiento.pdf`, icon: FileText },
     { name: 'Ubicación (PNG)', href: `${ASSET}/U00_ubicacion_asoleamiento.png`, icon: Box },
   ];
@@ -261,6 +271,272 @@ function PlanosPanel() {
           </a>
         ))}
       </div>
+    </div>
+  );
+}
+
+function fmtUsd(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
+}
+
+function PresupuestoPanel({ presupuesto }: { presupuesto: PresupuestoData }) {
+  const [etapaFilter, setEtapaFilter] = useState<'todas' | 'obra_gris' | 'acabados'>('todas');
+  const r = presupuesto.resumen;
+  const vc = presupuesto.verificacion_cubierta;
+
+  const filteredPartidas =
+    etapaFilter === 'todas'
+      ? presupuesto.partidas
+      : presupuesto.partidas.filter((p) => p.etapa === etapaFilter);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-cyan-400">
+            Fase 4 · {presupuesto.referencia_precios}
+          </p>
+          <h2 className="text-xl font-semibold text-white">
+            Presupuesto preliminar de viabilidad (Obra Gris + Acabados)
+          </h2>
+          <p className="text-sm text-slate-400">{presupuesto.alcance}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a
+            href={`${ASSET}/P01_presupuesto_viabilidad.pdf`}
+            download
+            className="inline-flex items-center gap-2 rounded-lg bg-cyan-700 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-cyan-600"
+          >
+            <FileText className="h-4 w-4" />
+            Descargar PDF (P01)
+          </a>
+          <a
+            href={`${ASSET}/P01_presupuesto_viabilidad.csv`}
+            download
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-cyan-700 hover:bg-slate-800"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+            Descargar CSV (Excel)
+          </a>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-xl border border-cyan-900/60 bg-slate-900/80 p-4">
+          <p className="text-xs text-slate-400">A. Obra Gris ({r.obra_gris_pct.toFixed(1)} %)</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-cyan-300">
+            {fmtUsd(r.obra_gris_usd)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Estructura 1 planta, muros, cubierta, cisterna</p>
+        </div>
+        <div className="rounded-xl border border-amber-900/60 bg-slate-900/80 p-4">
+          <p className="text-xs text-slate-400">B. Acabados ({r.acabados_pct.toFixed(1)} %)</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-amber-300">
+            {fmtUsd(r.acabados_usd)}
+          </p>
+          <p className="mt-1 text-xs text-slate-500">Cielo gypsum total, pisos, medianeras, portón motor</p>
+        </div>
+        <div className="rounded-xl border border-slate-700 bg-slate-900/80 p-4">
+          <p className="text-xs text-slate-400">Costo Directo Total</p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-white">
+            {fmtUsd(r.costo_directo_usd)}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Edif. {fmtUsd(r.costo_m2_edificacion_usd)}/m² · Ext. {fmtUsd(r.obras_exteriores_y_cerramiento_usd)}
+          </p>
+        </div>
+        <div className="rounded-xl border border-emerald-800/70 bg-emerald-950/30 p-4">
+          <p className="text-xs text-emerald-300">
+            Total Referencial (+{r.imprevistos_pct.toFixed(0)} % imprevistos)
+          </p>
+          <p className="mt-1 font-mono text-2xl font-semibold text-emerald-300">
+            {fmtUsd(r.total_viabilidad_usd)}
+          </p>
+          <p className="mt-1 text-xs text-emerald-400/80">
+            Imprevistos: {fmtUsd(r.imprevistos_usd)}
+          </p>
+        </div>
+      </div>
+
+      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-semibold text-white">
+              <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+              Verificación Cubierta 1 Agua ({vc.pendiente_pct}% → posterior 4→3) y Altura Libre Habitable
+            </h3>
+            <p className="mt-1 text-xs text-slate-400">
+              Cielo raso horizontal de gypsum en toda la vivienda a h = {vc.altura_libre_cielo_m.toFixed(2)} m ·
+              Bajo estructura: {vc.altura_bajo_estructura_lado_bajo_m.toFixed(2)} m (atrás) →{' '}
+              {vc.altura_bajo_estructura_lado_alto_m.toFixed(2)} m (frente 2→1) · Área inclinada:{' '}
+              {vc.area_inclinada_m2.toFixed(2)} m²
+            </p>
+          </div>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              vc.todos_ambientes_cumplen
+                ? 'bg-emerald-950 text-emerald-300 ring-1 ring-emerald-700'
+                : 'bg-red-950 text-red-300 ring-1 ring-red-700'
+            }`}
+          >
+            {vc.todos_ambientes_cumplen ? 'CUMPLE NEC ≥ 2,40 m EN TODOS LOS AMBIENTES' : 'REVISAR ALTURAS'}
+          </span>
+        </div>
+
+        <p className="mb-4 rounded-lg border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300">
+          {vc.nota_sin_losa} Alero posterior: {vc.alero_posterior_m.toFixed(2)} m (holgura a medianera:{' '}
+          {vc.holgura_medianera_posterior_m.toFixed(2)} m, borde a {vc.altura_alero_posterior_rasante_m.toFixed(2)} m s/rasante).
+          Alero frontal: {vc.alero_frontal_m.toFixed(2)} m (holgura a calle: {vc.holgura_frente_calle_m.toFixed(2)} m).
+        </p>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700 text-left text-xs uppercase text-slate-400">
+                <th className="py-2">Ambiente</th>
+                <th className="py-2 text-right">Área</th>
+                <th className="py-2 text-right">Cielo raso gypsum</th>
+                <th className="py-2 text-right">Bajo estructura</th>
+                <th className="py-2 text-right">Plenum (cámara aire)</th>
+                <th className="py-2 text-right">NEC ≥ 2,40 m</th>
+              </tr>
+            </thead>
+            <tbody>
+              {vc.ambientes.map((a) => (
+                <tr key={a.id} className="border-b border-slate-800/70">
+                  <td className="py-2 font-medium text-slate-200">{a.nombre}</td>
+                  <td className="py-2 text-right font-mono text-slate-300">{a.area_m2.toFixed(2)} m²</td>
+                  <td className="py-2 text-right font-mono font-semibold text-cyan-300">
+                    {a.altura_cielo_raso_m.toFixed(2)} m
+                  </td>
+                  <td className="py-2 text-right font-mono text-slate-300">
+                    {a.altura_bajo_estructura_min_m.toFixed(2)} → {a.altura_bajo_estructura_max_m.toFixed(2)} m
+                  </td>
+                  <td className="py-2 text-right font-mono text-slate-400">
+                    {a.plenum_min_m.toFixed(2)} → {a.plenum_max_m.toFixed(2)} m
+                  </td>
+                  <td className="py-2 text-right">
+                    <span className="rounded bg-emerald-950/80 px-2 py-0.5 text-xs font-semibold text-emerald-300">
+                      {a.cumple_habitable ? 'CUMPLE' : 'REVISAR'}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-semibold text-white">
+            Detalle de partidas ({filteredPartidas.length}) — editable en{' '}
+            <code className="text-xs text-cyan-400">config/apus_manabi.yaml</code>
+          </h3>
+          <div className="flex gap-1 rounded-lg bg-slate-950 p-1 text-xs">
+            {(
+              [
+                ['todas', 'Todas'],
+                ['obra_gris', 'A. Obra Gris'],
+                ['acabados', 'B. Acabados'],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setEtapaFilter(k)}
+                className={`rounded-md px-3 py-1.5 font-medium transition ${
+                  etapaFilter === k
+                    ? 'bg-cyan-800 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-slate-700 text-left text-xs uppercase text-slate-400">
+                <th className="py-2 pr-2">Cód.</th>
+                <th className="py-2 pr-2">Rubro y base QTO</th>
+                <th className="py-2 px-2 text-center">Und.</th>
+                <th className="py-2 px-2 text-right">Cant.</th>
+                <th className="py-2 px-2 text-right">P.U.</th>
+                <th className="py-2 pl-2 text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredPartidas.map((p) => (
+                <tr key={p.codigo} className="border-b border-slate-800/70 align-top">
+                  <td className="py-2.5 pr-2 font-mono text-xs text-slate-400">
+                    <span
+                      className={`inline-block rounded px-1.5 py-0.5 font-semibold ${
+                        p.etapa === 'obra_gris'
+                          ? 'bg-cyan-950 text-cyan-300'
+                          : 'bg-amber-950 text-amber-300'
+                      }`}
+                    >
+                      {p.codigo}
+                    </span>
+                  </td>
+                  <td className="py-2.5 pr-2">
+                    <p className="text-slate-200">{p.rubro}</p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {p.capitulo} · QTO: {p.formula}
+                    </p>
+                  </td>
+                  <td className="py-2.5 px-2 text-center font-mono text-xs text-slate-400">
+                    {p.unidad}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-mono text-slate-300">
+                    {p.cantidad.toFixed(2)}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-mono text-slate-400">
+                    {fmtUsd(p.precio_unitario_usd)}
+                  </td>
+                  <td className="py-2.5 pl-2 text-right font-mono font-semibold text-white">
+                    {fmtUsd(p.subtotal_usd)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <Checklist
+          title="Criterios de alcance incluidos"
+          items={Object.entries(presupuesto.criterios_alcance)
+            .filter(([k]) => k !== 'proyeccion_segundo_piso')
+            .map(([k, v]) => `${k.replaceAll('_', ' ')}: ${String(v)}`)}
+        />
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-6">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-amber-400">
+            Exclusiones y notas financieras
+          </h3>
+          <ul className="space-y-2 text-sm text-slate-300">
+            {presupuesto.exclusiones.map((ex) => (
+              <li key={ex} className="flex gap-2">
+                <span className="text-amber-500">–</span>
+                <span>{ex}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 border-t border-slate-800 pt-3 text-xs text-slate-400">
+            {presupuesto.parametros_financieros.nota_iva}
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

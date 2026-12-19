@@ -4,6 +4,92 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+export type PresupuestoPartida = {
+  codigo: string;
+  etapa: 'obra_gris' | 'acabados';
+  capitulo: string;
+  rubro: string;
+  unidad: string;
+  cantidad: number;
+  precio_unitario_usd: number;
+  subtotal_usd: number;
+  es_exterior: boolean;
+  formula: string;
+};
+
+export type VerificacionCubierta = {
+  tipo: string;
+  aguas: number;
+  pendiente_pct: number;
+  direccion_caida: string;
+  lado_alto: string;
+  cielo_raso: string;
+  altura_libre_cielo_m: number;
+  altura_habitable_min_nec_m: number;
+  altura_bajo_estructura_lado_bajo_m: number;
+  altura_bajo_estructura_lado_alto_m: number;
+  desnivel_cubierta_m: number;
+  plenum_min_m: number;
+  plenum_max_m: number;
+  alero_posterior_m: number;
+  holgura_medianera_posterior_m: number;
+  altura_alero_posterior_rasante_m: number;
+  alero_frontal_m: number;
+  holgura_frente_calle_m: number;
+  area_inclinada_m2: number;
+  todos_ambientes_cumplen: boolean;
+  nota_sin_losa: string;
+  ambientes: {
+    id: string;
+    nombre: string;
+    tipo: string;
+    area_m2: number;
+    altura_cielo_raso_m: number;
+    altura_bajo_estructura_min_m: number;
+    altura_bajo_estructura_max_m: number;
+    plenum_min_m: number;
+    plenum_max_m: number;
+    cumple_habitable: boolean;
+  }[];
+};
+
+export type PresupuestoData = {
+  fase: number;
+  estado: string;
+  moneda: string;
+  proposito: string;
+  alcance: string;
+  nivel_constructivo: string;
+  referencia_precios: string;
+  area_cubierta_m2: number;
+  area_lote_m2: number;
+  resumen: {
+    obra_gris_usd: number;
+    obra_gris_pct: number;
+    acabados_usd: number;
+    acabados_pct: number;
+    costo_directo_usd: number;
+    solo_edificacion_usd: number;
+    obras_exteriores_y_cerramiento_usd: number;
+    imprevistos_pct: number;
+    imprevistos_usd: number;
+    total_viabilidad_usd: number;
+    costo_m2_edificacion_usd: number;
+    costo_m2_directo_total_usd: number;
+    costo_m2_con_imprevistos_usd: number;
+  };
+  parametros_financieros: {
+    imprevistos_pct: number;
+    iva_aplicable: boolean;
+    nota_iva: string;
+  };
+  criterios_alcance: Record<string, string | boolean>;
+  exclusiones: string[];
+  verificacion_cubierta: VerificacionCubierta;
+  capitulos: { capitulo: string; etapa: string; subtotal_usd: number; items: number }[];
+  partidas: PresupuestoPartida[];
+};
+
 export type ProjectData = {
   terreno: { vertices: number[][]; area_m2: number };
   edificacion: {
@@ -23,6 +109,9 @@ export type ProjectData = {
   areas_exteriores: { id: string; nombre: string; vertices: number[][] }[];
   cisterna: { centro_m: number[]; profundidad_m: number; volumen_m3: number };
   solar: { tarde_desde_oeste: boolean };
+  cubierta?: Record<string, unknown>;
+  acabados?: Record<string, unknown>;
+  presupuesto?: PresupuestoData | null;
 };
 
 type ToggleState = {

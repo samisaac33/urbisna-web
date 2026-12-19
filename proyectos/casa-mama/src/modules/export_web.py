@@ -12,7 +12,11 @@ def _ring(coords) -> list[list[float]]:
     return [[float(x), float(y)] for x, y in coords]
 
 
-def generate(geom: ProjectGeometry, out_path: Path) -> dict:
+def generate(
+    geom: ProjectGeometry,
+    out_path: Path,
+    presupuesto_data: dict | None = None,
+) -> dict:
     arq = geom.bundle.arquitectura
     t = geom.bundle.terreno
     h = arq.altura_entrepiso_m
@@ -81,6 +85,7 @@ def generate(geom: ProjectGeometry, out_path: Path) -> dict:
         },
         "cisterna": arq.cisterna.model_dump(),
         "cubierta": arq.cubierta.model_dump(),
+        "acabados": arq.acabados.model_dump(),
         "vanos": [v.model_dump() for v in arq.vanos],
         "cuadro_areas": [
             {"id": r.id, "nombre": r.nombre, "tipo": r.tipo, "area_m2": r.area_m2}
@@ -90,10 +95,11 @@ def generate(geom: ProjectGeometry, out_path: Path) -> dict:
             "tarde_desde_oeste": True,
             "proteccion_aleero_so_m": arq.alero_proteccion_so_m,
         },
+        "presupuesto": presupuesto_data,
         "fases": {
             "estructura": "pendiente_fase_2",
             "mep": "pendiente_fase_3",
-            "presupuesto_cronograma": "pendiente_fase_4",
+            "presupuesto_cronograma": "activo_fase_4" if presupuesto_data else "pendiente_fase_4",
         },
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)

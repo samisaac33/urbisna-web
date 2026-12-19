@@ -757,6 +757,7 @@ def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
     sb.text(47.0, 191.0, "RETIROS Y ESPECIFICACIONES", fontsize=8.0, fontweight="bold", ha="center", color="#0f172a")
     r = geom.bundle.terreno.retiros
     iprus = geom.bundle.terreno.iprus
+    cub = geom.bundle.arquitectura.cubierta
     specs = [
         f"• Retiro posterior (4–3): {r.norte_posterior_m:.2f} m",
         f"• Retiro lateral oeste (1–4): {r.oeste_frente_m:.2f} m",
@@ -764,7 +765,8 @@ def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
         f"• Retiro lateral este (3–2): {r.este_colindancia_m:.2f} m",
         f"• Chaflán vértice 1: R = 2.00 m",
         f"• Nivel piso interior: NPT +{geom.bundle.terreno.proyecto.npt_sobre_rasante_m:.2f} m",
-        f"• Altura libre entrepiso: {geom.bundle.arquitectura.altura_entrepiso_m:.2f} m",
+        f"• Cielo gypsum toda casa: h = {cub.altura_libre_cielo_m:.2f} m",
+        f"• Cubierta: {cub.aguas} agua {cub.pendiente_pct:.0f}% → post. 4–3 (h={cub.altura_bajo_estructura_lado_bajo_m:.2f}→{cub.altura_bajo_estructura_lado_alto_m:.2f} m)",
         f"• Mampostería exterior: e = {geom.bundle.arquitectura.espesor_muro_m:.2f} m",
         f"• Cisterna subterránea: {geom.bundle.arquitectura.cisterna.volumen_m3:.1f} m³",
         f"• Sismo: NEC-SE-DS Zona VI (Z = 0.50 g)",
@@ -772,10 +774,10 @@ def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
     if iprus:
         specs.append(f"• Clave predial: {iprus.clave_predial}")
         specs.append(f"• Microzona: {iprus.microzona_sismica} · Riesgo inund.: {iprus.riesgo_inundacion_etiqueta}")
-    ys = 181.5
+    ys = 182.0
     for ln in specs:
-        sb.text(5.0, ys, ln, fontsize=6.3, color="#334155")
-        ys -= 7.4
+        sb.text(5.0, ys, ln, fontsize=6.0, color="#334155")
+        ys -= 6.8
 
     # --- 4. SIMBOLOGÍA ---
     sb.plot([0, 94], [89, 89], color="#0f172a", linewidth=0.9)
