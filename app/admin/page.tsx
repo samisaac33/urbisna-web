@@ -110,7 +110,15 @@ export default function AdminPage() {
       {/* Navbar Admin */}
       <nav className="bg-black text-white px-6 py-4">
         <div className="container mx-auto flex items-center justify-between">
-          <h1 className="text-xl font-bold">Urbisna Admin</h1>
+          <div className="flex items-center gap-4">
+            <h1 className="text-xl font-bold">Urbisna Admin</h1>
+            <Link
+              href="/admin/casa-mama"
+              className="text-sm text-cyan-400 hover:text-cyan-300"
+            >
+              Casa Mamá (BIM)
+            </Link>
+          </div>
           <div className="flex items-center gap-4">
             {user?.email && (
               <span className="text-sm text-gray-300">{user.email}</span>

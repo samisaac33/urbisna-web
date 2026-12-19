@@ -1,0 +1,39 @@
+proyecto:
+  nombre: "Vivienda suite — Casa Mamá"
+  ubicacion: "Portoviejo, Manabí, Ecuador"
+  latitud: -1.034331
+  longitud: -80.473422
+  npt_sobre_rasante_m: 0.45
+
+# Sistema local: origen en vértice Noroeste del lote; X → Este, Y → Sur (m).
+# Frente corto (8,50 m) al Oeste/Suroeste; frente largo (18,00 m) al Sur/Sureste.
+terreno:
+  vertices_m:
+    - [0.0, 0.0]
+    - [18.0, 0.0]
+    - [18.0, 8.5]
+    - [0.0, 8.5]
+  area_esperada_m2: 153.0
+  frente_corto_m: 8.5
+  frente_largo_m: 18.0
+  orientacion_frente_corto: "SO"
+  orientacion_frente_largo: "SE"
+
+# Retiros editables (GAD Portoviejo — actualizar cuando publique IRURR)
+retiros:
+  oeste_frente_m: 2.0
+  sur_frente_m: 1.5
+  este_colindancia_m: 1.0
+  norte_posterior_m: 1.5
+  observacion: "Lote esquinero; ambos frentes vial con retiro frontal parametrizado."
+
+cerramiento:
+  perimetro_ml: 53.0
+  frentes_esquineros_ml: 26.5
+  altura_m: 2.2
+
+sismo:
+  norma: "NEC-SE-DS"
+  zona: "VI"
+  aceleracion_z_g: 0.5
+  tipo_suelo: "D"

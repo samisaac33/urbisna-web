@@ -1,0 +1,90 @@
+"""Exporta project_data.json para visor Three.js (admin Urbisna)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from core.geometry import ProjectGeometry
+
+
+def _ring(coords) -> list[list[float]]:
+    return [[float(x), float(y)] for x, y in coords]
+
+
+def generate(geom: ProjectGeometry, out_path: Path) -> dict:
+    arq = geom.bundle.arquitectura
+    t = geom.bundle.terreno
+    h = arq.altura_entrepiso_m
+    data = {
+        "version": 1,
+        "proyecto": {
+            "nombre": t.proyecto.nombre,
+            "ubicacion": t.proyecto.ubicacion,
+            "coordenadas": {
+                "lat": t.proyecto.latitud,
+                "lon": t.proyecto.longitud,
+            },
+            "npt_m": t.proyecto.npt_sobre_rasante_m,
+        },
+        "normativa": {
+            "sismo": t.sismo.model_dump(),
+            "retiros": t.retiros.model_dump(),
+        },
+        "terreno": {
+            "vertices": _ring(geom.lote.exterior.coords),
+            "area_m2": round(geom.lote.area, 2),
+            "zona_edificable": _ring(geom.zona_edificable.exterior.coords),
+        },
+        "edificacion": {
+            "altura_m": h,
+            "proyeccion_segundo_piso": arq.proyeccion_segundo_piso,
+            "huella": _ring(geom.huella.exterior.coords),
+            "area_cubierta_m2": round(geom.area_cubierta_m2, 2),
+            "cos": round(geom.cos, 4),
+            "espesor_muro_m": arq.espesor_muro_m,
+        },
+        "ambientes": [
+            {
+                "id": a.id,
+                "nombre": a.nombre,
+                "tipo": a.tipo,
+                "vertices": _ring(p.exterior.coords),
+                "area_m2": round(p.area, 2),
+                "altura_m": h,
+            }
+            for a, p in geom.ambientes_cubiertos
+        ],
+        "areas_exteriores": [
+            {
+                "id": a.id,
+                "nombre": a.nombre,
+                "vertices": _ring(p.exterior.coords),
+                "area_m2": round(p.area, 2),
+            }
+            for a, p in geom.areas_exteriores
+        ],
+        "cerramiento": {
+            "altura_m": t.cerramiento.altura_m,
+            "perimetro_ml": t.cerramiento.perimetro_ml,
+        },
+        "cisterna": arq.cisterna.model_dump(),
+        "cubierta": arq.cubierta.model_dump(),
+        "vanos": [v.model_dump() for v in arq.vanos],
+        "cuadro_areas": [
+            {"id": r.id, "nombre": r.nombre, "tipo": r.tipo, "area_m2": r.area_m2}
+            for r in geom.cuadro_areas
+        ],
+        "solar": {
+            "tarde_desde_oeste": True,
+            "proteccion_aleero_so_m": arq.alero_proteccion_so_m,
+        },
+        "fases": {
+            "estructura": "pendiente_fase_2",
+            "mep": "pendiente_fase_3",
+            "presupuesto_cronograma": "pendiente_fase_4",
+        },
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return data

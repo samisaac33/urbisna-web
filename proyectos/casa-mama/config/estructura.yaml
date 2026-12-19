@@ -1,0 +1,15 @@
+# Fase 2 — diseño estructural NEC-SE-DS / NEC-SE-HM (solo parámetros iniciales)
+fase: 2
+estado: pendiente
+
+materiales:
+  f_c_mpa: 21
+  fy_acero_mpa: 420
+  densidad_hormigon_kg_m3: 2400
+
+losas:
+  tipo: aligerada_unidireccional
+  espesor_nucleo_mm: 80
+
+portico:
+  separacion_ejes_m: 4.0

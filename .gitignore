@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 
 .vercel
+
+# Python — proyecto casa-mama (House-as-Code)
+proyectos/casa-mama/.venv/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.Python
+proyectos/casa-mama/.pytest_cache/
+proyectos/casa-mama/output/
+*.egg-info/
+.mypy_cache/

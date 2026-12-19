@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Pipeline Fase 1 — genera artefactos y sincroniza a public/casa-mama/."""
+
+from __future__ import annotations
+
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SRC = ROOT / "src"
+sys.path.insert(0, str(SRC))
+
+from core.geometry import ProjectGeometry  # noqa: E402
+from core.schema import ProjectBundle  # noqa: E402
+from modules import arquitectura_cad, export_web, ubicacion_solar  # noqa: E402
+
+OUT = ROOT / "output"
+PUBLIC = ROOT.parent.parent / "public" / "casa-mama"
+
+
+def main() -> int:
+    bundle = ProjectBundle.load()
+    geom = ProjectGeometry(bundle)
+    print(f"Terreno: {geom.lote.area:.2f} m² | Cubierta: {geom.area_cubierta_m2:.2f} m² | COS: {geom.cos:.3f}")
+
+    OUT.mkdir(parents=True, exist_ok=True)
+    ubi = ubicacion_solar.generate(geom, OUT)
+    arq = arquitectura_cad.generate(geom, OUT)
+    export_web.generate(geom, OUT / "project_data.json")
+
+    manifest = {
+        "ubicacion": ubi,
+        "arquitectura": arq,
+        "json": str(OUT / "project_data.json"),
+    }
+    (OUT / "manifest.json").write_text(
+        __import__("json").dumps(manifest, indent=2), encoding="utf-8"
+    )
+
+    if PUBLIC.exists():
+        shutil.rmtree(PUBLIC)
+    shutil.copytree(OUT, PUBLIC)
+    print(f"Artefactos sincronizados → {PUBLIC}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
