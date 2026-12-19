@@ -21,49 +21,53 @@ ambientes:
   tipo: servicio
   vertices_m:
   - [1.61, 7.281]
-  - [3.564, 8.493]
-  - [4.618, 6.793]
+  - [3.479, 8.44]
+  - [4.533, 6.74]
   - [2.664, 5.581]
 - id: vestidor
   nombre: Vestidor
   tipo: servicio
   vertices_m:
-  - [3.564, 8.493]
-  - [5.009, 9.389]
-  - [6.063, 7.689]
-  - [4.618, 6.793]
+  - [3.479, 8.44]
+  - [4.839, 9.283]
+  - [5.893, 7.583]
+  - [4.533, 6.74]
+- id: bano_social
+  nombre: Baño social
+  tipo: servicio
+  vertices_m:
+  - [4.839, 9.283]
+  - [6.369, 10.232]
+  - [7.423, 8.532]
+  - [5.893, 7.583]
 - id: dormitorio_master
   nombre: Dormitorio máster
   tipo: habitacion
   vertices_m:
   - [2.664, 5.581]
-  - [6.063, 7.689]
-  - [7.908, 4.714]
+  - [5.893, 7.583]
+  - [7.738, 4.609]
   - [4.508, 2.606]
 - id: sala_comedor
   nombre: Sala — comedor
   tipo: social
   vertices_m:
-  - [5.009, 9.389]
-  - [7.814, 11.128]
-  - [10.712, 6.453]
-  - [7.908, 4.714]
-- id: bano_social
-  nombre: Baño social
-  tipo: servicio
-  vertices_m:
-  - [7.814, 11.128]
+  - [5.893, 7.583]
+  - [7.423, 8.532]
+  - [6.369, 10.232]
   - [9.683, 12.287]
-  - [10.632, 10.757]
-  - [8.762, 9.598]
+  - [10.843, 10.417]
+  - [8.803, 9.152]
+  - [10.542, 6.348]
+  - [7.738, 4.609]
 - id: cocina
   nombre: Cocina integrada
   tipo: servicio
   vertices_m:
-  - [8.762, 9.598]
-  - [10.632, 10.757]
+  - [8.803, 9.152]
+  - [10.843, 10.417]
   - [12.582, 7.613]
-  - [10.712, 6.453]
+  - [10.542, 6.348]
 areas_exteriores:
 - id: lavanderia
   nombre: Lavandería (pasillo P1–P4)
@@ -130,8 +134,8 @@ vanos:
   sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_master
   muro: interior
-  posicion_m: [6.142, 7.561]
-  hasta_m: [6.643, 6.754]
+  posicion_m: [5.972, 7.456]
+  hasta_m: [6.473, 6.649]
   ancho_m: 0.95
   tipo: puerta
   subtipo: batiente
@@ -139,8 +143,8 @@ vanos:
   sentido_apertura_m: [-0.8499, -0.527]
 - id: puerta_bano_master
   muro: interior
-  posicion_m: [3.726, 6.24]
-  hasta_m: [4.491, 6.714]
+  posicion_m: [3.641, 6.187]
+  hasta_m: [4.406, 6.661]
   ancho_m: 0.9
   tipo: puerta
   subtipo: batiente
@@ -148,8 +152,8 @@ vanos:
   sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_vestidor
   muro: interior
-  posicion_m: [5.128, 7.109]
-  hasta_m: [5.851, 7.557]
+  posicion_m: [5.086, 7.083]
+  hasta_m: [5.808, 7.531]
   ancho_m: 0.85
   tipo: puerta
   subtipo: batiente
@@ -157,17 +161,17 @@ vanos:
   sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_bano_social
   muro: interior
-  posicion_m: [7.945, 10.915]
-  hasta_m: [8.393, 10.193]
+  posicion_m: [6.021, 7.662]
+  hasta_m: [6.743, 8.11]
   ancho_m: 0.85
   tipo: puerta
   subtipo: batiente
   giro: izquierda
-  sentido_apertura_m: [0.8499, 0.527]
+  sentido_apertura_m: [-0.527, 0.8499]
 - id: puerta_servicio_cocina
   muro: este_garaje
-  posicion_m: [11.001, 10.162]
-  hasta_m: [11.475, 9.397]
+  posicion_m: [10.395, 11.14]
+  hasta_m: [10.869, 10.375]
   ancho_m: 0.9
   tipo: puerta
   subtipo: batiente
@@ -175,43 +179,43 @@ vanos:
   sentido_apertura_m: [-0.8499, -0.527]
 - id: ventana_master
   muro: frente_largo
-  posicion_m: [5.273, 3.081]
-  hasta_m: [7.143, 4.24]
-  ancho_m: 2.2
+  posicion_m: [5.23, 3.054]
+  hasta_m: [7.015, 4.161]
+  ancho_m: 2.1
   tipo: ventana
   subtipo: ventana
 - id: ventana_sala_frente
   muro: frente_largo
-  posicion_m: [9.437, 5.663]
-  hasta_m: [10.542, 6.348]
+  posicion_m: [9.395, 5.636]
+  hasta_m: [10.5, 6.322]
   ancho_m: 1.3
   tipo: ventana
   subtipo: ventana
-- id: ventana_cocina_frente
-  muro: frente_largo
-  posicion_m: [11.052, 6.664]
-  hasta_m: [12.242, 7.402]
+- id: ventana_cocina_este
+  muro: este_garaje
+  posicion_m: [11.554, 9.27]
+  hasta_m: [12.292, 8.08]
   ancho_m: 1.4
   tipo: ventana
   subtipo: ventana
 - id: ventana_sala_posterior
   muro: posterior
-  posicion_m: [5.646, 9.784]
-  hasta_m: [7.176, 10.732]
+  posicion_m: [7.134, 10.706]
+  hasta_m: [8.663, 11.655]
   ancho_m: 1.8
   tipo: ventana
   subtipo: ventana_alta
 - id: ventana_bano_master
   muro: posterior
-  posicion_m: [2.204, 7.649]
-  hasta_m: [2.969, 8.124]
+  posicion_m: [2.162, 7.623]
+  hasta_m: [2.927, 8.097]
   ancho_m: 0.9
   tipo: ventana
   subtipo: ventana_alta
 - id: ventana_bano_social
-  muro: este_garaje
-  posicion_m: [9.947, 11.862]
-  hasta_m: [10.368, 11.182]
+  muro: posterior
+  posicion_m: [5.264, 9.547]
+  hasta_m: [5.944, 9.968]
   ancho_m: 0.8
   tipo: ventana
   subtipo: ventana_alta
