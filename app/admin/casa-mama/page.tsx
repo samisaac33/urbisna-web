@@ -156,18 +156,14 @@ export default function CasaMamaAdminPage() {
             </section>
 
             <section className="grid gap-6 lg:grid-cols-2">
-              <Checklist title="Retiros (parametrizables — IRURR)" items={[
-                'Huella dentro de zona edificable: cumple',
-                'Lote esquinero 8,50 m × 18,00 m = 153 m²',
-                'Frentes esquinero ~26,50 ml (cerramiento)',
-              ]} />
-              <Checklist title="Checklist técnico Portoviejo" items={[
-                'Sismo NEC-SE-DS — Zona VI, Z = 0,50 g, suelo tipo D',
+              <Checklist title="IPRUS GAD Portoviejo" items={iprusChecklist(data)} />
+              <Checklist title="Checklist técnico proyecto" items={[
+                'Sismo NEC-SE-DS — Zona VI, Z = 0,50 g',
+                'Microzona M4 (suelo blando) — estudio de suelo de implantación',
+                'Riesgo inundación nivel 2 (medio) — obras de mitigación antes de edificar',
                 'Cargas NEC-SE-CG · Hormigón NEC-SE-HM / ACI 318',
                 'Eléctrico NEC-SB-IE · CNEL EP',
-                'Protección solar tarde O/SO — servicios y alero al SO',
-                'Ventilación cruzada N–S / patio posterior',
-                'Cisterna 4 m³ + bomba hidroneumática',
+                'Chaflán esquina vial R=2 m en vértice 1 (gráfico predial)',
               ]} />
             </section>
           </div>
@@ -196,6 +192,21 @@ export default function CasaMamaAdminPage() {
       </main>
     </div>
   );
+}
+
+function iprusChecklist(data: ProjectData): string[] {
+  const iprus = (data as unknown as { normativa?: { iprus?: Record<string, unknown> } })
+    .normativa?.iprus;
+  if (!iprus) {
+    return ['Cargar IPRUS en config/terreno.yaml y regenerar build'];
+  }
+  return [
+    `Clave predial ${String(iprus.clave_predial ?? '—')}`,
+    `Uso: ${String(iprus.uso_suelo_general ?? '—')} · ${String(iprus.tipologia_ocupacion ?? '')}`,
+    `Lote mínimo IPRUS ${iprus.lote_minimo_m2} m² · frente mín. ${iprus.frente_minimo_m} m`,
+    `Riesgo inundación ${iprus.riesgo_inundacion_etiqueta} (nivel ${iprus.riesgo_inundacion_nivel})`,
+    `Microzona sísmica ${iprus.microzona_sismica} — ${iprus.suelo_microzona}`,
+  ];
 }
 
 function Checklist({ title, items }: { title: string; items: string[] }) {
