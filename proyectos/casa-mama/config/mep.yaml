@@ -1,0 +1,13 @@
+# Fase 3 — MEP (solo parámetros de referencia)
+fase: 3
+estado: pendiente
+
+hidraulico:
+  cisterna_m3: 4.0
+  metodo_tuberias: Hazen-Williams
+  metodo_sanitario: Hunter
+
+electrico:
+  norma: NEC-SB-IE
+  tension_v: 120
+  proveedor: CNEL_EP

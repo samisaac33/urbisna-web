@@ -1,0 +1,15 @@
+# Fase 4 — APUs referencia Manabí (USD)
+fase: 4
+estado: pendiente
+moneda: USD
+
+partidas_referencia:
+  - rubro: "Excavación y relleno"
+    unidad: m3
+    precio_unitario: 8.5
+  - rubro: "Hormigón f'c=21 MPa"
+    unidad: m3
+    precio_unitario: 185.0
+  - rubro: "Mampostería bloque"
+    unidad: m2
+    precio_unitario: 22.0

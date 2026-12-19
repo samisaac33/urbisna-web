@@ -1,0 +1,21 @@
+{
+  "ubicacion": {
+    "pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/U00_ubicacion_asoleamiento.pdf",
+    "png": "/agent/repos/urbisna-web/proyectos/casa-mama/output/U00_ubicacion_asoleamiento.png",
+    "solar": {
+      "equinoccio_marzo_15h": {
+        "altura_solar_grados": 67.2,
+        "azimut_grados": 273.9,
+        "nota": "Sol de la tarde incide desde Oeste/Suroeste (proteger fachada SO/O)."
+      },
+      "latitud": -1.034331,
+      "longitud": -80.473422
+    }
+  },
+  "arquitectura": {
+    "dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.dxf",
+    "pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.pdf",
+    "svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.svg"
+  },
+  "json": "/agent/repos/urbisna-web/proyectos/casa-mama/output/project_data.json"
+}

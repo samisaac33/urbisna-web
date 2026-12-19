@@ -1,0 +1,38 @@
+---
+description: Reglas House-as-Code — proyecto Casa Mamá (aislado de Urbisna)
+globs:
+  - proyectos/casa-mama/**
+  - app/admin/casa-mama/**
+  - components/casa-mama/**
+  - public/casa-mama/**
+---
+
+# Casa Mamá — House-as-Code (Portoviejo)
+
+## Aislamiento Urbisna
+- No modificar lógica de negocio, estilos globales ni rutas públicas existentes salvo assets bajo `public/casa-mama/`.
+- Solo la ruta protegida `app/admin/casa-mama/` y componentes en `components/casa-mama/`.
+
+## Single Source of Truth
+- Toda geometría, retiros, parámetros estructurales, instalaciones y precios nacen de `proyectos/casa-mama/config/*.yaml`.
+- Validación obligatoria con Pydantic (`src/core/schema.py`) y Shapely (`src/core/geometry.py`).
+
+## Unidades (SI)
+- `m` (longitudes), `mm` solo diámetros acero/tubería, `kN`, `MPa`, `kg/m³`, `USD ($)`.
+
+## Normativa Ecuador
+- Sismo **NEC-SE-DS** (Portoviejo Zona VI, Z = 0.50 g).
+- Cargas **NEC-SE-CG**; hormigón **NEC-SE-HM / ACI 318**.
+- Eléctrico **NEC-SB-IE / CNEL EP**.
+- Hidrosanitario: Hunter, Hazen-Williams, cisterna, AALL, aguas servidas.
+- Municipal **GAD Portoviejo**: DXF/PDF con cajetín, retiros y COS editables (IRURR pendiente).
+
+## Calidad de código
+- Cero placeholders (`# TODO`) ni resultados inventados en la fase activa.
+- Cálculos verificados con `pytest`.
+- Etiquetas de planos, UI admin, reportes y presupuestos en **español (Ecuador)**.
+- Código en inglés técnico o español consistente.
+
+## Regeneración
+- Desde `proyectos/casa-mama/`: `.venv/bin/python build_all.py`
+- Sincroniza artefactos a `public/casa-mama/` para el dashboard admin.

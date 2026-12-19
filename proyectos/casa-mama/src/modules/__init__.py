@@ -1,0 +1,1 @@
+"""Módulos de ingeniería — Fase 1 activa; 2–4 en roadmap."""
