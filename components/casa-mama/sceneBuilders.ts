@@ -758,7 +758,7 @@ export function buildInteriorFurniture(): THREE.Group {
     g.add(m);
   };
 
-  // --- 1. DORMITORIO MÁSTER (x: 0..4.0, z: 2.0..5.5) ---
+  // --- 1. DORMITORIO MÁSTER (x: 0..3.8, z: 2.0..5.5) ---
   // Queen bed against west wall (x = 0.2..2.2, z = 3.75)
   addBox(2.0, 0.35, 1.65, 1.18, 0.175, 3.75, woodMat);
   addBox(1.94, 0.22, 1.58, 1.18, 0.44, 3.75, bedSheet);
@@ -771,71 +771,76 @@ export function buildInteriorFurniture(): THREE.Group {
   addBox(0.45, 0.48, 0.45, 0.42, 0.24, 2.62, lightWoodMat);
   addBox(0.45, 0.48, 0.45, 0.42, 0.24, 4.88, lightWoodMat);
 
-  // --- 2. VESTIDOR (x: 2.3..4.0, z: 0..2.0) ---
-  addBox(1.5, 2.15, 0.52, 3.15, 1.075, 0.36, lightWoodMat); // rear closet
-  addBox(0.45, 2.15, 1.15, 3.68, 1.075, 1.2, lightWoodMat); // right closet
+  // --- 2. VESTIDOR (x: 2.2..3.8, z: 0..2.0) ---
+  addBox(1.38, 2.15, 0.5, 3.05, 1.075, 0.36, lightWoodMat); // rear closet
+  addBox(0.44, 2.15, 1.15, 2.5, 1.075, 1.2, lightWoodMat); // west closet
 
-  // --- 3. BAÑO MÁSTER (x: 0..2.3, z: 0..2.0) ---
-  addBox(0.85, 0.82, 0.5, 0.58, 0.41, 0.35, lightWoodMat); // vanity
-  addBox(0.87, 0.04, 0.52, 0.58, 0.84, 0.35, ceramic);
-  addBox(0.42, 0.42, 0.65, 1.38, 0.21, 0.44, ceramic); // toilet
-  addBox(0.42, 0.4, 0.18, 1.38, 0.6, 0.2, ceramic); // tank
+  // --- 3. BAÑO MÁSTER (x: 0..2.2, z: 0..2.0) ---
+  addBox(0.75, 0.82, 0.5, 0.54, 0.41, 1.63, lightWoodMat); // vanity
+  addBox(0.77, 0.04, 0.52, 0.54, 0.84, 1.63, ceramic);
+  addBox(0.42, 0.42, 0.65, 1.68, 0.21, 0.46, ceramic); // toilet
+  addBox(0.42, 0.4, 0.18, 1.68, 0.6, 0.22, ceramic); // tank
   // Glass shower screen
-  addBox(0.02, 1.95, 0.95, 1.05, 0.975, 1.42, showerGlass);
+  addBox(0.02, 1.95, 1.05, 1.05, 0.975, 0.68, showerGlass);
 
-  // --- 4. SALA — COMEDOR (x: 4.0..7.3, z: 0..5.5) ---
-  // Dining table (rear half z = 0.6..2.0)
-  addBox(1.5, 0.06, 0.9, 5.65, 0.75, 1.3, woodMat);
+  // --- 4. BAÑO SOCIAL EN EJE TRASERO (x: 3.8..5.6, z: 0..2.0) ---
+  addBox(0.46, 0.82, 0.72, 5.28, 0.41, 1.52, lightWoodMat); // vanity on east wall
+  addBox(0.48, 0.04, 0.74, 5.28, 0.84, 1.52, ceramic);
+  addBox(0.42, 0.42, 0.62, 5.19, 0.21, 0.46, ceramic); // toilet
+  addBox(0.42, 0.4, 0.18, 5.19, 0.6, 0.22, ceramic); // tank
+  addBox(0.86, 1.95, 0.02, 4.31, 0.975, 1.0, showerGlass); // shower screen
+
+  // --- 5. SALA — COMEDOR EN L (Sala x: 3.8..7.1, Comedor atrás-derecha x: 5.6..9.5, z: 0..2.2) ---
+  // Dining table (rear-right z = 0.68..1.58, separated from social bath by x=5.6 wall)
+  addBox(1.5, 0.06, 0.9, 7.3, 0.75, 1.13, woodMat);
   for (const [lx, lz] of [
-    [5.0, 0.92],
-    [6.3, 0.92],
-    [5.0, 1.68],
-    [6.3, 1.68],
+    [6.65, 0.76],
+    [7.95, 0.76],
+    [6.65, 1.5],
+    [7.95, 1.5],
   ]) {
     addBox(0.06, 0.72, 0.06, lx, 0.36, lz, woodMat);
   }
-  // 4 dining chairs
+  // 6 dining chairs
   for (const [cx, cz] of [
-    [5.3, 0.65],
-    [6.0, 0.65],
-    [5.3, 1.95],
-    [6.0, 1.95],
+    [6.8, 0.46],
+    [7.3, 0.46],
+    [7.8, 0.46],
+    [6.8, 1.8],
+    [7.3, 1.8],
+    [7.8, 1.8],
   ]) {
-    addBox(0.42, 0.44, 0.42, cx, 0.22, cz, lightWoodMat);
-    addBox(0.42, 0.45, 0.06, cx, 0.66, cz < 1.3 ? cz - 0.18 : cz + 0.18, lightWoodMat);
+    addBox(0.4, 0.44, 0.4, cx, 0.22, cz, lightWoodMat);
+    addBox(0.4, 0.45, 0.06, cx, 0.66, cz < 1.13 ? cz - 0.17 : cz + 0.17, lightWoodMat);
   }
 
-  // Living room sofa against partition x=4.0 (z = 3.2..5.0)
-  addBox(0.85, 0.42, 2.0, 4.55, 0.21, 4.05, fabricSofa);
-  addBox(0.22, 0.78, 2.0, 4.22, 0.39, 4.05, fabricSofa); // backrest
-  addBox(0.85, 0.56, 0.18, 4.55, 0.28, 3.12, fabricSofa); // armrest
-  addBox(0.85, 0.56, 0.18, 4.55, 0.28, 4.98, fabricSofa); // armrest
-  // Coffee table + rug
-  addBox(0.65, 0.38, 1.05, 5.65, 0.19, 4.05, lightWoodMat);
-  addBox(2.1, 0.015, 2.3, 5.55, 0.01, 4.05, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.95 }));
+  // Living room sofa (facing TV on wall x=3.8, clear of breakfast bar)
+  addBox(0.84, 0.42, 1.9, 5.98, 0.21, 4.0, fabricSofa);
+  addBox(0.2, 0.78, 1.9, 6.28, 0.39, 4.0, fabricSofa); // backrest
+  addBox(0.84, 0.56, 0.18, 5.98, 0.28, 3.12, fabricSofa); // armrest
+  addBox(0.84, 0.56, 0.18, 5.98, 0.28, 4.88, fabricSofa); // armrest
+  // Coffee table + TV console + rug
+  addBox(0.55, 0.38, 0.85, 4.98, 0.19, 3.98, lightWoodMat);
+  addBox(0.3, 0.55, 1.4, 4.01, 0.275, 4.05, woodMat); // TV console against x=3.8
+  addBox(2.0, 0.015, 2.2, 5.3, 0.01, 4.0, new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.95 }));
 
-  // --- 5. BAÑO SOCIAL (x: 7.3..9.5, z: 0..1.8) ---
-  addBox(0.5, 0.82, 0.78, 7.65, 0.41, 1.32, lightWoodMat);
-  addBox(0.52, 0.04, 0.8, 7.65, 0.84, 1.32, ceramic);
-  addBox(0.62, 0.42, 0.4, 8.95, 0.21, 1.32, ceramic); // toilet
-  addBox(0.18, 0.4, 0.4, 9.28, 0.6, 1.32, ceramic);
-  addBox(0.95, 1.95, 0.02, 8.9, 0.975, 0.85, showerGlass);
-
-  // --- 6. COCINA INTEGRADA (x: 7.3..9.5, z: 1.8..5.5) ---
-  // Linear counter along front/east wall + L-return
-  addBox(0.62, 0.88, 1.85, 9.08, 0.44, 4.45, lightWoodMat);
-  addBox(0.65, 0.05, 1.88, 9.08, 0.9, 4.45, stoneTop);
-  // Counter along z = 2.0 (back of baño social)
-  addBox(1.5, 0.88, 0.62, 8.15, 0.44, 2.2, lightWoodMat);
-  addBox(1.52, 0.05, 0.65, 8.15, 0.9, 2.2, stoneTop);
-  // Sink basin + stove cooktop
-  addBox(0.45, 0.04, 0.55, 9.06, 0.93, 4.65, steelMat);
-  addBox(0.52, 0.04, 0.55, 8.15, 0.93, 2.2, new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 }));
-  // Fridge
-  addBox(0.72, 1.78, 0.72, 9.02, 0.89, 2.24, steelMat);
+  // --- 6. COCINA INTEGRADA (x: 7.1..9.5, z: 2.2..5.5): fregadero al ESTE (garaje) y estufa al FRENTE ---
+  // East counter under garage window (x=8.74..9.34, z=3.15..5.34)
+  addBox(0.6, 0.88, 2.2, 9.04, 0.44, 4.25, lightWoodMat);
+  addBox(0.63, 0.05, 2.22, 9.04, 0.9, 4.25, stoneTop);
+  // Front counter along solid street wall (x=7.2..8.74, z=4.74..5.34)
+  addBox(1.56, 0.88, 0.6, 7.97, 0.44, 5.04, lightWoodMat);
+  addBox(1.58, 0.05, 0.63, 7.97, 0.9, 5.04, stoneTop);
+  // Upper cabinets along solid front wall
+  addBox(1.6, 0.65, 0.34, 8.0, 1.88, 5.22, lightWoodMat);
+  // Sink basin under east garage window + stove cooktop on front counter
+  addBox(0.46, 0.04, 0.82, 9.03, 0.93, 4.12, steelMat);
+  addBox(0.6, 0.04, 0.48, 7.85, 0.93, 5.04, new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 }));
+  // Fridge at rear-east end of kitchen (x=8.68..9.34, z=2.35..3.05)
+  addBox(0.68, 1.78, 0.7, 9.01, 0.89, 2.7, steelMat);
   // Open breakfast bar separating living & kitchen
-  addBox(0.52, 0.92, 1.65, 7.35, 0.46, 4.2, lightWoodMat);
-  addBox(0.58, 0.05, 1.7, 7.35, 0.94, 4.2, stoneTop);
+  addBox(0.45, 0.92, 1.75, 7.48, 0.46, 3.32, lightWoodMat);
+  addBox(0.5, 0.05, 1.8, 7.48, 0.94, 3.32, stoneTop);
 
   // --- 7. LAVANDERÍA (pasillo oeste x = -1.3..-0.1, z = 0.2..3.2, a nivel suelo -0.45) ---
   addBox(0.65, 0.88, 0.65, -0.52, -0.45 + 0.44, 1.15, ceramic); // washer

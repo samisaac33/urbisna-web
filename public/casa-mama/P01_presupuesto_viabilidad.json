@@ -9,19 +9,19 @@
   "area_cubierta_m2": 52.25,
   "area_lote_m2": 147.08,
   "resumen": {
-    "obra_gris_usd": 14163.11,
-    "obra_gris_pct": 53.1,
-    "acabados_usd": 12487.7,
-    "acabados_pct": 46.9,
-    "costo_directo_usd": 26650.81,
-    "solo_edificacion_usd": 20179.35,
+    "obra_gris_usd": 14140.76,
+    "obra_gris_pct": 53.2,
+    "acabados_usd": 12436.67,
+    "acabados_pct": 46.8,
+    "costo_directo_usd": 26577.43,
+    "solo_edificacion_usd": 20105.97,
     "obras_exteriores_y_cerramiento_usd": 6471.46,
     "imprevistos_pct": 10.0,
-    "imprevistos_usd": 2665.08,
-    "total_viabilidad_usd": 29315.89,
-    "costo_m2_edificacion_usd": 386.18,
-    "costo_m2_directo_total_usd": 510.02,
-    "costo_m2_con_imprevistos_usd": 561.02
+    "imprevistos_usd": 2657.74,
+    "total_viabilidad_usd": 29235.17,
+    "costo_m2_edificacion_usd": 384.8,
+    "costo_m2_directo_total_usd": 508.66,
+    "costo_m2_con_imprevistos_usd": 559.52
   },
   "parametros_financieros": {
     "imprevistos_pct": 10.0,
@@ -82,7 +82,7 @@
         "id": "bano_master",
         "nombre": "Baño máster",
         "tipo": "servicio",
-        "area_m2": 4.6,
+        "area_m2": 4.4,
         "y_desde_posterior_min_m": 0.0,
         "y_desde_posterior_max_m": 2.0,
         "altura_cielo_raso_m": 2.55,
@@ -96,7 +96,21 @@
         "id": "vestidor",
         "nombre": "Vestidor",
         "tipo": "servicio",
-        "area_m2": 3.4,
+        "area_m2": 3.2,
+        "y_desde_posterior_min_m": 0.0,
+        "y_desde_posterior_max_m": 2.0,
+        "altura_cielo_raso_m": 2.55,
+        "altura_bajo_estructura_min_m": 2.7,
+        "altura_bajo_estructura_max_m": 2.98,
+        "plenum_min_m": 0.15,
+        "plenum_max_m": 0.43,
+        "cumple_habitable": true
+      },
+      {
+        "id": "bano_social",
+        "nombre": "Baño social",
+        "tipo": "servicio",
+        "area_m2": 3.6,
         "y_desde_posterior_min_m": 0.0,
         "y_desde_posterior_max_m": 2.0,
         "altura_cielo_raso_m": 2.55,
@@ -110,7 +124,7 @@
         "id": "dormitorio_master",
         "nombre": "Dormitorio máster",
         "tipo": "habitacion",
-        "area_m2": 14.0,
+        "area_m2": 13.3,
         "y_desde_posterior_min_m": 2.0,
         "y_desde_posterior_max_m": 5.5,
         "altura_cielo_raso_m": 2.55,
@@ -124,7 +138,7 @@
         "id": "sala_comedor",
         "nombre": "Sala — comedor",
         "tipo": "social",
-        "area_m2": 18.15,
+        "area_m2": 19.83,
         "y_desde_posterior_min_m": 0.0,
         "y_desde_posterior_max_m": 5.5,
         "altura_cielo_raso_m": 2.55,
@@ -135,30 +149,16 @@
         "cumple_habitable": true
       },
       {
-        "id": "bano_social",
-        "nombre": "Baño social",
-        "tipo": "servicio",
-        "area_m2": 3.96,
-        "y_desde_posterior_min_m": 0.0,
-        "y_desde_posterior_max_m": 1.8,
-        "altura_cielo_raso_m": 2.55,
-        "altura_bajo_estructura_min_m": 2.7,
-        "altura_bajo_estructura_max_m": 2.95,
-        "plenum_min_m": 0.15,
-        "plenum_max_m": 0.4,
-        "cumple_habitable": true
-      },
-      {
         "id": "cocina",
         "nombre": "Cocina integrada",
         "tipo": "servicio",
-        "area_m2": 8.14,
-        "y_desde_posterior_min_m": 1.8,
+        "area_m2": 7.92,
+        "y_desde_posterior_min_m": 2.2,
         "y_desde_posterior_max_m": 5.5,
         "altura_cielo_raso_m": 2.55,
-        "altura_bajo_estructura_min_m": 2.95,
+        "altura_bajo_estructura_min_m": 3.01,
         "altura_bajo_estructura_max_m": 3.47,
-        "plenum_min_m": 0.4,
+        "plenum_min_m": 0.46,
         "plenum_max_m": 0.92,
         "cumple_habitable": true
       }
@@ -168,19 +168,19 @@
     {
       "capitulo": "01. Preliminares y movimiento de tierras",
       "etapa": "obra_gris",
-      "subtotal_usd": 959.78,
+      "subtotal_usd": 959.46,
       "items": 3
     },
     {
       "capitulo": "02. Cimentación y estructura (1 planta)",
       "etapa": "obra_gris",
-      "subtotal_usd": 4208.61,
+      "subtotal_usd": 4199.93,
       "items": 5
     },
     {
       "capitulo": "03. Mampostería y cerramiento vial nuevo",
       "etapa": "obra_gris",
-      "subtotal_usd": 3483.47,
+      "subtotal_usd": 3470.12,
       "items": 4
     },
     {
@@ -198,19 +198,19 @@
     {
       "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
       "etapa": "acabados",
-      "subtotal_usd": 3442.24,
+      "subtotal_usd": 3426.59,
       "items": 4
     },
     {
       "capitulo": "07. Cielos rasos (toda la vivienda), pisos y revestimientos",
       "etapa": "acabados",
-      "subtotal_usd": 2501.49,
+      "subtotal_usd": 2475.95,
       "items": 3
     },
     {
       "capitulo": "08. Carpintería, aluminio y portón motorizado",
       "etapa": "acabados",
-      "subtotal_usd": 3364.36,
+      "subtotal_usd": 3354.52,
       "items": 5
     },
     {
@@ -245,11 +245,11 @@
       "capitulo": "01. Preliminares y movimiento de tierras",
       "rubro": "Excavación en zanjas de cimentación, cerramiento vial y cisterna",
       "unidad": "m³",
-      "cantidad": 28.52,
+      "cantidad": 28.48,
       "precio_unitario_usd": 8.0,
-      "subtotal_usd": 228.16,
+      "subtotal_usd": 227.84,
       "es_exterior": false,
-      "formula": "Cimentación (19.6) + cerramiento vial (3.1) + cisterna (5.8) m³"
+      "formula": "Cimentación (19.5) + cerramiento vial (3.1) + cisterna (5.8) m³"
     },
     {
       "codigo": "PRE-03",
@@ -269,11 +269,11 @@
       "capitulo": "02. Cimentación y estructura (1 planta)",
       "rubro": "Replantillo de hormigón simple f'c=14 MPa (e = 5 cm)",
       "unidad": "m²",
-      "cantidad": 19.32,
+      "cantidad": 19.26,
       "precio_unitario_usd": 8.0,
-      "subtotal_usd": 154.56,
+      "subtotal_usd": 154.08,
       "es_exterior": false,
-      "formula": "12 plintos (0.95×0.95 m) + vigas cim. netas (28.3 ml)"
+      "formula": "12 plintos (0.95×0.95 m) + vigas cim. netas (28.1 ml)"
     },
     {
       "codigo": "EST-02",
@@ -281,11 +281,11 @@
       "capitulo": "02. Cimentación y estructura (1 planta)",
       "rubro": "Hormigón f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso; sin acero)",
       "unidad": "m³",
-      "cantidad": 5.58,
+      "cantidad": 5.56,
       "precio_unitario_usd": 155.0,
-      "subtotal_usd": 864.9,
+      "subtotal_usd": 861.8,
       "es_exterior": false,
-      "formula": "12 plintos (3.25 m³) + 28.3 ml vigas cim. 25×30 netas (2.33 m³)"
+      "formula": "12 plintos (3.25 m³) + 28.1 ml vigas cim. 25×30 netas (2.31 m³)"
     },
     {
       "codigo": "EST-03",
@@ -293,11 +293,11 @@
       "capitulo": "02. Cimentación y estructura (1 planta)",
       "rubro": "Hormigón f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona (sin acero)",
       "unidad": "m³",
-      "cantidad": 4.16,
+      "cantidad": 4.15,
       "precio_unitario_usd": 170.0,
-      "subtotal_usd": 707.2,
+      "subtotal_usd": 705.5,
       "es_exterior": false,
-      "formula": "12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.43 m³)"
+      "formula": "12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.42 m³)"
     },
     {
       "codigo": "EST-04",
@@ -305,11 +305,11 @@
       "capitulo": "02. Cimentación y estructura (1 planta)",
       "rubro": "Acero de refuerzo fy=420 MPa suministrado, figurado y colocado",
       "unidad": "kg",
-      "cantidad": 876.0,
+      "cantidad": 874.0,
       "precio_unitario_usd": 1.7,
-      "subtotal_usd": 1489.2,
+      "subtotal_usd": 1485.8,
       "es_exterior": false,
-      "formula": "Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.74 m³"
+      "formula": "Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.71 m³"
     },
     {
       "codigo": "EST-05",
@@ -329,11 +329,11 @@
       "capitulo": "03. Mampostería y cerramiento vial nuevo",
       "rubro": "Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda",
       "unidad": "m²",
-      "cantidad": 75.75,
+      "cantidad": 75.86,
       "precio_unitario_usd": 17.0,
-      "subtotal_usd": 1287.75,
+      "subtotal_usd": 1289.62,
       "es_exterior": false,
-      "formula": "Perímetro 30.0 m (h=2.70→3.47 m) − vanos (12.0 m²) − col."
+      "formula": "Perímetro 30.0 m (h=2.70→3.47 m) − vanos (11.9 m²) − col."
     },
     {
       "codigo": "MAM-02",
@@ -341,11 +341,11 @@
       "capitulo": "03. Mampostería y cerramiento vial nuevo",
       "rubro": "Mampostería de bloque vibrado e=12 cm en particiones interiores",
       "unidad": "m²",
-      "cantidad": 34.32,
+      "cantidad": 33.27,
       "precio_unitario_usd": 14.5,
-      "subtotal_usd": 497.64,
+      "subtotal_usd": 482.42,
       "es_exterior": false,
-      "formula": "Particiones 15.47 ml × h=2.70 m − 4 puertas (7.5 m²)"
+      "formula": "Particiones 15.08 ml × h=2.70 m − 4 puertas (7.5 m²)"
     },
     {
       "codigo": "MAM-03",
@@ -473,11 +473,11 @@
       "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
       "rubro": "Enlucido paleteado exterior e interior visible hasta cielo raso h=2.55 m (sin plenum oculto)",
       "unidad": "m²",
-      "cantidad": 203.37,
+      "cantidad": 201.55,
       "precio_unitario_usd": 7.2,
-      "subtotal_usd": 1464.26,
+      "subtotal_usd": 1451.16,
       "es_exterior": false,
-      "formula": "Cara ext. (75.7) + cara int. h≤2.60m (62.1) + 2 caras part. (65.6) m²"
+      "formula": "Cara ext. (75.9) + cara int. h≤2.60m (62.2) + 2 caras part. (63.5) m²"
     },
     {
       "codigo": "ACA-02",
@@ -485,11 +485,11 @@
       "capitulo": "06. Enlucidos, pintura y rehabilitación de medianeras",
       "rubro": "Empaste y pintura látex lavable interior (h≤2.55 m) + pintura exterior elastomérica (2 manos)",
       "unidad": "m²",
-      "cantidad": 171.54,
+      "cantidad": 171.05,
       "precio_unitario_usd": 5.2,
-      "subtotal_usd": 892.01,
+      "subtotal_usd": 889.46,
       "es_exterior": false,
-      "formula": "Superficie enlucida visible (203.4 m²) − cerámica baños (31.8 m²)"
+      "formula": "Superficie enlucida visible (201.6 m²) − cerámica baños (30.5 m²)"
     },
     {
       "codigo": "ACA-03",
@@ -545,11 +545,11 @@
       "capitulo": "07. Cielos rasos (toda la vivienda), pisos y revestimientos",
       "rubro": "Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m)",
       "unidad": "m²",
-      "cantidad": 31.82,
+      "cantidad": 30.51,
       "precio_unitario_usd": 19.5,
-      "subtotal_usd": 620.49,
+      "subtotal_usd": 594.95,
       "es_exterior": false,
-      "formula": "Perímetro 2 baños (16.6 ml) × h=2.20 m − puertas/ventanas"
+      "formula": "Perímetro 2 baños (16.0 ml) × h=2.20 m − puertas/ventanas"
     },
     {
       "codigo": "CAR-01",
@@ -593,11 +593,11 @@
       "capitulo": "08. Carpintería, aluminio y portón motorizado",
       "rubro": "Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala)",
       "unidad": "m²",
-      "cantidad": 7.98,
+      "cantidad": 7.86,
       "precio_unitario_usd": 82.0,
-      "subtotal_usd": 654.36,
+      "subtotal_usd": 644.52,
       "es_exterior": false,
-      "formula": "6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.98 m²"
+      "formula": "6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.86 m²"
     },
     {
       "codigo": "CAR-05",
@@ -621,7 +621,7 @@
       "precio_unitario_usd": 360.0,
       "subtotal_usd": 720.0,
       "es_exterior": false,
-      "formula": "Baño máster + Baño social completo (4.0 m²)"
+      "formula": "Baño máster (4.4 m²) + Baño social completo (3.6 m²) en eje trasero"
     },
     {
       "codigo": "EQP-02",

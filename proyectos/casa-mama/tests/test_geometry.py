@@ -48,6 +48,18 @@ def test_area_cubierta_rango(geom: ProjectGeometry) -> None:
     assert 44.0 <= ac <= 72.0
 
 
+def test_bano_social_eje_trasero_y_ventana_cocina_este(geom: ProjectGeometry) -> None:
+    by_id = {a.id: p for a, p in geom.ambientes_cubiertos}
+    # Baño social está en eje trasero junto al vestidor, separado de la cocina
+    assert by_id["bano_social"].distance(by_id["vestidor"]) < 0.05
+    assert by_id["bano_social"].distance(by_id["cocina"]) > 1.0
+    # Ventana de cocina orientada al este (hacia el garaje), no al frente calle
+    vanos_by_id = {v.id: v for v in geom.bundle.arquitectura.vanos}
+    assert "ventana_cocina_este" in vanos_by_id
+    assert vanos_by_id["ventana_cocina_este"].muro == "este_garaje"
+    assert "ventana_cocina_frente" not in vanos_by_id
+
+
 def test_genera_dxf_pdf_svg_json(geom: ProjectGeometry, tmp_path: Path) -> None:
     out = tmp_path / "out"
     ubicacion_solar.generate(geom, out)

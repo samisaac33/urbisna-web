@@ -460,7 +460,7 @@ export default function Viewer3D({
       return list;
     };
 
-    // Exterior walls (e = 0.15 m) with sloped heights matching 1-water 25 % roof
+    // Exterior walls (e = 0.15 m) with sloped heights matching 1-water roof
     const postOps = wallOpenings((a, b, v) =>
       v.muro === 'posterior' ? [a[0], b[0]] : null,
     );
@@ -478,29 +478,23 @@ export default function Viewer3D({
       buildWallWithOpenings(W, 0, W, D, tExt, hLow, hHigh, eastOps, pal.wallExt, pal),
     );
 
-    // 5 Interior partitions (e = 0.12 m, height = hCielo = 2.55 m; cocina integrada stays open!)
+    // 4 Interior partitions (e = 0.12 m, height = hCielo = 2.55 m; cocina integrada & comedor stay open!)
     const pPrivOps = wallOpenings((a, b, v) =>
-      v.muro === 'interior' && Math.abs(a[0] - 4.0) < 0.15 && Math.abs(b[0] - 4.0) < 0.15
+      v.muro === 'interior' && Math.abs(a[0] - 3.8) < 0.15 && Math.abs(b[0] - 3.8) < 0.15
         ? [a[1], b[1]]
         : null,
     );
-    const pMasterOps = wallOpenings((a, b, v) =>
+    const pRearStripOps = wallOpenings((a, b, v) =>
       v.muro === 'interior' && Math.abs(a[1] - 2.0) < 0.15 && Math.abs(b[1] - 2.0) < 0.15
         ? [a[0], b[0]]
         : null,
     );
-    const pBanoSocOps = wallOpenings((a, b, v) =>
-      v.muro === 'interior' && Math.abs(a[0] - 7.3) < 0.15 && Math.abs(b[0] - 7.3) < 0.15
-        ? [a[1], b[1]]
-        : null,
-    );
 
     wallsGroup.add(
-      buildWallWithOpenings(4.0, 0, 4.0, D, tInt, hCielo, hCielo, pPrivOps, pal.wallInt, pal),
-      buildWallWithOpenings(0, 2.0, 4.0, 2.0, tInt, hCielo, hCielo, pMasterOps, pal.wallInt, pal),
-      buildWallWithOpenings(2.3, 0, 2.3, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
-      buildWallWithOpenings(7.3, 0, 7.3, 1.8, tInt, hCielo, hCielo, pBanoSocOps, pal.wallInt, pal),
-      buildWallWithOpenings(7.3, 1.8, W, 1.8, tInt, hCielo, hCielo, [], pal.wallInt, pal),
+      buildWallWithOpenings(3.8, 0, 3.8, D, tInt, hCielo, hCielo, pPrivOps, pal.wallInt, pal),
+      buildWallWithOpenings(0, 2.0, 5.6, 2.0, tInt, hCielo, hCielo, pRearStripOps, pal.wallInt, pal),
+      buildWallWithOpenings(2.2, 0, 2.2, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
+      buildWallWithOpenings(5.6, 0, 5.6, 2.0, tInt, hCielo, hCielo, [], pal.wallInt, pal),
     );
 
     // Pedestrian access steps + ramp up to NPT +0.45 m

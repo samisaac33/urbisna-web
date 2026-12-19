@@ -1,14 +1,14 @@
 ﻿Código,Etapa,Capítulo,Rubro,Unidad,Cantidad,Precio Unitario (USD),Subtotal (USD),Clasificación,Base de cálculo (QTO)
 PRE-01,Obra Gris,01. Preliminares y movimiento de tierras,"Limpieza, desbroce, trazado y replanteo del terreno",m²,147.08,1.50,220.62,Edificación,Área total del lote GPS = 147.08 m²
-PRE-02,Obra Gris,01. Preliminares y movimiento de tierras,"Excavación en zanjas de cimentación, cerramiento vial y cisterna",m³,28.52,8.00,228.16,Edificación,Cimentación (19.6) + cerramiento vial (3.1) + cisterna (5.8) m³
+PRE-02,Obra Gris,01. Preliminares y movimiento de tierras,"Excavación en zanjas de cimentación, cerramiento vial y cisterna",m³,28.48,8.00,227.84,Edificación,Cimentación (19.5) + cerramiento vial (3.1) + cisterna (5.8) m³
 PRE-03,Obra Gris,01. Preliminares y movimiento de tierras,Relleno compactado con material de mejoramiento para NPT +0.45 m,m³,30.97,16.50,511.00,Edificación,(Huella 52.25 + acceso 2.80 m²) × NPT 0.45 m × 1.25 compact.
-EST-01,Obra Gris,02. Cimentación y estructura (1 planta),Replantillo de hormigón simple f'c=14 MPa (e = 5 cm),m²,19.32,8.00,154.56,Edificación,12 plintos (0.95×0.95 m) + vigas cim. netas (28.3 ml)
-EST-02,Obra Gris,02. Cimentación y estructura (1 planta),"Hormigón f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso; sin acero)",m³,5.58,155.00,864.90,Edificación,12 plintos (3.25 m³) + 28.3 ml vigas cim. 25×30 netas (2.33 m³)
-EST-03,Obra Gris,02. Cimentación y estructura (1 planta),Hormigón f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona (sin acero),m³,4.16,170.00,707.20,Edificación,12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.43 m³)
-EST-04,Obra Gris,02. Cimentación y estructura (1 planta),"Acero de refuerzo fy=420 MPa suministrado, figurado y colocado",kg,876.00,1.70,1489.20,Edificación,Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.74 m³
+EST-01,Obra Gris,02. Cimentación y estructura (1 planta),Replantillo de hormigón simple f'c=14 MPa (e = 5 cm),m²,19.26,8.00,154.08,Edificación,12 plintos (0.95×0.95 m) + vigas cim. netas (28.1 ml)
+EST-02,Obra Gris,02. Cimentación y estructura (1 planta),"Hormigón f'c=21 MPa en plintos y vigas de cimentación (suelo M4, sin 2.º piso; sin acero)",m³,5.56,155.00,861.80,Edificación,12 plintos (3.25 m³) + 28.1 ml vigas cim. 25×30 netas (2.31 m³)
+EST-03,Obra Gris,02. Cimentación y estructura (1 planta),Hormigón f'c=21 MPa en columnas (25×25 cm) y vigas de amarre/corona (sin acero),m³,4.15,170.00,705.50,Edificación,12 col. 25×25 cm (2.73 m³) + vigas corona/amarre (1.42 m³)
+EST-04,Obra Gris,02. Cimentación y estructura (1 planta),"Acero de refuerzo fy=420 MPa suministrado, figurado y colocado",kg,874.00,1.70,1485.80,Edificación,Cuantía NEC-SE-HM (1 planta techo liviano M4): 90 kg/m³ × 9.71 m³
 EST-05,Obra Gris,02. Cimentación y estructura (1 planta),Contrapiso hormigón simple f'c=18 MPa (e = 10 cm) con malla electrosoldada y polietileno,m²,52.25,19.00,992.75,Edificación,Área cubierta vivienda = 52.25 m²
-MAM-01,Obra Gris,03. Mampostería y cerramiento vial nuevo,Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda,m²,75.75,17.00,1287.75,Edificación,Perímetro 30.0 m (h=2.70→3.47 m) − vanos (12.0 m²) − col.
-MAM-02,Obra Gris,03. Mampostería y cerramiento vial nuevo,Mampostería de bloque vibrado e=12 cm en particiones interiores,m²,34.32,14.50,497.64,Edificación,Particiones 15.47 ml × h=2.70 m − 4 puertas (7.5 m²)
+MAM-01,Obra Gris,03. Mampostería y cerramiento vial nuevo,Mampostería de bloque vibrado e=15 cm en muros exteriores de vivienda,m²,75.86,17.00,1289.62,Edificación,Perímetro 30.0 m (h=2.70→3.47 m) − vanos (11.9 m²) − col.
+MAM-02,Obra Gris,03. Mampostería y cerramiento vial nuevo,Mampostería de bloque vibrado e=12 cm en particiones interiores,m²,33.27,14.50,482.42,Edificación,Particiones 15.08 ml × h=2.70 m − 4 puertas (7.5 m²)
 MAM-03,Obra Gris,03. Mampostería y cerramiento vial nuevo,Cerramiento vial NUEVO en frentes 2→1 y 1→4 (cimiento simple + bloque e=15 cm h=2.20 m + pilares),ml,19.97,64.00,1278.08,Exteriores / Cerramiento,Frentes calle 2→1 y 1→4 (26.47 ml − vanos 6.50 ml) = 19.97 ml (h=2.20 m → 43.9 m²)
 MAM-04,Obra Gris,03. Mampostería y cerramiento vial nuevo,Pilares reforzados y base guía para portón corredizo 5.40 m y puerta peatonal,u,3.00,140.00,420.00,Exteriores / Cerramiento,2 pilares reforzados para portón motorizado 5.40 m + 1 para puerta peatonal
 CUB-01,Obra Gris,04. Cubierta metálica 1 agua (14 % → posterior 4→3),Estructura metálica liviana (vigas/correas tubo estructural con anticorrosivo) para 1 agua 14 %,m²,68.50,18.50,1267.25,Edificación,Área inclinada 1 agua 14 % (10.05×6.75 m × 1.0098)
@@ -19,19 +19,19 @@ MEP-G01,Obra Gris,05. Cisterna e instalaciones empotradas (gris),Cisterna subter
 MEP-G02,Obra Gris,05. Cisterna e instalaciones empotradas (gris),"Red interna agua potable PVC presión empotrada (baños, cocina, lavandería y cisterna)",pto,16.00,30.00,480.00,Edificación,2 baños + cocina + lavandería + 2 llaves exteriores + impulsión cisterna
 MEP-G03,Obra Gris,05. Cisterna e instalaciones empotradas (gris),Red de desagüe sanitario PVC + cajas de registro + conexión a red municipal de alcantarillado,glb,1.00,780.00,780.00,Edificación,"Desagüe completo de 2 baños, cocina y lavandería hasta red municipal frente 2→1"
 MEP-G04,Obra Gris,05. Cisterna e instalaciones empotradas (gris),"Canalización eléctrica empotrada (tubería conduit, cajas y acometida hasta tablero)",pto,30.00,18.00,540.00,Edificación,Puntos iluminación y tomas en 6 ambientes + exteriores + punto motor portón
-ACA-01,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Enlucido paleteado exterior e interior visible hasta cielo raso h=2.55 m (sin plenum oculto),m²,203.37,7.20,1464.26,Edificación,Cara ext. (75.7) + cara int. h≤2.60m (62.1) + 2 caras part. (65.6) m²
-ACA-02,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Empaste y pintura látex lavable interior (h≤2.55 m) + pintura exterior elastomérica (2 manos),m²,171.54,5.20,892.01,Edificación,Superficie enlucida visible (203.4 m²) − cerámica baños (31.8 m²)
+ACA-01,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Enlucido paleteado exterior e interior visible hasta cielo raso h=2.55 m (sin plenum oculto),m²,201.55,7.20,1451.16,Edificación,Cara ext. (75.9) + cara int. h≤2.60m (62.2) + 2 caras part. (63.5) m²
+ACA-02,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Empaste y pintura látex lavable interior (h≤2.55 m) + pintura exterior elastomérica (2 manos),m²,171.05,5.20,889.46,Edificación,Superficie enlucida visible (201.6 m²) − cerámica baños (30.5 m²)
 ACA-03,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Rehabilitación selectiva 2 medianeras existentes (4→3 y 3→2): resane/pintura visible + sellado atrás,m²,57.99,8.50,492.92,Exteriores / Cerramiento,2 medianeras (16.86 ml visibles resane/pintura + 9.50 ml atrás sellado) × h=2.20 m
 ACA-04,Acabados,"06. Enlucidos, pintura y rehabilitación de medianeras",Acabado cerramiento vial nuevo: enlucido y pintura cara calle + sellador bloque visto cara interna,m²,43.93,13.50,593.05,Exteriores / Cerramiento,Cerramiento vial 19.97 ml × h=2.20 m (cara calle enlucido+pintura; cara int. bloque visto sellado)
 CIE-01,Acabados,"07. Cielos rasos (toda la vivienda), pisos y revestimientos","Cielo raso horizontal de gypsum en TODA la vivienda (h=2.55 m, estructura metálica, masillado y pintura)",m²,52.25,17.50,914.38,Edificación,"Cielo raso gypsum TODA la vivienda (6 ambientes, h=2.55 m) = 52.25 m²"
 PIS-01,Acabados,"07. Cielos rasos (toda la vivienda), pisos y revestimientos","Piso de cerámica económica (45×45 cm) con pegamento, emporado y rodapiés en toda la vivienda",m²,52.25,18.50,966.62,Edificación,Área cubierta 6 ambientes = 52.25 m²
-PIS-02,Acabados,"07. Cielos rasos (toda la vivienda), pisos y revestimientos",Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m),m²,31.82,19.50,620.49,Edificación,Perímetro 2 baños (16.6 ml) × h=2.20 m − puertas/ventanas
+PIS-02,Acabados,"07. Cielos rasos (toda la vivienda), pisos y revestimientos",Revestimiento cerámico en paredes húmedas de ambos baños (h = 2.20 m),m²,30.51,19.50,594.95,Edificación,Perímetro 2 baños (16.0 ml) × h=2.20 m − puertas/ventanas
 CAR-01,Acabados,"08. Carpintería, aluminio y portón motorizado",Puertas exteriores de vivienda (principal 1.00 m y servicio cocina 0.90 m) metálica/madera reforzada,u,2.00,250.00,500.00,Edificación,Puerta principal (1.00 m) + puerta servicio cocina (0.90 m)
 CAR-02,Acabados,"08. Carpintería, aluminio y portón motorizado",Puertas interiores batientes MDF/madera económica con marco y cerradura,u,4.00,135.00,540.00,Edificación,Dorm. máster (0.95) + baño máster (0.90) + vestidor (0.85) + baño social (0.85)
 CAR-03,Acabados,"08. Carpintería, aluminio y portón motorizado",Puerta peatonal metálica exterior (1.10 m) en cerramiento frontal 2→1 con cerradura,u,1.00,220.00,220.00,Exteriores / Cerramiento,Puerta peatonal exterior 1.10 m en cerramiento 2→1
-CAR-04,Acabados,"08. Carpintería, aluminio y portón motorizado",Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala),m²,7.98,82.00,654.36,Edificación,6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.98 m²
+CAR-04,Acabados,"08. Carpintería, aluminio y portón motorizado",Ventanas aluminio serie económica vidrio claro 4–6 mm (incluye ventanas altas baños/sala),m²,7.86,82.00,644.52,Edificación,6 ventanas (3 normales h=1.20 m + 3 altas h=0.60 m) = 7.86 m²
 CAR-05,Acabados,"08. Carpintería, aluminio y portón motorizado","Portón vehicular metálico corredizo 5.40 m con motor eléctrico, cremallera, 2 controles (cerrajero local)",glb,1.00,1450.00,1450.00,Exteriores / Cerramiento,"Portón corredizo 5.40 m con motor eléctrico desde el inicio (cerrajero local, frente 2→1)"
-EQP-01,Acabados,"09. Baños, cocina y terminación MEP","Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)",u,2.00,360.00,720.00,Edificación,Baño máster + Baño social completo (4.0 m²)
+EQP-01,Acabados,"09. Baños, cocina y terminación MEP","Aparatos sanitarios y grifería económica completa por baño (inodoro, lavamanos, ducha y accesorios)",u,2.00,360.00,720.00,Edificación,Baño máster (4.4 m²) + Baño social completo (3.6 m²) en eje trasero
 EQP-02,Acabados,"09. Baños, cocina y terminación MEP",Mesón lineal de cocina en hormigón revestido + puertas melamina + fregadero 1 pozo y grifería,ml,3.20,195.00,624.00,Edificación,Mesón lineal hormigón revestido + puertas melamina cocina integrada (~3.20 ml)
 EQP-03,Acabados,"09. Baños, cocina y terminación MEP",Lavadero/piedra con grifería y puntos completos para lavadora en pasillo lavandería,glb,1.00,190.00,190.00,Exteriores / Cerramiento,Lavadero + llaves lavadora en pasillo P1–P4
 EQP-04,Acabados,"09. Baños, cocina y terminación MEP",Equipo hidroneumático / bomba de presión 0.5–1 HP instalada para cisterna 3.0 m³,glb,1.00,330.00,330.00,Exteriores / Cerramiento,Bomba/hidroneumático para cisterna 3.0 m³
@@ -39,8 +39,8 @@ EQP-05,Acabados,"09. Baños, cocina y terminación MEP","Terminación eléctrica
 EXT-01,Acabados,10. Obras exteriores (acceso y estacionamiento),Acceso peatonal pavimentado con gradas y rampa en hormigón antideslizante hacia NPT +0.45 m,m²,2.80,38.00,106.40,Exteriores / Cerramiento,Polígono acceso peatonal (gradas + rampa NPT +0.45 m) = 2.80 m²
 EXT-02,Acabados,10. Obras exteriores (acceso y estacionamiento),Huellas vehiculares hormigón escobillado + gravilla compactada (2 autos) y piso hormigón lavandería,m²,30.98,14.50,449.21,Exteriores / Cerramiento,Huellas hormigón + gravilla SUV (14.6) + compacto (12.0) + piso lav. (4.4) m²
 
-,,,SUBTOTAL OBRA GRIS,,,,14163.11,,
-,,,SUBTOTAL ACABADOS,,,,12487.70,,
-,,,COSTO DIRECTO TOTAL (GRIS + ACABADOS),,,,26650.81,,
-,,,IMPREVISTOS (10 %),,,,2665.08,,
-,,,TOTAL REFERENCIAL DE VIABILIDAD (USD),,,,29315.89,,
+,,,SUBTOTAL OBRA GRIS,,,,14140.76,,
+,,,SUBTOTAL ACABADOS,,,,12436.67,,
+,,,COSTO DIRECTO TOTAL (GRIS + ACABADOS),,,,26577.43,,
+,,,IMPREVISTOS (10 %),,,,2657.74,,
+,,,TOTAL REFERENCIAL DE VIABILIDAD (USD),,,,29235.17,,
