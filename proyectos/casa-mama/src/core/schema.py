@@ -31,6 +31,34 @@ class AristaLindero(BaseModel):
     lindero: str
 
 
+class ChaflanEsquina(BaseModel):
+    vertice_id: int
+    radio_m: float
+    nota: str = ""
+
+
+class IprusGad(BaseModel):
+    clave_predial: str
+    fecha_generacion: str
+    uso_suelo_general: str
+    lote_minimo_m2: float
+    frente_minimo_m: float
+    tipologia_ocupacion: str
+    altura_max_pisos: int
+    altura_basica_pisos: int
+    utm_wgs84_zona: str
+    utm_x: float
+    utm_y: float
+    riesgo_inundacion_nivel: int
+    riesgo_inundacion_etiqueta: str
+    riesgo_inundacion_pct: float
+    condicion_riesgo: str
+    microzona_sismica: str
+    suelo_microzona: str
+    vs30_rango_m_s: str
+    estudio_suelo_requerido: bool = True
+
+
 class TerrenoPoligono(BaseModel):
     vertices_m: list[tuple[float, float]]
     area_esperada_m2: float
@@ -42,6 +70,7 @@ class TerrenoPoligono(BaseModel):
     aristas: list[AristaLindero] = Field(default_factory=list)
     area_medida_gps_m2: float | None = None
     area_escritura_m2: float | None = None
+    chaflanes: list[ChaflanEsquina] = Field(default_factory=list)
 
     @field_validator("vertices_m", mode="before")
     @classmethod
@@ -76,6 +105,7 @@ class TerrenoConfig(BaseModel):
     retiros: Retiros
     cerramiento: Cerramiento
     sismo: Sismo
+    iprus: IprusGad | None = None
 
 
 class Ambiente(BaseModel):

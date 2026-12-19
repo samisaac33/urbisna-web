@@ -14,16 +14,44 @@
       "norma": "NEC-SE-DS",
       "zona": "VI",
       "aceleracion_z_g": 0.5,
-      "tipo_suelo": "D"
+      "tipo_suelo": "M4"
     },
     "retiros": {
       "oeste_frente_m": 2.0,
       "sur_frente_m": 1.5,
       "este_colindancia_m": 1.0,
       "norte_posterior_m": 1.5,
-      "observacion": "Lote esquinero; retiros provisionales hasta IRURR."
+      "observacion": "IPRUS: ocupación «Con retiros». Ajustar a modelos 1–4 y ordenanza PUGS cuando publique tablas por zona MM."
+    },
+    "iprus": {
+      "clave_predial": "01150014020000000",
+      "fecha_generacion": "2026-12-19",
+      "uso_suelo_general": "Mixto o múltiple",
+      "lote_minimo_m2": 140.0,
+      "frente_minimo_m": 9.0,
+      "tipologia_ocupacion": "Con retiros (modelos 1–4)",
+      "altura_max_pisos": 5,
+      "altura_basica_pisos": 3,
+      "utm_wgs84_zona": "17S",
+      "utm_x": 558586.01,
+      "utm_y": 9885669.61,
+      "riesgo_inundacion_nivel": 2,
+      "riesgo_inundacion_etiqueta": "Medio",
+      "riesgo_inundacion_pct": 100.0,
+      "condicion_riesgo": "Riesgo medio por inundación (100% del predio). Edificación condicionada: presentar diseño de obras de mitigación ante Dirección de Información, Avalúos, Catastros y Permisos Municipales (GAD Portoviejo).\n",
+      "microzona_sismica": "M4",
+      "suelo_microzona": "Suelo blando",
+      "vs30_rango_m_s": "180–225",
+      "estudio_suelo_requerido": true
     }
   },
+  "chaflanes": [
+    {
+      "vertice_id": 1,
+      "radio_m": 2.0,
+      "nota": "Esquina vial esquinera — filete según gráfico predial IPRUS/GAD"
+    }
+  ],
   "terreno": {
     "vertices": [
       [
@@ -39,18 +67,66 @@
         9.586
       ],
       [
-        3.71,
-        0.0
+        5.5345896634674,
+        1.1092412806949834
+      ],
+      [
+        3.9425408736430105,
+        -1.0967843529144647
+      ],
+      [
+        3.850890707767261,
+        -1.0457713199179264
+      ],
+      [
+        3.7566921055007474,
+        -0.9996334204036059
+      ],
+      [
+        3.6602041620404506,
+        -0.9584975576150259
+      ],
+      [
+        3.561692269463488,
+        -0.9224768765906024
+      ],
+      [
+        3.461427386760736,
+        -0.8916704529558841
+      ],
+      [
+        3.359685294558542,
+        -0.866163020414003
+      ],
+      [
+        3.256745836578427,
+        -0.8460247376838774
+      ],
+      [
+        3.1528921499211617,
+        -0.8313109955272093
+      ],
+      [
+        3.048409886292336,
+        -0.822062264395053
+      ],
+      [
+        2.9435864263114557,
+        -0.818303983113005
+      ],
+      [
+        2.722406102506482,
+        1.8931988676479523
       ],
       [
         0.0,
         7.112
       ]
     ],
-    "area_m2": 148.09,
+    "area_m2": 150.82,
     "zona_edificable": [
       [
-        1.3159992404742924,
+        1.3159992404742926,
         6.751386719856425
       ],
       [
@@ -59,14 +135,22 @@
       ],
       [
         18.130849966120177,
-        9.937308779739169
+        9.93730877973917
       ],
       [
-        4.102819015299644,
-        1.4091057930214108
+        4.842155058648831,
+        1.8585778447429548
       ],
       [
-        1.3159992404742924,
+        3.841639092740164,
+        0.47221086796613343
+      ],
+      [
+        3.702639304086617,
+        2.176242748856197
+      ],
+      [
+        1.3159992404742926,
         6.751386719856425
       ]
     ]
@@ -85,25 +169,25 @@
       "desde_id": 4,
       "hasta_id": 3,
       "longitud_m": 18.19,
-      "lindero": "Colindancia noroeste — vivienda existente"
+      "lindero": "Colindancia — vivienda / lindero posterior"
     },
     {
       "desde_id": 3,
       "hasta_id": 2,
       "longitud_m": 8.17,
-      "lindero": "Frente / calle (lado corto ~8 m)"
+      "lindero": "Frente vial (calle)"
     },
     {
       "desde_id": 2,
       "hasta_id": 1,
       "longitud_m": 18.45,
-      "lindero": "Frente / calle (lado largo ~18 m)"
+      "lindero": "Frente vial (calle) — lado largo"
     },
     {
       "desde_id": 1,
       "hasta_id": 4,
       "longitud_m": 8.02,
-      "lindero": "Frente / calle esquinero (lado corto ~8 m)"
+      "lindero": "Frente vial esquinero — con chaflán R=2 m"
     }
   ],
   "ambientes": [],
@@ -187,7 +271,7 @@
       "id": "terreno",
       "nombre": "Área del lote (medida GPS)",
       "tipo": "terreno",
-      "area_m2": 148.09
+      "area_m2": 150.82
     },
     {
       "id": "terreno_escritura",

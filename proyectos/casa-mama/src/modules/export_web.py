@@ -30,7 +30,11 @@ def generate(geom: ProjectGeometry, out_path: Path) -> dict:
         "normativa": {
             "sismo": t.sismo.model_dump(),
             "retiros": t.retiros.model_dump(),
+            "iprus": t.iprus.model_dump() if t.iprus else None,
         },
+        "chaflanes": [
+            c.model_dump() for c in geom.bundle.terreno.terreno.chaflanes
+        ],
         "terreno": {
             "vertices": _ring(geom.lote.exterior.coords),
             "area_m2": round(geom.lote.area, 2),

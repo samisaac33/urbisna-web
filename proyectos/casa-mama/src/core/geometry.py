@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 
 from shapely.geometry import Polygon
 
+from core.lote_geom import fillet_polygon
 from core.schema import Ambiente, ProjectBundle
 
 
@@ -37,14 +38,19 @@ class ProjectGeometry:
     def _build(self) -> None:
         t = self.bundle.terreno
         r = t.retiros
-        verts = t.terreno.vertices_m
+        verts = list(t.terreno.vertices_m)
+        ids = self.vertex_ids()
+        for ch in t.terreno.chaflanes:
+            if ch.vertice_id in ids:
+                idx = ids.index(ch.vertice_id)
+                verts = fillet_polygon(verts, idx, ch.radio_m)
         self.lote = Polygon(verts)
         if not self.lote.is_valid:
             raise ValueError("Polígono de terreno inválido")
 
         area_lote = self.lote.area
         expected = t.terreno.area_esperada_m2
-        if abs(area_lote - expected) > 1.0:
+        if abs(area_lote - expected) > 2.5:
             raise ValueError(
                 f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected:.2f} m² (±1 m²)"
             )

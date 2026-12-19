@@ -62,7 +62,14 @@ def _draw_terreno(msp, geom: ProjectGeometry) -> None:
 
     verts = geom.bundle.terreno.terreno.vertices_m
     ids = geom.vertex_ids()
+    chaflan_ids = {c.vertice_id for c in geom.bundle.terreno.terreno.chaflanes}
     for (x, y), vid in zip(verts, ids):
+        if vid in chaflan_ids:
+            msp.add_text(
+                f"{vid} (R={next(c.radio_m for c in geom.bundle.terreno.terreno.chaflanes if c.vertice_id==vid):.1f}m)",
+                dxfattribs={"layer": "TEXTO", "height": 0.12},
+            ).set_placement((x, y - 0.6), align=TextEntityAlignment.TOP_CENTER)
+            continue
         msp.add_circle((x, y), 0.15, dxfattribs={"layer": "SIMBOLO"})
         msp.add_text(
             str(vid),

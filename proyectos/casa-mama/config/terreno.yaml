@@ -5,51 +5,79 @@ proyecto:
   longitud: -80.473422
   npt_sobre_rasante_m: 0.45
 
-# Sistema local: origen en vértice 4 (pin Google); X → Este, Y → Sur (m).
-# Polígono en sentido 4 → 3 → 2 → 1 (cerrado).
+iprus:
+  clave_predial: "01150014020000000"
+  fecha_generacion: "2026-12-19"
+  uso_suelo_general: "Mixto o múltiple"
+  lote_minimo_m2: 140.0
+  frente_minimo_m: 9.0
+  tipologia_ocupacion: "Con retiros (modelos 1–4)"
+  altura_max_pisos: 5
+  altura_basica_pisos: 3
+  utm_wgs84_zona: "17S"
+  utm_x: 558586.01
+  utm_y: 9885669.61
+  riesgo_inundacion_nivel: 2
+  riesgo_inundacion_etiqueta: "Medio"
+  riesgo_inundacion_pct: 100.0
+  condicion_riesgo: >
+    Riesgo medio por inundación (100% del predio). Edificación condicionada:
+    presentar diseño de obras de mitigación ante Dirección de Información,
+    Avalúos, Catastros y Permisos Municipales (GAD Portoviejo).
+  microzona_sismica: "M4"
+  suelo_microzona: "Suelo blando"
+  vs30_rango_m_s: "180–225"
+  estudio_suelo_requerido: true
+
+# Sistema local: origen en vértice 4; X → Este, Y → Sur (m). Orden cerrado 4→3→2→1.
 terreno:
   vertices_m:
     - [0.0, 7.112]
     - [15.459, 16.698]
     - [19.478, 9.586]
     - [3.71, 0.0]
+  chaflanes:
+    - vertice_id: 1
+      radio_m: 2.0
+      nota: "Esquina vial esquinera — filete según gráfico predial IPRUS/GAD"
   vertices_gps:
     - id: 4
       lat: -1.034347
       lon: -80.473506
-      etiqueta: "Vértice 4 (mojón izquierdo / colindancia)"
+      etiqueta: "Vértice 4"
     - id: 3
       lat: -1.034261
       lon: -80.473367
-      etiqueta: "Vértice 3 (fondo / colindancia norte)"
+      etiqueta: "Vértice 3"
     - id: 2
       lat: -1.034325
       lon: -80.473331
-      etiqueta: "Vértice 2 (derecha / calle)"
+      etiqueta: "Vértice 2"
     - id: 1
       lat: -1.034411
       lon: -80.473472
-      etiqueta: "Vértice 1 (esquina vial inferior)"
+      etiqueta: "Vértice 1 — esquina vial (chaflán)"
   aristas:
     - desde_id: 4
       hasta_id: 3
       longitud_m: 18.19
-      lindero: "Colindancia noroeste — vivienda existente"
+      lindero: "Colindancia — vivienda / lindero posterior"
     - desde_id: 3
       hasta_id: 2
       longitud_m: 8.17
-      lindero: "Frente / calle (lado corto ~8 m)"
+      lindero: "Frente vial (calle)"
     - desde_id: 2
       hasta_id: 1
       longitud_m: 18.45
-      lindero: "Frente / calle (lado largo ~18 m)"
+      lindero: "Frente vial (calle) — lado largo"
     - desde_id: 1
       hasta_id: 4
       longitud_m: 8.02
-      lindero: "Frente / calle esquinero (lado corto ~8 m)"
+      lindero: "Frente vial esquinero — con chaflán R=2 m"
   area_medida_gps_m2: 148.09
-  area_esperada_m2: 148.09
+  area_esperada_m2: 150.82
   area_escritura_m2: 153.0
+  area_iprus_lote_minimo_m2: 140.0
   frente_corto_m: 8.17
   frente_largo_m: 18.45
   orientacion_frente_corto: "SO"
@@ -60,7 +88,7 @@ retiros:
   sur_frente_m: 1.5
   este_colindancia_m: 1.0
   norte_posterior_m: 1.5
-  observacion: "Lote esquinero; retiros provisionales hasta IRURR."
+  observacion: "IPRUS: ocupación «Con retiros». Ajustar a modelos 1–4 y ordenanza PUGS cuando publique tablas por zona MM."
 
 cerramiento:
   perimetro_ml: 52.83
@@ -71,4 +99,6 @@ sismo:
   norma: "NEC-SE-DS"
   zona: "VI"
   aceleracion_z_g: 0.5
-  tipo_suelo: "D"
+  tipo_suelo: "M4"
+  microzona_portoviejo: "M4 — suelo blando (Vs30 180–225 m/s)"
+  nota_estudio: "Estudio de suelo de implantación según IPRUS y microzonificación cantonal 2018."
