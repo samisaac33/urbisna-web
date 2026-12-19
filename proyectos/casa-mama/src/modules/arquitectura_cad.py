@@ -22,12 +22,21 @@ LAYERS = {
     "EJES": 8,
     "MURO": 5,
     "HATCH": 6,
+    "EXTERIOR": 44,
     "PUERTA": 30,
     "VENTANA": 4,
     "MOBILIARIO": 8,
     "COTA": 2,
     "TEXTO": 7,
     "SIMBOLO": 9,
+}
+
+_EXTERIOR_FILL = {
+    "estacionamiento_suv": "#fff59d",
+    "estacionamiento_compacto": "#fff176",
+    "estacionamiento_2_vehiculos": "#fff59d",
+    "porche": "#d7ccc8",
+    "patio_posterior": "#a5d6a7",
 }
 
 
@@ -38,6 +47,33 @@ def _setup_doc() -> ezdxf.document.Drawing:
         if name not in doc.layers:
             doc.layers.add(name, color=color)
     return doc
+
+
+def _wall_axis(geom: ProjectGeometry, muro: str) -> tuple[float, float]:
+    ids = geom.vertex_ids()
+    verts = geom.bundle.terreno.terreno.vertices_m
+
+    def vtx(vid: int) -> tuple[float, float]:
+        return verts[ids.index(vid)]
+
+    pairs = {
+        "frente_largo": (2, 1),
+        "frente_esquinero_1_4": (1, 4),
+        "medianera_o_posterior": (4, 3),
+        "medianera_lateral": (3, 2),
+    }
+    if muro in pairs:
+        a, b = pairs[muro]
+        p1, p2 = vtx(a), vtx(b)
+        return _unit(p2[0] - p1[0], p2[1] - p1[1])
+    return (1.0, 0.0)
+
+
+def _unit(ax: float, ay: float) -> tuple[float, float]:
+    ln = math.hypot(ax, ay)
+    if ln < 1e-12:
+        return 1.0, 0.0
+    return ax / ln, ay / ln
 
 
 def _draw_polygon(msp, layer: str, coords: list[tuple[float, float]], close: bool = True) -> None:
@@ -112,22 +148,67 @@ def _wall_double_hatch(msp, geom: ProjectGeometry) -> None:
         _draw_polygon(msp, "MURO", list(inner.exterior.coords))
 
 
+def _vano_segment(
+    geom: ProjectGeometry, vano
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    x, y = vano.posicion_m
+    dx, dy = _wall_axis(geom, vano.muro)
+    w = vano.ancho_m
+    return (x, y), (x + dx * w, y + dy * w)
+
+
 def _draw_doors_windows(msp, geom: ProjectGeometry) -> None:
     for vano in geom.bundle.arquitectura.vanos:
-        x, y = vano.posicion_m
+        (x, y), (x2, y2) = _vano_segment(geom, vano)
         w = vano.ancho_m
         if vano.tipo == "puerta":
-            msp.add_line((x, y), (x + w, y), dxfattribs={"layer": "PUERTA"})
-            hinge = (x, y) if vano.giro == "izquierda" else (x + w, y)
+            msp.add_line((x, y), (x2, y2), dxfattribs={"layer": "PUERTA"})
+            dx, dy = x2 - x, y2 - y
+            hinge = (x, y) if vano.giro == "izquierda" else (x2, y2)
+            ang = math.degrees(math.atan2(dy, dx))
             msp.add_arc(
                 center=hinge,
                 radius=w,
-                start_angle=0,
-                end_angle=90,
+                start_angle=ang,
+                end_angle=ang + 90,
                 dxfattribs={"layer": "PUERTA"},
             )
+            if vano.id == "porton_vehicular":
+                mx, my = (x + x2) / 2, (y + y2) / 2
+                msp.add_text(
+                    "PORTÓN 5.2m",
+                    dxfattribs={"layer": "TEXTO", "height": 0.12},
+                ).set_placement((mx, my - 0.35), align=TextEntityAlignment.TOP_CENTER)
         else:
-            msp.add_line((x - w / 2, y), (x + w / 2, y), dxfattribs={"layer": "VENTANA"})
+            mx, my = (x + x2) / 2, (y + y2) / 2
+            dx, dy = _unit(x2 - x, y2 - y)
+            nx, ny = -dy * (w / 2), dx * (w / 2)
+            msp.add_line(
+                (mx - nx, my - ny),
+                (mx + nx, my + ny),
+                dxfattribs={"layer": "VENTANA"},
+            )
+
+
+def _draw_exterior_areas(msp, geom: ProjectGeometry) -> None:
+    for amb, poly in geom.areas_exteriores:
+        layer = "EXTERIOR"
+        _draw_polygon(msp, layer, list(poly.exterior.coords))
+        if amb.id.startswith("estacionamiento"):
+            try:
+                hatch = msp.add_hatch(dxfattribs={"layer": "HATCH", "color": 44})
+                hatch.set_pattern_fill("ANSI31", scale=0.04, color=44)
+                hatch.paths.add_polyline_path(
+                    list(poly.exterior.coords), is_closed=True
+                )
+            except Exception:
+                pass
+        rp = poly.representative_point()
+        short = amb.nombre.replace(" (cielo abierto)", "")
+        msp.add_text(
+            short,
+            dxfattribs={"layer": "TEXTO", "height": 0.11},
+        ).set_placement(rp.coords[0], align=TextEntityAlignment.MIDDLE_CENTER)
 
 
 def _north_arrow(msp, geom: ProjectGeometry) -> None:
@@ -200,6 +281,7 @@ def build_dxf(geom: ProjectGeometry, path: Path) -> None:
                 poly.representative_point().coords[0],
                 align=TextEntityAlignment.MIDDLE_CENTER,
             )
+        _draw_exterior_areas(msp, geom)
         _wall_double_hatch(msp, geom)
         _draw_doors_windows(msp, geom)
     _north_arrow(msp, geom)
@@ -286,6 +368,32 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         )
 
     if geom.mostrar_edificacion:
+        for amb, poly in geom.areas_exteriores:
+            fc = _EXTERIOR_FILL.get(amb.id, "#eceff1")
+            hatch = "///" if amb.id.startswith("estacionamiento") else None
+            ax.add_patch(
+                MplPolygon(
+                    list(poly.exterior.coords),
+                    fill=True,
+                    facecolor=fc,
+                    edgecolor="#f57f17" if amb.id.startswith("estacionamiento") else "#5d4037",
+                    linewidth=1.0,
+                    alpha=0.75,
+                    hatch=hatch,
+                )
+            )
+            rp = poly.representative_point()
+            label = amb.nombre.replace(" (cielo abierto)", "")
+            ax.text(
+                rp.x,
+                rp.y,
+                label,
+                fontsize=5.5,
+                ha="center",
+                va="center",
+                color="#e65100" if amb.id.startswith("estacionamiento") else "#37474f",
+                fontweight="bold" if amb.id.startswith("estacionamiento") else "normal",
+            )
         if not geom.huella.is_empty:
             ax.add_patch(
                 MplPolygon(
@@ -316,6 +424,23 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                 va="center",
                 color="#263238",
             )
+        for vano in geom.bundle.arquitectura.vanos:
+            (x1, y1), (x2, y2) = _vano_segment(geom, vano)
+            color = "#6d4c41" if vano.tipo == "puerta" else "#0277bd"
+            lw = 2.2 if vano.id == "porton_vehicular" else 1.3
+            ax.plot([x1, x2], [y1, y2], color=color, linewidth=lw, solid_capstyle="round")
+            if vano.id == "porton_vehicular":
+                mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+                dx, dy = _unit(x2 - x1, y2 - y1)
+                ax.text(
+                    mx + dy * 0.6,
+                    my - dx * 0.6,
+                    "Portón vehicular",
+                    fontsize=6,
+                    ha="center",
+                    color="#4e342e",
+                    fontweight="bold",
+                )
 
     b = geom.lote.bounds
     pad = 2.5

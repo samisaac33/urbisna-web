@@ -28,9 +28,19 @@ export type ProjectData = {
 type ToggleState = {
   techo: boolean;
   muros: boolean;
+  exteriores: boolean;
   cerramiento: boolean;
   etiquetas: boolean;
   solar: boolean;
+};
+
+const exteriorColor = (id: string) => {
+  if (id.includes('suv')) return 0xffeb3b;
+  if (id.includes('compacto')) return 0xffc107;
+  if (id.includes('estacionamiento')) return 0xffd54f;
+  if (id === 'porche') return 0xa1887f;
+  if (id.includes('patio')) return 0x81c784;
+  return 0xb0bec5;
 };
 
 function polygonMesh(
@@ -63,13 +73,15 @@ export default function Viewer3D({ data }: { data: ProjectData }) {
   const sceneRef = useRef<{
     roof?: THREE.Mesh;
     walls: THREE.Object3D[];
+    exteriores: THREE.Object3D[];
     fence: THREE.Object3D[];
     labels: THREE.Object3D[];
     sun?: THREE.DirectionalLight;
-  }>({ walls: [], fence: [], labels: [] });
+  }>({ walls: [], exteriores: [], fence: [], labels: [] });
   const [toggles, setToggles] = useState<ToggleState>({
     techo: true,
     muros: true,
+    exteriores: true,
     cerramiento: true,
     etiquetas: true,
     solar: true,
@@ -121,6 +133,36 @@ export default function Viewer3D({ data }: { data: ProjectData }) {
     const roof = polygonMesh(data.edificacion.huella, 0.12, 0x64748b, wallH);
     scene.add(roof);
     sceneRef.current.roof = roof;
+
+    const exteriorGroup: THREE.Object3D[] = [];
+    data.areas_exteriores.forEach((ext) => {
+      const slab = polygonMesh(ext.vertices, 0.06, exteriorColor(ext.id), 0.01);
+      scene.add(slab);
+      exteriorGroup.push(slab);
+      const xs = ext.vertices.map((v) => v[0]);
+      const ys = ext.vertices.map((v) => v[1]);
+      const mx = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const my = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+      canvas.width = 640;
+      canvas.height = 128;
+      ctx.fillStyle = 'rgba(230, 81, 0, 0.85)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#fff8e1';
+      ctx.font = 'bold 26px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(ext.nombre.replace(' (cielo abierto)', ''), 320, 72);
+      const tex = new THREE.CanvasTexture(canvas);
+      const spr = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: tex, depthTest: false }),
+      );
+      spr.scale.set(5, 1, 1);
+      spr.position.set(mx, 0.25, -my);
+      scene.add(spr);
+      exteriorGroup.push(spr);
+    });
+    sceneRef.current.exteriores = exteriorGroup;
 
     const fenceH = data.cerramiento.altura_m;
     const lot = data.terreno.vertices;
@@ -213,6 +255,9 @@ export default function Viewer3D({ data }: { data: ProjectData }) {
     s.walls.forEach((m) => {
       m.visible = toggles.muros;
     });
+    s.exteriores.forEach((m) => {
+      m.visible = toggles.exteriores;
+    });
     s.fence.forEach((m) => {
       m.visible = toggles.cerramiento;
     });
@@ -245,6 +290,7 @@ export default function Viewer3D({ data }: { data: ProjectData }) {
       <div className="flex flex-wrap gap-2">
         {btn('techo', 'Techo')}
         {btn('muros', 'Muros / ambientes')}
+        {btn('exteriores', 'Estacionamiento / exterior')}
         {btn('cerramiento', 'Cerramiento')}
         {btn('etiquetas', 'Etiquetas')}
         {btn('solar', 'Sol (tarde O/SO)')}
