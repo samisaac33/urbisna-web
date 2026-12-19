@@ -6,6 +6,7 @@ import math
 from typing import Sequence
 
 from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import split
 
 from core.geometry import ProjectGeometry
 from core.lote_geom import fillet_polygon
@@ -53,39 +54,53 @@ def _map_program_point(
     )
 
 
-def _split_parking_two(
-    avail: Polygon, origin: Point, t: tuple[float, float]
-) -> tuple[Polygon, Polygon]:
-    """Divide zona de estacionamiento: compacto hacia v1, SUV hacia interior."""
-    c = avail.centroid
-  # frontera perpendicular a t que pasa por centroide
-    nx, ny = -t[1], t[0]
-    line = LineString([(c.x - nx * 30, c.y - ny * 30), (c.x + nx * 30, c.y + ny * 30)])
-    d_sign = (c.x - origin.x) * nx + (c.y - origin.y) * ny
-    def half_plane(toward_origin: bool) -> Polygon:
-        big = 80.0
-        sign = 1 if toward_origin else -1
-        if d_sign < 0:
-            sign *= -1
-        p0 = (c.x + nx * sign * big, c.y + ny * sign * big)
-        p1 = (c.x - nx * sign * big, c.y - ny * sign * big)
-        p2 = (p1[0] + t[0] * big, p1[1] + t[1] * big)
-        p3 = (p0[0] + t[0] * big, p0[1] + t[1] * big)
-        return Polygon([p0, p1, p2, p3])
+def _polygons_from_split(geom) -> list[Polygon]:
+    if geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom] if geom.area > 2.5 else []
+    return [g for g in geom.geoms if g.geom_type == "Polygon" and g.area > 2.5]
 
-    near_v1 = avail.intersection(half_plane(True))
-    far_v1 = avail.intersection(half_plane(False))
-    if near_v1.is_empty or far_v1.is_empty:
-        mid = avail.area / 2
-        part1 = avail
-        return part1, Polygon()
-    if near_v1.geom_type != "Polygon":
-        near_v1 = max(near_v1.geoms, key=lambda g: g.area)
-    if far_v1.geom_type != "Polygon":
-        far_v1 = max(far_v1.geoms, key=lambda g: g.area)
-    if near_v1.area < far_v1.area:
-        return near_v1, far_v1
-    return far_v1, near_v1
+
+def _split_parking_two(
+    avail: Polygon,
+    v1: tuple[float, float],
+    e14: tuple[float, float],
+    t: tuple[float, float],
+) -> tuple[Polygon, Polygon]:
+    """Compacto más cerca del vértice 1; SUV con mayor área hacia interior."""
+    c = avail.centroid
+    for axis in (e14, t):
+        nx, ny = -axis[1], axis[0]
+        line = LineString(
+            [(c.x - nx * 80, c.y - ny * 80), (c.x + nx * 80, c.y + ny * 80)]
+        )
+        parts = _polygons_from_split(split(avail, line))
+        if len(parts) >= 2:
+            parts.sort(key=lambda g: Point(v1).distance(g.centroid))
+            compact, suv = parts[0], parts[-1]
+            if suv.area >= 7 and compact.area >= 5.5:
+                return suv, compact
+    # Último recurso: partición por área ~42 % compacto
+    ratio = 0.42
+    target = avail.area * ratio
+    nx, ny = -e14[1], e14[0]
+    for frac in (0.35, 0.42, 0.48, 0.55):
+        line = LineString(
+            [
+                (c.x - nx * 80 + t[0] * frac * 12, c.y - ny * 80 + t[1] * frac * 12),
+                (c.x + nx * 80 + t[0] * frac * 12, c.y + ny * 80 + t[1] * frac * 12),
+            ]
+        )
+        parts = _polygons_from_split(split(avail, line))
+        if len(parts) >= 2:
+            parts.sort(key=lambda g: g.area)
+            compact, suv = parts[0], parts[1]
+            if abs(compact.area - target) < 8 and suv.area > compact.area:
+                if Point(v1).distance(compact.centroid) > Point(v1).distance(suv.centroid):
+                    compact, suv = suv, compact
+                return suv, compact
+    return avail, Polygon()
 
 
 def map_program_frente_largo_2_1(
@@ -159,12 +174,7 @@ def map_program_frente_largo_2_1(
     if avail.geom_type == "MultiPolygon":
         avail = max(avail.geoms, key=lambda g: g.area)
 
-    suv_poly, compact_poly = _split_parking_two(avail, Point(v1p), t)
-    if compact_poly.is_empty or suv_poly.is_empty:
-        # fallback: fracción por área
-        ratio = 0.42
-        compact_poly = avail
-        suv_poly = Polygon()
+    suv_poly, compact_poly = _split_parking_two(avail, v1p, e14, t)
     areas_exteriores = []
     def _clip_ext(poly: Polygon) -> Polygon | None:
         clipped = poly.intersection(lote.buffer(0.02))
