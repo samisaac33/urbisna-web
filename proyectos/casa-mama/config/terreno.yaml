@@ -61,11 +61,11 @@ terreno:
     - desde_id: 4
       hasta_id: 3
       longitud_m: 18.19
-      lindero: "Colindancia — vivienda / lindero posterior"
+      lindero: "Medianera colindante — muro existente (lindero posterior)"
     - desde_id: 3
       hasta_id: 2
       longitud_m: 8.17
-      lindero: "Frente vial (calle)"
+      lindero: "Medianera colindante — muro existente (no es fachada a calle)"
     - desde_id: 2
       hasta_id: 1
       longitud_m: 18.45

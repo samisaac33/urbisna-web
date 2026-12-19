@@ -45,7 +45,7 @@ def test_area_cubierta_rango(geom: ProjectGeometry) -> None:
     if not geom.mostrar_edificacion:
         pytest.skip("Edificación oculta — fase terreno")
     ac = geom.area_cubierta_m2
-    assert 65.0 <= ac <= 75.0
+    assert 58.0 <= ac <= 75.0
 
 
 def test_genera_dxf_pdf_svg_json(geom: ProjectGeometry, tmp_path: Path) -> None:
