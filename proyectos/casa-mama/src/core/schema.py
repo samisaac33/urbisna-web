@@ -159,8 +159,10 @@ class PlanoConfig(BaseModel):
 
 class ImplantacionConfig(BaseModel):
     fachada_principal: str
+    anclaje: str | None = None
     fachada_ancho_m: float
     profundidad_edificio_m: float
+    retiro_desde_esquina_p4_m: float | None = None
     retiro_desde_frente_largo_m: float | None = None
     retiro_desde_frente_corto_m: float | None = None
     offset_desde_v2_m: float | None = None

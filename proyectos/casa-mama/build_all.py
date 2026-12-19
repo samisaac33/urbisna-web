@@ -12,6 +12,7 @@ SRC = ROOT / "src"
 sys.path.insert(0, str(SRC))
 
 from core.geometry import ProjectGeometry  # noqa: E402
+from core.implantacion import map_program_esquina_p4  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
 from modules import arquitectura_cad, export_web, ubicacion_solar  # noqa: E402
 
@@ -19,7 +20,26 @@ OUT = ROOT / "output"
 PUBLIC = ROOT.parent.parent / "public" / "casa-mama"
 
 
+def _sync_arquitectura_yaml() -> None:
+    import yaml
+
+    cfg = ROOT / "config" / "arquitectura.yaml"
+    bundle = ProjectBundle.load()
+    mapped = map_program_esquina_p4(bundle)
+    with cfg.open(encoding="utf-8") as f:
+        arq = yaml.safe_load(f)
+    arq["implantacion"] = mapped["implantacion"]
+    arq["edificacion"] = {"huella_vertices_m": mapped["huella_vertices_m"]}
+    arq["ambientes"] = mapped["ambientes"]
+    arq["areas_exteriores"] = mapped["areas_exteriores"]
+    arq["cisterna"]["centro_m"] = mapped["cisterna_centro_m"]
+    arq["vanos"] = mapped["vanos"]
+    with cfg.open("w", encoding="utf-8") as f:
+        yaml.dump(arq, f, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100)
+
+
 def main() -> int:
+    _sync_arquitectura_yaml()
     bundle = ProjectBundle.load()
     geom = ProjectGeometry(bundle)
     print(f"Terreno: {geom.lote.area:.2f} m² | Cubierta: {geom.area_cubierta_m2:.2f} m² | COS: {geom.cos:.3f}")

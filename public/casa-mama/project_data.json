@@ -197,14 +197,16 @@
   },
   "implantacion": {
     "fachada_principal": "frente_largo_arista_2_1",
-    "fachada_ancho_m": 14.0,
-    "profundidad_edificio_m": 5.0,
-    "retiro_desde_frente_largo_m": 1.5,
+    "anclaje": "esquina_p4_retiro_1_5m",
+    "fachada_ancho_m": 11.0,
+    "profundidad_edificio_m": 4.5,
+    "retiro_desde_esquina_p4_m": 1.5,
+    "retiro_desde_frente_largo_m": null,
     "retiro_desde_frente_corto_m": null,
-    "offset_desde_v2_m": 2.0,
+    "offset_desde_v2_m": null,
     "offset_centrado_frente_m": null,
-    "acceso_vehicular": "porton_arista_1_4_lado_v2",
-    "estacionamiento": "2 vehículos (SUV + compacto), sin cubierta"
+    "acceso_vehicular": "porton_frente_2_1_cerca_p2",
+    "estacionamiento": "2 vehículos junto a P2, sin cubierta"
   },
   "edificacion": {
     "mostrar_en_plano": true,
@@ -212,28 +214,28 @@
     "proyeccion_segundo_piso": false,
     "huella": [
       [
-        14.392,
-        14.101
+        2.065,
+        6.628
       ],
       [
-        2.43,
-        6.829
+        11.414,
+        12.425
       ],
       [
-        5.027,
-        2.556
+        13.785,
+        8.6
       ],
       [
-        16.99,
-        9.829
+        4.437,
+        2.803
       ],
       [
-        14.392,
-        14.101
+        2.065,
+        6.628
       ]
     ],
-    "area_cubierta_m2": 66.25,
-    "cos": 0.4504,
+    "area_cubierta_m2": 48.12,
+    "cos": 0.3272,
     "espesor_muro_m": 0.15
   },
   "lote_aristas": [
@@ -269,85 +271,85 @@
       "tipo": "habitacion",
       "vertices": [
         [
-          14.392,
-          14.101
+          2.065,
+          6.628
         ],
         [
-          10.12,
-          11.504
+          6.145,
+          9.157
         ],
         [
-          11.575,
-          9.111
+          7.199,
+          7.458
         ],
         [
-          15.847,
-          11.709
+          3.119,
+          4.928
         ],
         [
-          14.392,
-          14.101
+          2.065,
+          6.628
         ]
       ],
-      "area_m2": 14.0,
+      "area_m2": 9.6,
       "altura_m": 2.55
     },
     {
       "id": "vestidor",
-      "nombre": "Vestidor (sin walk-in independiente)",
+      "nombre": "Vestidor",
       "tipo": "servicio",
       "vertices": [
         [
-          15.847,
-          11.709
+          3.119,
+          4.928
         ],
         [
-          13.711,
-          10.41
+          4.649,
+          5.877
         ],
         [
-          14.854,
-          8.53
+          5.967,
+          3.752
         ],
         [
-          16.99,
-          9.829
+          4.437,
+          2.803
         ],
         [
-          15.847,
-          11.709
+          3.119,
+          4.928
         ]
       ],
-      "area_m2": 5.5,
+      "area_m2": 4.5,
       "altura_m": 2.55
     },
     {
       "id": "bano_master",
-      "nombre": "Baño máster (ducha accesible)",
+      "nombre": "Baño máster",
       "tipo": "servicio",
       "vertices": [
         [
-          13.711,
-          10.41
+          4.649,
+          5.877
         ],
         [
-          11.575,
-          9.111
+          7.199,
+          7.458
         ],
         [
-          12.717,
-          7.231
+          8.516,
+          5.333
         ],
         [
-          14.854,
-          8.53
+          5.967,
+          3.752
         ],
         [
-          13.711,
-          10.41
+          4.649,
+          5.877
         ]
       ],
-      "area_m2": 5.5,
+      "area_m2": 7.5,
       "altura_m": 2.55
     },
     {
@@ -356,27 +358,27 @@
       "tipo": "social",
       "vertices": [
         [
-          10.12,
-          11.504
+          6.145,
+          9.157
         ],
         [
-          4.566,
-          8.127
+          10.054,
+          11.581
         ],
         [
-          6.124,
-          5.564
+          11.477,
+          9.287
         ],
         [
-          11.678,
-          8.94
+          7.568,
+          6.863
         ],
         [
-          10.12,
-          11.504
+          6.145,
+          9.157
         ]
       ],
-      "area_m2": 19.5,
+      "area_m2": 12.42,
       "altura_m": 2.55
     },
     {
@@ -385,27 +387,27 @@
       "tipo": "servicio",
       "vertices": [
         [
-          4.566,
-          8.127
+          10.054,
+          11.581
         ],
         [
-          2.43,
-          6.829
+          11.414,
+          12.425
         ],
         [
-          3.572,
-          4.949
+          12.468,
+          10.725
         ],
         [
-          5.709,
-          6.247
+          11.108,
+          9.882
         ],
         [
-          4.566,
-          8.127
+          10.054,
+          11.581
         ]
       ],
-      "area_m2": 5.5,
+      "area_m2": 3.2,
       "altura_m": 2.55
     },
     {
@@ -414,27 +416,27 @@
       "tipo": "servicio",
       "vertices": [
         [
-          5.709,
-          6.247
+          11.108,
+          9.882
         ],
         [
-          3.572,
-          4.949
+          12.468,
+          10.725
         ],
         [
-          4.248,
-          3.838
+          12.995,
+          9.875
         ],
         [
-          6.384,
-          5.137
+          11.635,
+          9.032
         ],
         [
-          5.709,
-          6.247
+          11.108,
+          9.882
         ]
       ],
-      "area_m2": 3.25,
+      "area_m2": 1.6,
       "altura_m": 2.55
     },
     {
@@ -443,254 +445,282 @@
       "tipo": "servicio",
       "vertices": [
         [
-          11.678,
-          8.94
+          7.726,
+          6.608
         ],
         [
-          6.124,
-          5.564
+          12.995,
+          9.875
         ],
         [
-          7.163,
-          3.855
+          13.785,
+          8.6
         ],
         [
-          12.717,
-          7.231
+          8.516,
+          5.333
         ],
         [
-          11.678,
-          8.94
+          7.726,
+          6.608
         ]
       ],
-      "area_m2": 13.0,
+      "area_m2": 9.3,
       "altura_m": 2.55
     }
   ],
   "areas_exteriores": [
     {
       "id": "estacionamiento_suv",
-      "nombre": "Estacionamiento SUV (cielo abierto)",
+      "nombre": "Estacionamiento SUV",
       "vertices": [
         [
-          0.107,
-          7.178
+          13.326,
+          5.846
         ],
         [
-          4.528,
-          9.92
+          12.326,
+          7.519
         ],
         [
-          5.207,
-          8.658
+          13.864,
+          8.473
         ],
         [
-          2.367,
-          6.931
+          13.876,
+          8.481
         ],
         [
-          2.358,
-          6.924
+          13.888,
+          8.491
         ],
         [
-          2.349,
-          6.917
+          13.898,
+          8.501
         ],
         [
-          2.34,
-          6.909
+          13.907,
+          8.513
         ],
         [
-          2.333,
-          6.899
+          13.915,
+          8.525
         ],
         [
-          2.326,
-          6.89
+          13.922,
+          8.538
         ],
         [
-          2.321,
-          6.879
+          13.927,
+          8.552
         ],
         [
-          2.316,
-          6.868
+          13.931,
+          8.566
         ],
         [
-          2.313,
-          6.857
+          13.934,
+          8.58
         ],
         [
-          2.311,
-          6.845
+          13.935,
+          8.595
         ],
         [
-          2.31,
-          6.834
+          13.935,
+          8.61
         ],
         [
-          2.31,
-          6.822
+          13.933,
+          8.624
         ],
         [
-          2.311,
-          6.81
+          13.93,
+          8.639
         ],
         [
-          2.313,
-          6.799
+          13.926,
+          8.653
         ],
         [
-          2.317,
-          6.787
+          13.92,
+          8.666
         ],
         [
-          2.321,
-          6.777
+          13.913,
+          8.679
         ],
         [
-          2.327,
-          6.766
+          11.541,
+          12.504
         ],
         [
-          2.913,
-          5.803
+          11.533,
+          12.516
         ],
         [
-          1.299,
-          4.961
+          11.523,
+          12.527
         ],
         [
-          0.107,
-          7.178
+          11.513,
+          12.537
+        ],
+        [
+          11.501,
+          12.546
+        ],
+        [
+          11.489,
+          12.554
+        ],
+        [
+          11.476,
+          12.561
+        ],
+        [
+          11.462,
+          12.567
+        ],
+        [
+          11.448,
+          12.571
+        ],
+        [
+          11.434,
+          12.573
+        ],
+        [
+          11.419,
+          12.575
+        ],
+        [
+          11.404,
+          12.574
+        ],
+        [
+          11.39,
+          12.573
+        ],
+        [
+          11.375,
+          12.57
+        ],
+        [
+          11.361,
+          12.565
+        ],
+        [
+          11.348,
+          12.559
+        ],
+        [
+          11.335,
+          12.552
+        ],
+        [
+          9.863,
+          11.639
+        ],
+        [
+          9.17,
+          12.798
+        ],
+        [
+          12.181,
+          14.665
+        ],
+        [
+          16.164,
+          8.113
+        ],
+        [
+          13.326,
+          5.846
         ]
       ],
-      "area_m2": 9.45
+      "area_m2": 18.95
     },
     {
       "id": "estacionamiento_compacto",
-      "nombre": "Estacionamiento compacto (cielo abierto)",
+      "nombre": "Estacionamiento compacto",
       "vertices": [
         [
-          1.299,
-          4.961
+          14.501,
+          16.104
         ],
         [
-          2.913,
-          5.803
+          18.23,
+          9.763
         ],
         [
-          4.924,
-          2.494
+          16.164,
+          8.113
         ],
         [
-          4.931,
-          2.484
+          12.181,
+          14.665
         ],
         [
-          4.939,
-          2.475
-        ],
-        [
-          4.947,
-          2.467
-        ],
-        [
-          4.956,
-          2.459
-        ],
-        [
-          4.966,
-          2.453
-        ],
-        [
-          4.976,
-          2.447
-        ],
-        [
-          4.987,
-          2.443
-        ],
-        [
-          4.999,
-          2.44
-        ],
-        [
-          5.01,
-          2.437
-        ],
-        [
-          5.022,
-          2.436
-        ],
-        [
-          5.022,
-          2.436
-        ],
-        [
-          3.239,
-          1.352
-        ],
-        [
-          1.299,
-          4.961
+          14.501,
+          16.104
         ]
       ],
-      "area_m2": 7.77
+      "area_m2": 20.09
     },
     {
       "id": "porche",
-      "nombre": "Porche sombreado (fachada)",
+      "nombre": "Porche sombreado",
       "vertices": [
         [
-          17.613,
-          8.803
+          9.961,
+          6.229
         ],
         [
-          11.632,
-          5.167
+          10.488,
+          5.379
         ],
         [
-          11.008,
-          6.192
+          4.964,
+          1.953
         ],
         [
-          16.99,
-          9.829
+          4.437,
+          2.803
         ],
         [
-          17.613,
-          8.803
+          9.961,
+          6.229
         ]
       ],
-      "area_m2": 8.4
+      "area_m2": 6.5
     },
     {
-      "id": "patio_posterior",
-      "nombre": "Patio posterior (medianera 4→3)",
+      "id": "patio_servicio",
+      "nombre": "Patio de servicio",
       "vertices": [
         [
-          2.446,
-          6.897
+          11.414,
+          12.425
         ],
         [
-          2.083,
-          7.495
+          12.046,
+          11.405
         ],
         [
-          13.96,
-          14.716
+          10.347,
+          10.351
         ],
         [
-          14.324,
-          14.118
+          9.714,
+          11.371
         ],
         [
-          2.446,
-          6.897
+          11.414,
+          12.425
         ]
       ],
-      "area_m2": 9.73
+      "area_m2": 2.4
     }
   ],
   "cerramiento": {
@@ -700,8 +730,8 @@
   "cisterna": {
     "volumen_m3": 4.0,
     "centro_m": [
-      4.474,
-      9.241
+      12.345,
+      12.061
     ],
     "profundidad_m": 2.2
   },
@@ -715,8 +745,8 @@
       "id": "puerta_principal",
       "muro": "frente_largo",
       "posicion_m": [
-        11.436,
-        6.452
+        9.085,
+        5.744
       ],
       "ancho_m": 1.0,
       "tipo": "puerta",
@@ -724,32 +754,43 @@
     },
     {
       "id": "porton_vehicular",
-      "muro": "frente_esquinero_1_4",
+      "muro": "frente_largo",
       "posicion_m": [
-        2.254,
-        2.621
+        16.726,
+        9.493
       ],
       "ancho_m": 5.2,
       "tipo": "puerta",
-      "giro": "izquierda"
+      "giro": "derecha"
     },
     {
       "id": "puerta_master",
       "muro": "interior",
       "posicion_m": [
-        10.899,
-        10.222
+        6.724,
+        8.222
       ],
       "ancho_m": 0.9,
       "tipo": "puerta",
       "giro": "derecha"
     },
     {
+      "id": "puerta_lavanderia",
+      "muro": "interior",
+      "posicion_m": [
+        9.765,
+        7.872
+      ],
+      "ancho_m": 0.8,
+      "tipo": "puerta",
+      "giro": "izquierda"
+    },
+    {
       "id": "ventana_master",
       "muro": "medianera_o_posterior",
       "posicion_m": [
-        12.36,
-        12.632
+        3.988,
+        7.702
       ],
       "ancho_m": 1.2,
       "tipo": "ventana",
@@ -759,10 +800,10 @@
       "id": "ventana_sala",
       "muro": "frente_largo",
       "posicion_m": [
-        10.154,
-        5.673
+        10.386,
+        6.492
       ],
-      "ancho_m": 2.4,
+      "ancho_m": 2.2,
       "tipo": "ventana",
       "giro": null
     },
@@ -770,10 +811,21 @@
       "id": "ventana_cocina",
       "muro": "frente_largo",
       "posicion_m": [
-        3.035,
-        6.026
+        13.105,
+        8.179
       ],
       "ancho_m": 1.5,
+      "tipo": "ventana",
+      "giro": null
+    },
+    {
+      "id": "ventana_bano_social",
+      "muro": "medianera_lateral",
+      "posicion_m": [
+        12.731,
+        10.3
+      ],
+      "ancho_m": 0.6,
       "tipo": "ventana",
       "giro": null
     }
@@ -795,73 +847,73 @@
       "id": "dormitorio_master",
       "nombre": "Dormitorio máster",
       "tipo": "habitacion",
-      "area_m2": 14.0
+      "area_m2": 9.6
     },
     {
       "id": "vestidor",
-      "nombre": "Vestidor (sin walk-in independiente)",
+      "nombre": "Vestidor",
       "tipo": "servicio",
-      "area_m2": 5.5
+      "area_m2": 4.5
     },
     {
       "id": "bano_master",
-      "nombre": "Baño máster (ducha accesible)",
+      "nombre": "Baño máster",
       "tipo": "servicio",
-      "area_m2": 5.5
+      "area_m2": 7.5
     },
     {
       "id": "sala_comedor",
       "nombre": "Sala — comedor",
       "tipo": "social",
-      "area_m2": 19.5
+      "area_m2": 12.42
     },
     {
       "id": "cocina",
       "nombre": "Cocina integrada",
       "tipo": "servicio",
-      "area_m2": 5.5
+      "area_m2": 3.2
     },
     {
       "id": "bano_social",
       "nombre": "Baño social (1/2)",
       "tipo": "servicio",
-      "area_m2": 3.25
+      "area_m2": 1.6
     },
     {
       "id": "lavanderia",
       "nombre": "Lavandería",
       "tipo": "servicio",
-      "area_m2": 13.0
+      "area_m2": 9.3
     },
     {
       "id": "total_cubierta",
       "nombre": "Total área cubierta",
       "tipo": "resumen",
-      "area_m2": 66.25
+      "area_m2": 48.12
     },
     {
       "id": "estacionamiento_suv",
-      "nombre": "Estacionamiento SUV (cielo abierto)",
+      "nombre": "Estacionamiento SUV",
       "tipo": "exterior",
-      "area_m2": 9.45
+      "area_m2": 18.95
     },
     {
       "id": "estacionamiento_compacto",
-      "nombre": "Estacionamiento compacto (cielo abierto)",
+      "nombre": "Estacionamiento compacto",
       "tipo": "exterior",
-      "area_m2": 7.77
+      "area_m2": 20.09
     },
     {
       "id": "porche",
-      "nombre": "Porche sombreado (fachada)",
+      "nombre": "Porche sombreado",
       "tipo": "exterior",
-      "area_m2": 8.4
+      "area_m2": 6.5
     },
     {
-      "id": "patio_posterior",
-      "nombre": "Patio posterior (medianera 4→3)",
+      "id": "patio_servicio",
+      "nombre": "Patio de servicio",
       "tipo": "exterior",
-      "area_m2": 9.73
+      "area_m2": 2.4
     }
   ],
   "solar": {
