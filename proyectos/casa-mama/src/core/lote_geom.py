@@ -136,3 +136,48 @@ def fillet_polygon(
     if best_coords is not None:
         return best_coords
     return list(vertices)
+
+
+def compute_zona_edificable(
+    lote: Polygon,
+    vertices_m: Sequence[tuple[float, float]],
+    ids: Sequence[int],
+    *,
+    posterior_4_3_m: float,
+    este_3_2_m: float,
+    frontal_2_1_m: float,
+    oeste_1_4_m: float,
+) -> Polygon:
+    """Calcula la zona edificable aplicando retiros direccionales por arista."""
+    zona = lote
+    edge_setbacks = [
+        (4, 3, posterior_4_3_m),
+        (3, 2, este_3_2_m),
+        (2, 1, frontal_2_1_m),
+        (1, 4, oeste_1_4_m),
+    ]
+    big = 120.0
+    for id_a, id_b, d in edge_setbacks:
+        if d <= 1e-6 or id_a not in ids or id_b not in ids:
+            continue
+        p1 = vertices_m[ids.index(id_a)]
+        p2 = vertices_m[ids.index(id_b)]
+        tx, ty = _unit(p2[0] - p1[0], p2[1] - p1[1])
+        mx, my = (p1[0] + p2[0]) / 2.0, (p1[1] + p2[1]) / 2.0
+        nx, ny = -ty, tx
+        if not lote.contains(Point(mx + nx * 0.8, my + ny * 0.8)):
+            nx, ny = ty, -tx
+        a = (p1[0] + nx * d - tx * big, p1[1] + ny * d - ty * big)
+        b = (p2[0] + nx * d + tx * big, p2[1] + ny * d + ty * big)
+        c = (b[0] + nx * big, b[1] + ny * big)
+        e = (a[0] + nx * big, a[1] + ny * big)
+        zona = zona.intersection(Polygon([a, b, c, e]))
+        if zona.is_empty:
+            raise ValueError(f"Zona edificable vacía tras retiro en arista {id_a}→{id_b}")
+    if zona.geom_type == "MultiPolygon":
+        zona = max(zona.geoms, key=lambda g: g.area)
+    if not zona.is_valid:
+        zona = zona.buffer(0)
+        if zona.geom_type == "MultiPolygon":
+            zona = max(zona.geoms, key=lambda g: g.area)
+    return zona

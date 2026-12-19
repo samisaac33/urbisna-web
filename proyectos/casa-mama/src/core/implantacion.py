@@ -8,7 +8,7 @@ from typing import Sequence
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import split
 
-from core.lote_geom import fillet_polygon
+from core.lote_geom import compute_zona_edificable, fillet_polygon
 from core.schema import ProjectBundle
 
 
@@ -56,18 +56,74 @@ def _round_ring(ring: Sequence[tuple[float, float]], nd: int = 3) -> list[list[f
 def _zona_edificable(bundle: ProjectBundle) -> Polygon:
     lote = build_lote_polygon(bundle)
     r = bundle.terreno.retiros
-    inset = min(
-        r.oeste_frente_m,
-        r.sur_frente_m,
-        r.este_colindancia_m,
-        r.norte_posterior_m,
+    ids = [g.id for g in bundle.terreno.terreno.vertices_gps]
+    return compute_zona_edificable(
+        lote,
+        bundle.terreno.terreno.vertices_m,
+        ids,
+        posterior_4_3_m=r.norte_posterior_m,
+        este_3_2_m=r.este_colindancia_m,
+        frontal_2_1_m=r.sur_frente_m,
+        oeste_1_4_m=r.oeste_frente_m,
     )
-    zona = lote.buffer(-inset, join_style=1, mitre_limit=2.0)
-    if zona.is_empty:
-        raise ValueError("Zona edificable inválida")
-    if zona.geom_type == "MultiPolygon":
-        return max(zona.geoms, key=lambda g: g.area)
-    return zona
+
+
+def house_local_frame(
+    bundle: ProjectBundle,
+    *,
+    ancho_edificio_m: float = 9.5,
+    profundidad_edificio_m: float = 5.5,
+) -> dict:
+    """Marco local (u a lo largo de 4→3, n hacia frente 2→1) con retiros exactos."""
+    v4 = _vertex_xy(bundle, 4)
+    v3 = _vertex_xy(bundle, 3)
+    v2 = _vertex_xy(bundle, 2)
+    v1 = _vertex_xy(bundle, 1)
+    lote = build_lote_polygon(bundle)
+    r = bundle.terreno.retiros
+
+    u = _unit(v3[0] - v4[0], v3[1] - v4[1])
+    n = _inward_normal(v4, v3, lote)
+    n_14 = _inward_normal(v1, v4, lote)
+    t_21 = _unit(v1[0] - v2[0], v1[1] - v2[1])
+    n_21 = _inward_normal(v2, v1, lote)
+
+    retiro_post = r.norte_posterior_m
+    retiro_oeste = r.oeste_frente_m
+    retiro_front = r.sur_frente_m
+    retiro_este = r.este_colindancia_m
+
+    # Resolver u0 tal que origin quede dentro de zona_edificable con retiros exactos (+5 mm holgura redondeo YAML)
+    eps = 0.005
+    dot_nu = n_14[0] * u[0] + n_14[1] * u[1]
+    dot_nn = n_14[0] * n[0] + n_14[1] * n[1]
+    u0 = ((retiro_oeste + eps) - (retiro_post + eps) * dot_nn) / (
+        dot_nu if abs(dot_nu) > 1e-6 else 1.0
+    )
+    origin = (
+        v4[0] + u[0] * u0 + n[0] * (retiro_post + eps),
+        v4[1] + u[1] * u0 + n[1] * (retiro_post + eps),
+    )
+
+    return {
+        "origin": origin,
+        "u": u,
+        "n": n,
+        "W": ancho_edificio_m,
+        "D": profundidad_edificio_m,
+        "v1": v1,
+        "v2": v2,
+        "v3": v3,
+        "v4": v4,
+        "t_21": t_21,
+        "n_21": n_21,
+        "n_14": n_14,
+        "lote": lote,
+        "retiro_post": retiro_post,
+        "retiro_oeste": retiro_oeste,
+        "retiro_front": retiro_front,
+        "retiro_este": retiro_este,
+    }
 
 
 def _map_program_point(
@@ -137,42 +193,67 @@ def _split_parking_two(
 def map_program_esquina_p4(
     bundle: ProjectBundle,
     *,
-    retiro_esquina_m: float = 1.5,
-    ancho_edificio_m: float = 11.0,
-    profundidad_edificio_m: float = 4.5,
+    ancho_edificio_m: float = 9.5,
+    profundidad_edificio_m: float = 5.5,
 ) -> dict:
-    """Vivienda en esquina P4 (retiros 1,5 m); estacionamiento abierto junto a P2."""
-    v4 = _vertex_xy(bundle, 4)
-    v3 = _vertex_xy(bundle, 3)
-    v2 = _vertex_xy(bundle, 2)
-    v1 = _vertex_xy(bundle, 1)
-    lote = build_lote_polygon(bundle)
-
-    u = _unit(v3[0] - v4[0], v3[1] - v4[1])
-    n = _inward_normal(v4, v3, lote)
-    origin = (
-        v4[0] + u[0] * retiro_esquina_m + n[0] * retiro_esquina_m,
-        v4[1] + u[1] * retiro_esquina_m + n[1] * retiro_esquina_m,
+    """Vivienda 9.50×5.50 m en esquina P4; lavandería en pasillo P1–P4; garaje junto a P2."""
+    fr = house_local_frame(
+        bundle,
+        ancho_edificio_m=ancho_edificio_m,
+        profundidad_edificio_m=profundidad_edificio_m,
     )
-
-    t_long = _unit(v1[0] - v2[0], v1[1] - v2[1])
-    n_frente = _inward_normal(v2, v1, lote)
-    e32 = _unit(v3[0] - v2[0], v3[1] - v2[1])
+    origin = fr["origin"]
+    u, n = fr["u"], fr["n"]
+    W, D = fr["W"], fr["D"]
+    v2, t_21, n_21, lote = fr["v2"], fr["t_21"], fr["n_21"], fr["lote"]
 
     def mp(ox: float, oy: float) -> tuple[float, float]:
         return (origin[0] + u[0] * ox + n[0] * oy, origin[1] + u[1] * ox + n[1] * oy)
 
-    W, D = ancho_edificio_m, profundidad_edificio_m
+    def pk(s: float, d: float) -> tuple[float, float]:
+        """Coordenadas sobre frente 2→1 (s desde v2 hacia v1, d hacia interior)."""
+        return (v2[0] + t_21[0] * s + n_21[0] * d, v2[1] + t_21[1] * s + n_21[1] * d)
+
+    def _vano_rec(
+        vid: str,
+        muro: str,
+        p_start: tuple[float, float],
+        p_end: tuple[float, float],
+        tipo: str,
+        subtipo: str,
+        *,
+        giro: str | None = None,
+        apertura: tuple[float, float] | None = None,
+    ) -> dict:
+        rec = {
+            "id": vid,
+            "muro": muro,
+            "posicion_m": [round(p_start[0], 3), round(p_start[1], 3)],
+            "hasta_m": [round(p_end[0], 3), round(p_end[1], 3)],
+            "ancho_m": round(math.hypot(p_end[0] - p_start[0], p_end[1] - p_start[1]), 3),
+            "tipo": tipo,
+            "subtipo": subtipo,
+        }
+        if giro:
+            rec["giro"] = giro
+        if apertura:
+            rec["sentido_apertura_m"] = [round(apertura[0], 4), round(apertura[1], 4)]
+        return rec
+
     huella_ring = [mp(0, 0), mp(W, 0), mp(W, D), mp(0, D)]
 
+    # Distribución interior exacta (52.25 m²):
+    # - Dormitorio máster al FRENTE (y=2.0→5.5), Baño máster + Vestidor ATRÁS (y=0.0→2.0)
+    # - Sala-comedor al centro (x=4.0→7.3) con ventilación cruzada
+    # - Baño social completo 4.0 m² atrás-derecha (x=7.3→9.5, y=0.0→1.8)
+    # - Cocina integrada al frente-derecha (x=7.3→9.5, y=1.8→5.5) con salida al garaje
     ambientes_spec = [
-        ("dormitorio_master", "Dormitorio máster", "habitacion", [(0, 0), (4.8, 0), (4.8, 2.0), (0, 2.0)]),
-        ("vestidor", "Vestidor", "servicio", [(0, 2.0), (1.8, 2.0), (1.8, D), (0, D)]),
-        ("bano_master", "Baño máster", "servicio", [(1.8, 2.0), (4.8, 2.0), (4.8, D), (1.8, D)]),
-        ("sala_comedor", "Sala — comedor", "social", [(4.8, 0), (9.4, 0), (9.4, 2.7), (4.8, 2.7)]),
-        ("cocina", "Cocina integrada", "servicio", [(9.4, 0), (W, 0), (W, 2.0), (9.4, 2.0)]),
-        ("bano_social", "Baño social (1/2)", "servicio", [(9.4, 2.0), (W, 2.0), (W, 3.0), (9.4, 3.0)]),
-        ("lavanderia", "Lavandería", "servicio", [(4.8, 3.0), (W, 3.0), (W, D), (4.8, D)]),
+        ("bano_master", "Baño máster", "servicio", [(0.0, 0.0), (2.3, 0.0), (2.3, 2.0), (0.0, 2.0)]),
+        ("vestidor", "Vestidor", "servicio", [(2.3, 0.0), (4.0, 0.0), (4.0, 2.0), (2.3, 2.0)]),
+        ("dormitorio_master", "Dormitorio máster", "habitacion", [(0.0, 2.0), (4.0, 2.0), (4.0, D), (0.0, D)]),
+        ("sala_comedor", "Sala — comedor", "social", [(4.0, 0.0), (7.3, 0.0), (7.3, D), (4.0, D)]),
+        ("bano_social", "Baño social", "servicio", [(7.3, 0.0), (W, 0.0), (W, 1.8), (7.3, 1.8)]),
+        ("cocina", "Cocina integrada", "servicio", [(7.3, 1.8), (W, 1.8), (W, D), (7.3, D)]),
     ]
     ambientes = [
         {
@@ -186,173 +267,199 @@ def map_program_esquina_p4(
 
     zona = _zona_edificable(bundle)
     huella = Polygon(huella_ring)
-    if not huella.within(zona.buffer(0.08)):
-        raise ValueError("Huella esquina P4 no cabe en zona edificable")
+    if not huella.within(zona.buffer(0.05)):
+        raise ValueError("Huella esquina P4 no cabe en zona edificable con retiros")
 
-    # Estacionamiento junto a P2 (frente 2→1 + medianera 3→2)
-    pad_frente = 1.35
-    a = (v2[0] + e32[0] * 0.8 + t_long[0] * 1.0, v2[1] + e32[1] * 0.8 + t_long[1] * 1.0)
-    b = (v2[0] + t_long[0] * 7.2, v2[1] + t_long[1] * 7.2)
-    c = (
-        b[0] + n_frente[0] * 6.5 + e32[0] * 2.0,
-        b[1] + n_frente[1] * 6.5 + e32[1] * 2.0,
+    # Áreas exteriores ordenadas y limpias:
+    # 1. Lavandería semicubierta en pasillo lateral oeste (recta P1–P4, retiro 1.50 m)
+    lav_poly = Polygon([mp(-1.35, 0.0), mp(-0.05, 0.0), mp(-0.05, 3.4), mp(-1.35, 3.4)]).intersection(
+        lote.buffer(-0.05)
     )
-    d = (
-        a[0] + n_frente[0] * 6.5 + e32[0] * 5.5,
-        a[1] + n_frente[1] * 6.5 + e32[1] * 5.5,
+    if lav_poly.geom_type == "MultiPolygon":
+        lav_poly = max(lav_poly.geoms, key=lambda g: g.area)
+
+    # 2. Dos plazas de garaje rectangulares en batería junto a P2 (sin cubierta)
+    compact_poly = Polygon([pk(0.30, 0.30), pk(2.80, 0.30), pk(2.80, 5.10), pk(0.30, 5.10)]).intersection(
+        lote
     )
-    park_zone = Polygon([a, b, c, d])
-    avail = park_zone.intersection(lote.difference(huella.buffer(0.15)))
-    if avail.is_empty or avail.area < 14:
-        raise ValueError(f"Zona estacionamiento P2 insuficiente ({avail.area:.1f} m²)")
-    if avail.geom_type == "MultiPolygon":
-        avail = max(avail.geoms, key=lambda g: g.area)
-
-    suv_poly, compact_poly = _split_parking_two(avail, v2, t_long, e32)
-    areas_exteriores: list[dict] = []
-
-    def _clip_ext(poly: Polygon) -> Polygon | None:
-        clipped = poly.intersection(lote.buffer(0.02))
-        if clipped.is_empty:
-            return None
-        if clipped.geom_type == "Polygon":
-            return clipped
-        return max(clipped.geoms, key=lambda g: g.area)
-
-    suv_c = _clip_ext(suv_poly)
-    compact_c = _clip_ext(compact_poly)
-    if suv_c is not None and suv_c.area >= 6:
-        areas_exteriores.append(
-            {
-                "id": "estacionamiento_suv",
-                "nombre": "Estacionamiento SUV",
-                "tipo": "exterior",
-                "vertices_m": _round_ring(list(suv_c.exterior.coords)[:-1]),
-            }
-        )
-    if compact_c is not None and compact_c.area >= 5:
-        areas_exteriores.append(
-            {
-                "id": "estacionamiento_compacto",
-                "nombre": "Estacionamiento compacto",
-                "tipo": "exterior",
-                "vertices_m": _round_ring(list(compact_c.exterior.coords)[:-1]),
-            }
-        )
-    if len(areas_exteriores) < 2:
-        areas_exteriores = [
-            {
-                "id": "estacionamiento_2_vehiculos",
-                "nombre": "Estacionamiento 2 vehículos",
-                "tipo": "exterior",
-                "vertices_m": _round_ring(list(avail.exterior.coords)[:-1]),
-            }
-        ]
-
-    porche = Polygon([mp(0, D), mp(6.5, D), mp(6.5, D + 1.0), mp(0, D + 1.0)]).intersection(lote)
-    if not porche.is_empty and porche.geom_type == "Polygon" and porche.area > 1.5:
-        areas_exteriores.append(
-            {
-                "id": "porche",
-                "nombre": "Porche sombreado",
-                "tipo": "exterior",
-                "vertices_m": _round_ring(list(porche.exterior.coords)[:-1]),
-            }
-        )
-
-    patio = Polygon([mp(W - 2.0, 0), mp(W, 0), mp(W, 1.2), mp(W - 2.0, 1.2)]).intersection(lote)
-    if not patio.is_empty and patio.geom_type == "Polygon" and patio.area > 1.0:
-        areas_exteriores.append(
-            {
-                "id": "patio_servicio",
-                "nombre": "Patio de servicio",
-                "tipo": "exterior",
-                "vertices_m": _round_ring(list(patio.exterior.coords)[:-1]),
-            }
-        )
-
-    porton = (
-        v2[0] + t_long[0] * 2.4 + n_frente[0] * pad_frente,
-        v2[1] + t_long[1] * 2.4 + n_frente[1] * pad_frente,
+    suv_poly = Polygon([pk(2.80, 0.30), pk(5.60, 0.30), pk(5.60, 5.50), pk(2.80, 5.50)]).intersection(
+        lote
     )
-    puerta = mp(5.5, D - 0.05)
+
+    # 3. Acceso peatonal pavimentado (gradas + rampa NPT +0.45 m) en retiro frontal 1.80 m
+    acceso_poly = Polygon([mp(4.20, D), mp(5.80, D), mp(5.80, D + 1.75), mp(4.20, D + 1.75)]).intersection(
+        lote
+    )
+
+    areas_exteriores = [
+        {
+            "id": "lavanderia",
+            "nombre": "Lavandería (pasillo P1–P4)",
+            "tipo": "exterior",
+            "vertices_m": _round_ring(list(lav_poly.exterior.coords)[:-1]),
+        },
+        {
+            "id": "estacionamiento_compacto",
+            "nombre": "Estacionamiento compacto",
+            "tipo": "exterior",
+            "vertices_m": _round_ring(list(compact_poly.exterior.coords)[:-1]),
+        },
+        {
+            "id": "estacionamiento_suv",
+            "nombre": "Estacionamiento SUV",
+            "tipo": "exterior",
+            "vertices_m": _round_ring(list(suv_poly.exterior.coords)[:-1]),
+        },
+        {
+            "id": "acceso_peatonal",
+            "nombre": "Acceso peatonal (rampa + gradas)",
+            "tipo": "exterior",
+            "vertices_m": _round_ring(list(acceso_poly.exterior.coords)[:-1]),
+        },
+    ]
+
+    # Puerta peatonal independiente proyectada sobre el lindero frontal 2→1
+    front_door_mid = mp(5.00, D)
+    s_peat = (front_door_mid[0] - v2[0]) * t_21[0] + (front_door_mid[1] - v2[1]) * t_21[1]
+
+    vanos = [
+        # Portón vehicular corredizo 5.40 m sobre cerramiento 2→1 junto a P2
+        _vano_rec(
+            "porton_vehicular",
+            "frente_largo_cerramiento",
+            pk(0.25, 0.0),
+            pk(5.65, 0.0),
+            "puerta",
+            "corredizo",
+            apertura=n_21,
+        ),
+        # Puerta peatonal independiente 1.10 m en cerramiento 2→1
+        _vano_rec(
+            "puerta_peatonal_calle",
+            "frente_largo_cerramiento",
+            pk(s_peat - 0.55, 0.0),
+            pk(s_peat + 0.55, 0.0),
+            "puerta",
+            "peatonal",
+            giro="izquierda",
+            apertura=n_21,
+        ),
+        # Puerta principal 1.00 m a Sala-Comedor (abre hacia adentro)
+        _vano_rec(
+            "puerta_principal",
+            "frente_largo",
+            mp(4.50, D),
+            mp(5.50, D),
+            "puerta",
+            "batiente",
+            giro="izquierda",
+            apertura=(-n[0], -n[1]),
+        ),
+        # Puerta Dormitorio máster 0.95 m (abre hacia el dormitorio)
+        _vano_rec(
+            "puerta_master",
+            "interior",
+            mp(4.0, 2.15),
+            mp(4.0, 3.10),
+            "puerta",
+            "batiente",
+            giro="izquierda",
+            apertura=(-u[0], -u[1]),
+        ),
+        # Puerta Baño máster accesible 0.90 m (abre hacia el baño, pegada a pared derecha)
+        _vano_rec(
+            "puerta_bano_master",
+            "interior",
+            mp(1.25, 2.0),
+            mp(2.15, 2.0),
+            "puerta",
+            "batiente",
+            giro="derecha",
+            apertura=(-n[0], -n[1]),
+        ),
+        # Puerta Vestidor 0.85 m (abre hacia el vestidor)
+        _vano_rec(
+            "puerta_vestidor",
+            "interior",
+            mp(2.90, 2.0),
+            mp(3.75, 2.0),
+            "puerta",
+            "batiente",
+            giro="derecha",
+            apertura=(-n[0], -n[1]),
+        ),
+        # Puerta Baño social 0.85 m (acceso discreto desde comedor, abre hacia el baño)
+        _vano_rec(
+            "puerta_bano_social",
+            "interior",
+            mp(7.3, 0.25),
+            mp(7.3, 1.10),
+            "puerta",
+            "batiente",
+            giro="izquierda",
+            apertura=u,
+        ),
+        # Puerta de servicio Cocina → Garaje 0.90 m
+        _vano_rec(
+            "puerta_servicio_cocina",
+            "este_garaje",
+            mp(W, 2.50),
+            mp(W, 3.40),
+            "puerta",
+            "batiente",
+            giro="izquierda",
+            apertura=(-u[0], -u[1]),
+        ),
+        # Ventanas (siempre a lo largo del muro)
+        _vano_rec("ventana_master", "frente_largo", mp(0.90, D), mp(3.10, D), "ventana", "ventana"),
+        _vano_rec("ventana_sala_frente", "frente_largo", mp(5.80, D), mp(7.10, D), "ventana", "ventana"),
+        _vano_rec("ventana_cocina_frente", "frente_largo", mp(7.70, D), mp(9.10, D), "ventana", "ventana"),
+        _vano_rec(
+            "ventana_sala_posterior",
+            "posterior",
+            mp(4.75, 0.0),
+            mp(6.55, 0.0),
+            "ventana",
+            "ventana_alta",
+        ),
+        _vano_rec(
+            "ventana_bano_master",
+            "posterior",
+            mp(0.70, 0.0),
+            mp(1.60, 0.0),
+            "ventana",
+            "ventana_alta",
+        ),
+        _vano_rec(
+            "ventana_bano_social",
+            "este_garaje",
+            mp(W, 0.50),
+            mp(W, 1.30),
+            "ventana",
+            "ventana_alta",
+        ),
+    ]
+
+    cisterna_pt = pk(3.00, 6.75)
 
     return {
         "implantacion": {
             "fachada_principal": "frente_largo_arista_2_1",
-            "anclaje": "esquina_p4_retiro_1_5m",
+            "anclaje": "esquina_p4_retiros_direccionales",
             "fachada_ancho_m": W,
             "profundidad_edificio_m": D,
-            "retiro_desde_esquina_p4_m": retiro_esquina_m,
-            "acceso_vehicular": "porton_frente_2_1_cerca_p2",
-            "estacionamiento": "2 vehículos junto a P2, sin cubierta",
+            "retiro_posterior_m": fr["retiro_post"],
+            "retiro_oeste_m": fr["retiro_oeste"],
+            "retiro_frontal_m": fr["retiro_front"],
+            "retiro_este_m": fr["retiro_este"],
+            "acceso_vehicular": "porton_corredizo_5_4m_frente_2_1_junto_p2",
+            "estacionamiento": "2 vehículos en batería junto a P2 (SUV + compacto), sin cubierta",
         },
         "huella_vertices_m": _round_ring(huella_ring),
         "ambientes": ambientes,
         "areas_exteriores": areas_exteriores,
-        "cisterna_centro_m": _round_ring([mp(W + 0.6, 0.8)])[0],
-        "vanos": [
-            {
-                "id": "puerta_principal",
-                "muro": "frente_largo",
-                "posicion_m": _round_ring([puerta])[0],
-                "ancho_m": 1.0,
-                "tipo": "puerta",
-                "giro": "izquierda",
-            },
-            {
-                "id": "porton_vehicular",
-                "muro": "frente_largo",
-                "posicion_m": _round_ring([porton])[0],
-                "ancho_m": 5.2,
-                "tipo": "puerta",
-                "giro": "derecha",
-            },
-            {
-                "id": "puerta_master",
-                "muro": "interior",
-                "posicion_m": _round_ring([mp(4.8, 1.1)])[0],
-                "ancho_m": 0.9,
-                "tipo": "puerta",
-                "giro": "derecha",
-            },
-            {
-                "id": "puerta_lavanderia",
-                "muro": "interior",
-                "posicion_m": _round_ring([mp(7.2, 3.0)])[0],
-                "ancho_m": 0.8,
-                "tipo": "puerta",
-                "giro": "izquierda",
-            },
-            {
-                "id": "ventana_master",
-                "muro": "medianera_o_posterior",
-                "posicion_m": _round_ring([mp(2.2, 0.1)])[0],
-                "ancho_m": 1.2,
-                "tipo": "ventana",
-            },
-            {
-                "id": "ventana_sala",
-                "muro": "frente_largo",
-                "posicion_m": _round_ring([mp(7.0, D)])[0],
-                "ancho_m": 2.2,
-                "tipo": "ventana",
-            },
-            {
-                "id": "ventana_cocina",
-                "muro": "frente_largo",
-                "posicion_m": _round_ring([mp(10.2, D)])[0],
-                "ancho_m": 1.5,
-                "tipo": "ventana",
-            },
-            {
-                "id": "ventana_bano_social",
-                "muro": "medianera_lateral",
-                "posicion_m": _round_ring([mp(W, 2.5)])[0],
-                "ancho_m": 0.6,
-                "tipo": "ventana",
-            },
-        ],
+        "cisterna_centro_m": [round(cisterna_pt[0], 3), round(cisterna_pt[1], 3)],
+        "vanos": vanos,
     }
 
 

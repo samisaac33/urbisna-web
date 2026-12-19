@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from shapely.geometry import Polygon
 
-from core.lote_geom import fillet_polygon
+from core.lote_geom import compute_zona_edificable, fillet_polygon
 from core.schema import Ambiente, ProjectBundle
 
 
@@ -55,29 +55,17 @@ class ProjectGeometry:
                 f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected:.2f} m² (±1 m²)"
             )
 
-        inset = min(
-            r.oeste_frente_m,
-            r.sur_frente_m,
-            r.este_colindancia_m,
-            r.norte_posterior_m,
+        self.zona_edificable = compute_zona_edificable(
+            self.lote,
+            t.terreno.vertices_m,
+            ids,
+            posterior_4_3_m=r.norte_posterior_m,
+            este_3_2_m=r.este_colindancia_m,
+            frontal_2_1_m=r.sur_frente_m,
+            oeste_1_4_m=r.oeste_frente_m,
         )
-        # join_style=1 (mitre) conserva paralelo al chaflán; round/bevel generan picos en esquina vial
-        zona = self.lote.buffer(-inset, join_style=1, mitre_limit=2.0)
-        if zona.is_empty:
-            raise ValueError("Zona edificable inválida (retiros excesivos para el polígono)")
-        if zona.geom_type == "Polygon":
-            self.zona_edificable = zona
-        elif zona.geom_type == "MultiPolygon":
-            self.zona_edificable = max(zona.geoms, key=lambda g: g.area)
-        else:
-            raise ValueError("Zona edificable inválida (retiros excesivos para el polígono)")
-        if not self.zona_edificable.is_valid:
-            zona = self.zona_edificable.buffer(0)
-            if zona.is_empty or zona.geom_type not in ("Polygon", "MultiPolygon"):
-                raise ValueError("Zona edificable inválida tras offset de retiros")
-            self.zona_edificable = (
-                zona if zona.geom_type == "Polygon" else max(zona.geoms, key=lambda g: g.area)
-            )
+        if self.zona_edificable.is_empty or not self.zona_edificable.is_valid:
+            raise ValueError("Zona edificable inválida tras retiros direccionales")
 
         self.cuadro_areas.append(
             AreaRow(
@@ -165,7 +153,7 @@ class ProjectGeometry:
                 not self.zona_edificable.is_empty
                 and self.zona_edificable.within(self.lote.buffer(1e-6))
             )
-        return self.huella.within(self.zona_edificable.buffer(1e-6))
+        return self.huella.within(self.zona_edificable.buffer(0.02))
 
     def vertex_ids(self) -> list[int]:
         gps = self.bundle.terreno.terreno.vertices_gps

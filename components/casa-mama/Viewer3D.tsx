@@ -38,6 +38,8 @@ const exteriorColor = (id: string) => {
   if (id.includes('suv')) return 0xffeb3b;
   if (id.includes('compacto')) return 0xffc107;
   if (id.includes('estacionamiento')) return 0xffd54f;
+  if (id.includes('lavanderia')) return 0x38bdf8;
+  if (id.includes('acceso')) return 0x94a3b8;
   if (id === 'porche') return 0xa1887f;
   if (id.includes('patio')) return 0x81c784;
   return 0xb0bec5;

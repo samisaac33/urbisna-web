@@ -124,13 +124,23 @@ class Vano(BaseModel):
     id: str
     muro: str
     posicion_m: tuple[float, float]
+    hasta_m: tuple[float, float] | None = None
+    sentido_apertura_m: tuple[float, float] | None = None
     ancho_m: float
     tipo: Literal["puerta", "ventana"]
+    subtipo: Literal["batiente", "corredizo", "peatonal", "ventana", "ventana_alta"] | None = None
     giro: Literal["izquierda", "derecha"] | None = None
 
     @field_validator("posicion_m", mode="before")
     @classmethod
     def _pair(cls, v: list) -> tuple[float, float]:
+        return tuple(float(x) for x in v)
+
+    @field_validator("hasta_m", "sentido_apertura_m", mode="before")
+    @classmethod
+    def _opt_pair(cls, v: list | None) -> tuple[float, float] | None:
+        if v is None:
+            return None
         return tuple(float(x) for x in v)
 
 
@@ -162,6 +172,10 @@ class ImplantacionConfig(BaseModel):
     anclaje: str | None = None
     fachada_ancho_m: float
     profundidad_edificio_m: float
+    retiro_posterior_m: float | None = None
+    retiro_oeste_m: float | None = None
+    retiro_frontal_m: float | None = None
+    retiro_este_m: float | None = None
     retiro_desde_esquina_p4_m: float | None = None
     retiro_desde_frente_largo_m: float | None = None
     retiro_desde_frente_corto_m: float | None = None

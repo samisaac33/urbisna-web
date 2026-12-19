@@ -28,6 +28,10 @@ def _sync_arquitectura_yaml() -> None:
     mapped = map_program_esquina_p4(bundle)
     with cfg.open(encoding="utf-8") as f:
         arq = yaml.safe_load(f)
+    arq["plano"]["nota"] = (
+        "Implantación esquina P4 (9.50×5.50 m); retiros: posterior 0.70 m, oeste 1.50 m, "
+        "frontal 1.80 m, este 0.00 m; garaje 2 vehículos junto a P2; lavandería pasillo P1–P4."
+    )
     arq["implantacion"] = mapped["implantacion"]
     arq["edificacion"] = {"huella_vertices_m": mapped["huella_vertices_m"]}
     arq["ambientes"] = mapped["ambientes"]
