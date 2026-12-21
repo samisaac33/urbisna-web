@@ -1,0 +1,40 @@
+plano:
+  mostrar_edificacion: false
+  escala: "1:50"
+  nota: "Plantilla genérica — sin implantación hasta el primer borrador."
+implantacion: null
+proyeccion_segundo_piso: false
+altura_entrepiso_m: 2.55
+espesor_muro_m: 0.15
+alero_proteccion_so_m: 0.6
+edificacion:
+  huella_vertices_m:
+    - [4.0, 3.0]
+    - [16.0, 3.0]
+    - [16.0, 9.0]
+    - [4.0, 9.0]
+ambientes: []
+areas_exteriores: []
+cisterna:
+  volumen_m3: 3.0
+  centro_m: [10.0, 10.5]
+  profundidad_m: 1.8
+vanos: []
+cubierta:
+  tipo: metalica
+  aguas: 1
+  pendiente_pct: 15.0
+  direccion_caida: posterior
+  lado_alto: frente
+  altura_libre_cielo_m: 2.55
+  altura_bajo_estructura_lado_bajo_m: 2.7
+  altura_bajo_estructura_lado_alto_m: 3.4
+  plenum_min_m: 0.15
+  alero_frontal_m: 0.6
+  alero_posterior_m: 0.4
+  alero_lateral_oeste_m: 0.3
+  alero_lateral_este_m: 0.3
+  cielo_raso: gypsum
+acabados:
+  nivel_constructivo: optimizado_viabilidad
+  cielo_raso_alcance: toda_la_vivienda

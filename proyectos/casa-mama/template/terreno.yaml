@@ -1,0 +1,40 @@
+proyecto:
+  nombre: "Nuevo proyecto"
+  ubicacion: "Manabí, Ecuador"
+  latitud: 0.0
+  longitud: 0.0
+  npt_sobre_rasante_m: 0.45
+
+# Lote placeholder (sin GPS). Se reemplaza desde la pestaña Lote.
+terreno:
+  vertices_m:
+    - [0.0, 0.0]
+    - [20.0, 0.0]
+    - [20.0, 12.0]
+    - [0.0, 12.0]
+  vertices_gps: []
+  aristas: []
+  chaflanes: []
+  area_esperada_m2: 240.0
+  frente_corto_m: 12.0
+  frente_largo_m: 20.0
+  orientacion_frente_corto: "N"
+  orientacion_frente_largo: "E"
+
+retiros:
+  oeste_frente_m: 0.0
+  sur_frente_m: 0.0
+  este_colindancia_m: 0.0
+  norte_posterior_m: 0.0
+  observacion: "Defina retiros en la pestaña Lote."
+
+cerramiento:
+  perimetro_ml: 64.0
+  frentes_esquineros_ml: 32.0
+  altura_m: 2.2
+
+sismo:
+  norma: "NEC-SE-DS"
+  zona: "VI"
+  aceleracion_z_g: 0.5
+  tipo_suelo: "M4"

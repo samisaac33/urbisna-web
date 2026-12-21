@@ -9,6 +9,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
 from pydantic import BaseModel, Field
 
 _DEFAULT_TEMPLATE = Path(__file__).resolve().parents[1]
@@ -151,28 +152,43 @@ def clone_from_template(name: str, slug: str | None) -> dict:
     projects_dir().mkdir(parents=True, exist_ok=True)
     dest.mkdir()
     tpl = template_root()
+    generic = tpl / "template"
     try:
-        shutil.copytree(tpl / "config", dest / "config")
+        dest_cfg = dest / "config"
+        dest_cfg.mkdir()
+        for name in (
+            "ai_pricing.json",
+            "ai_system_prefix.md",
+            "ai_instruction_refine_prefix.md",
+            "apus_manabi.yaml",
+            "estructura.yaml",
+            "mep.yaml",
+        ):
+            src = tpl / "config" / name
+            if src.is_file():
+                shutil.copy2(src, dest_cfg / name)
+        for yml in ("terreno.yaml", "arquitectura.yaml"):
+            g = generic / yml
+            src = g if g.is_file() else tpl / "config" / yml
+            shutil.copy2(src, dest_cfg / yml)
+        terreno_path = dest_cfg / "terreno.yaml"
+        try:
+            data = yaml.safe_load(terreno_path.read_text(encoding="utf-8")) or {}
+            data.setdefault("proyecto", {})["nombre"] = clean_name
+            terreno_path.write_text(
+                yaml.dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8"
+            )
+        except Exception:
+            pass
         (dest / "data").mkdir()
-        state = tpl / "data" / "discipline_state.json"
-        if state.is_file():
-            shutil.copy2(state, dest / "data" / "discipline_state.json")
-        pub = dest / "public"
-        bundled = bundle_public()
-        if bundled.is_dir():
-            shutil.copytree(bundled, pub)
-        else:
-            live = casa_mama_paths().public
-            if live.is_dir() and any(live.iterdir()):
-                shutil.copytree(live, pub)
-            else:
-                pub.mkdir()
-        (dest / "output").mkdir(exist_ok=True)
+        (dest / "public").mkdir()
+        (dest / "output").mkdir()
         meta = {
             "slug": s,
             "name": clean_name,
             "createdAt": datetime.now(timezone.utc).isoformat(),
-            "template": "casa-mama",
+            "template": "generic",
+            "kickoff": True,
         }
         (dest / "meta.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
@@ -180,4 +196,4 @@ def clone_from_template(name: str, slug: str | None) -> dict:
     except Exception:
         shutil.rmtree(dest, ignore_errors=True)
         raise
-    return {**meta, "template": False, "hasCover": _cover_exists(dest / "public")}
+    return {**meta, "template": False, "kickoff": True, "hasCover": False}

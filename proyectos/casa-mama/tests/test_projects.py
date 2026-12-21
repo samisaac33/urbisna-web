@@ -26,7 +26,13 @@ def test_clone_copies_yaml(tmp_path, monkeypatch):
     dest = tmp_path / "projects" / "lote-el-sol"
     assert (dest / "config" / "arquitectura.yaml").is_file()
     assert (dest / "config" / "terreno.yaml").is_file()
-    assert json.loads((dest / "meta.json").read_text())["name"] == "Lote El Sol"
+    arq = (dest / "config" / "arquitectura.yaml").read_text(encoding="utf-8")
+    assert "vestidor" not in arq
+    assert "mostrar_edificacion: false" in arq
+    assert not (dest / "public" / "A01_planta_arquitectonica.svg").exists()
+    meta = json.loads((dest / "meta.json").read_text())
+    assert meta["name"] == "Lote El Sol"
+    assert meta.get("template") == "generic"
 
     paths = resolve_project("lote-el-sol")
     assert paths.root == dest
