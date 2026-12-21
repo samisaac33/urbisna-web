@@ -327,7 +327,7 @@ export async function generateDisciplineJson(params: {
   if (params.refineContextJson) {
     blocks.push('REFINAMIENTO_PREVIO_JSON:', params.refineContextJson);
     blocks.push(
-      'OBLIGATORIO: si REFINAMIENTO_PREVIO_JSON incluye vanos_eliminar o ambientes_eliminar en acciones_sugeridas o texto, repórtalos en las arrays homónimas del JSON de salida (no solo en notas).',
+      'OBLIGATORIO: copia acciones_sugeridas a `operaciones` (quitar_hoja_puerta, fusionar_ambientes, cubrir_exteriores). Deja ambientes y vanos vacíos. No inventes vértices.',
     );
   }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);

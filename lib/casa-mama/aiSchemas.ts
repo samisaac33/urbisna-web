@@ -49,6 +49,20 @@ export const SCHEMA_ARQUITECTONICO: Schema = {
       type: Type.ARRAY,
       items: { type: Type.STRING },
     },
+    operaciones: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['tipo'],
+        properties: {
+          tipo: { type: Type.STRING },
+          ids: { type: Type.ARRAY, items: { type: Type.STRING } },
+          destino_id: { type: Type.STRING },
+          origen_id: { type: Type.STRING },
+          nota: { type: Type.STRING },
+        },
+      },
+    },
   },
 };
 

@@ -1,10 +1,13 @@
 import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
 
+type ArchOp = { tipo: string; ids?: string[]; destino_id?: string; origen_id?: string };
+
 type ArchPayload = Record<string, unknown> & {
   vanos_eliminar?: string[];
   ambientes_eliminar?: string[];
   vanos?: unknown[];
   ambientes?: unknown[];
+  operaciones?: ArchOp[];
 };
 
 function normalizeTipo(tipo: string): string {
@@ -63,5 +66,42 @@ export function mergeRefineIntoArchitecturalPayload(
 
   if (vanos.size) out.vanos_eliminar = [...vanos];
   if (ambientes.size) out.ambientes_eliminar = [...ambientes];
+
+  const ops: ArchOp[] = [...((out.operaciones as ArchOp[] | undefined) ?? [])];
+  for (const acc of refine.acciones_sugeridas ?? []) {
+    const t = normalizeTipo(acc.tipo);
+    const ids = acc.ids ?? [];
+    if (
+      t === 'quitar_hoja_puerta' ||
+      t === 'quitar_puerta' ||
+      t === 'vanos_eliminar' ||
+      t.includes('vanos_eliminar')
+    ) {
+      ops.push({ tipo: 'quitar_hoja_puerta', ids });
+    } else if (t.includes('fusionar') || t === 'ambientes_eliminar') {
+      ops.push({
+        tipo: 'fusionar_ambientes',
+        ids,
+        destino_id: 'dormitorio_master',
+        origen_id: ids[0],
+      });
+    } else if (t.includes('cubrir') || t.includes('cubierta')) {
+      ops.push({
+        tipo: 'cubrir_exteriores',
+        ids: ids.length ? ids : ['estacionamiento_suv', 'estacionamiento_compacto'],
+      });
+    }
+  }
+  const blob = `${refine.instruccion_compilada}\n${refine.traduccion_tecnica}`.toLowerCase();
+  if (
+    (blob.includes('cubierta') || blob.includes('cubrir')) &&
+    (blob.includes('garaje') || blob.includes('estacionamiento'))
+  ) {
+    ops.push({
+      tipo: 'cubrir_exteriores',
+      ids: ['estacionamiento_suv', 'estacionamiento_compacto'],
+    });
+  }
+  if (ops.length) out.operaciones = ops;
   return out;
 }
