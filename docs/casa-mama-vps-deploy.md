@@ -45,6 +45,12 @@ curl -s https://studio.urbisna.com/health
 |----------|--------|
 | `CASA_MAMA_STUDIO_API_URL` | `https://studio.urbisna.com` |
 | `CASA_MAMA_STUDIO_SECRET` | mismo que `STUDIO_API_SECRET` |
+
+### Borrador arquitectónico (A01)
+
+Tras desplegar cambios nuevos en el repo, reconstruya la imagen Docker en el VPS (`docker compose build studio && docker compose up -d`).
+
+La IA arquitectónica escribe en **`/v1/draft/arquitectura/*`** sin tocar el config oficial hasta **promote**. Artefactos de borrador: `GET /v1/artifacts/drafts/arquitectura/A01_planta_arquitectonica.svg`.
 | `GEMINI_API_KEY` | clave Google |
 
 Redeploy **Production**.

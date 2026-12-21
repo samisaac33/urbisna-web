@@ -75,6 +75,9 @@ export async function runStudioCli(
     if (subcommand === 'build') {
       return remoteStudioBuild(parseBuildScope(flags));
     }
+    if (subcommand === 'draft-arch') {
+      throw new Error('Use draftArquitectura.ts para borrador arquitectónico en modo remoto');
+    }
     throw new Error(`Comando studio remoto no soportado: ${subcommand}`);
   }
 

@@ -41,6 +41,14 @@ export const SCHEMA_ARQUITECTONICO: Schema = {
       },
     },
     notas: { type: Type.STRING },
+    ambientes_eliminar: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    vanos_eliminar: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
   },
 };
 
