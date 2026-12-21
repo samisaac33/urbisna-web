@@ -1,4 +1,4 @@
-import { refineUserInstruction } from '@/lib/casa-mama/aiRouter';
+import { refineUserInstruction, type UiProfileKey } from '@/lib/casa-mama/aiRouter';
 import {
   assertCanSpend,
   appendLedgerEntry,
@@ -32,6 +32,7 @@ export async function POST(request: Request) {
   const body = (await request.json()) as {
     disciplina: DisciplineId;
     instruccion: string;
+    perfil?: UiProfileKey;
   };
 
   if (!VALID.includes(body.disciplina)) {
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       discipline: body.disciplina,
       userInstruction: body.instruccion.trim(),
       projectContextJson,
+      uiProfile: body.perfil,
     });
     const costUsd = computeCostUsd(result.model, result.usageMetadata);
     assertCanSpend(costUsd);

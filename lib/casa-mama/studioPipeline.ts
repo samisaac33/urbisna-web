@@ -20,6 +20,9 @@ import {
   buildDraftArquitecturaA01,
   verifyDraftArquitectura,
 } from '@/lib/casa-mama/draftArquitectura';
+import { mergeRefineIntoArchitecturalPayload } from '@/lib/casa-mama/mergeRefinePayload';
+import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
+import { planSheetToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 
@@ -43,10 +46,16 @@ export async function runStudioDiscipline(params: {
   uiProfile: UiProfileKey;
   forceNeonPrecision?: boolean;
   projectContextJson?: string;
+  refinePayload?: InstructionRefinePayload | null;
+  planSheet?: PlanSheetId;
 }): Promise<StudioRunResult> {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
   assertCanSpend(0);
+
+  const refineJson = params.refinePayload
+    ? JSON.stringify(params.refinePayload)
+    : undefined;
 
   const gen = await generateDisciplineJson({
       discipline: params.discipline,
@@ -54,6 +63,7 @@ export async function runStudioDiscipline(params: {
       uiProfile: params.uiProfile,
       forceNeonPrecision: params.forceNeonPrecision,
       projectContextJson: params.projectContextJson,
+      refineContextJson: refineJson,
   });
 
   const costUsd = computeCostUsd(gen.model, gen.usageMetadata);
@@ -72,17 +82,27 @@ export async function runStudioDiscipline(params: {
     gen.usageMetadata,
   );
 
+  let appliedJson: unknown = gen.json;
+  if (params.discipline === 'arquitectonico') {
+    appliedJson = mergeRefineIntoArchitecturalPayload(gen.json, params.refinePayload);
+  }
+
   fs.mkdirSync(CASA_MAMA_DATA, { recursive: true });
   const jsonPath = path.join(CASA_MAMA_DATA, `incoming_${params.discipline}.json`);
-  fs.writeFileSync(jsonPath, JSON.stringify(gen.json, null, 2), 'utf-8');
+  fs.writeFileSync(jsonPath, JSON.stringify(appliedJson, null, 2), 'utf-8');
+
+  const buildScope = planSheetToBuildScope(
+    params.planSheet ?? 'all',
+    params.discipline,
+  );
 
   if (params.discipline === 'arquitectonico') {
-    await applyDraftArquitectura(gen.json);
+    await applyDraftArquitectura(appliedJson);
     await buildDraftArquitecturaA01();
     const ver = await verifyDraftArquitectura();
     return {
       disciplina: params.discipline,
-      json: gen.json,
+      json: appliedJson,
       mock: gen.mock,
       lastCostUsd: costUsd,
       accumulatedUsd: accumulatedUsd(),
@@ -105,14 +125,14 @@ export async function runStudioDiscipline(params: {
 
   let buildOk = true;
   try {
-    await runStudioCli('build', ['--scope', params.discipline]);
+    await runStudioCli('build', ['--scope', buildScope]);
   } catch {
     buildOk = false;
   }
 
   return {
     disciplina: params.discipline,
-    json: gen.json,
+    json: appliedJson,
     mock: gen.mock,
     lastCostUsd: costUsd,
     accumulatedUsd: accumulatedUsd(),

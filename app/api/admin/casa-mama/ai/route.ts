@@ -3,6 +3,8 @@ import { BudgetCapError } from '@/lib/casa-mama/costTracker';
 import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
 import type { UiProfileKey } from '@/lib/casa-mama/aiRouter';
 import { runStudioDiscipline } from '@/lib/casa-mama/studioPipeline';
+import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
+import type { PlanSheetId } from '@/lib/casa-mama/planSheets';
 import fs from 'fs';
 import path from 'path';
 import { ensureCasaMamaRuntime, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
@@ -28,6 +30,8 @@ export async function POST(request: Request) {
     instruccion: string;
     perfil?: UiProfileKey;
     forceNeonPrecision?: boolean;
+    refinePayload?: InstructionRefinePayload | null;
+    planSheet?: PlanSheetId;
   };
 
   if (!VALID.includes(body.disciplina)) {
@@ -62,6 +66,8 @@ export async function POST(request: Request) {
       uiProfile: body.perfil ?? 'economy_hydrogen',
       forceNeonPrecision: body.forceNeonPrecision,
       projectContextJson,
+      refinePayload: body.refinePayload ?? null,
+      planSheet: body.planSheet,
     });
     return Response.json(result);
   } catch (e) {
