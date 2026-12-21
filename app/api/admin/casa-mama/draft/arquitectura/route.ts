@@ -1,4 +1,5 @@
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import {
   discardDraftArquitectura,
   getDraftArchStatus,
@@ -11,17 +12,16 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-  await ensureCasaMamaRuntime();
-  refreshPathConstants();
-  const status = await getDraftArchStatus();
-  return Response.json(status);
+  return withStudioRequest(request, async () => {
+    await ensureCasaMamaRuntime();
+    refreshPathConstants();
+    const status = await getDraftArchStatus();
+    return Response.json(status);
+  });
 }
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
+  return withStudioRequest(request, async () => {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
@@ -40,4 +40,5 @@ export async function POST(request: Request) {
     return Response.json({ ok: true, action: 'discard' });
   }
   return jsonError('action debe ser promote o discard', 400);
+  });
 }

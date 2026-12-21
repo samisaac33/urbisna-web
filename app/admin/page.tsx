@@ -113,10 +113,10 @@ export default function AdminPage() {
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-bold">Urbisna Admin</h1>
             <Link
-              href="/admin/casa-mama"
+              href="/admin/estudio"
               className="text-sm text-cyan-400 hover:text-cyan-300"
             >
-              Casa Mamá (BIM)
+              Estudio IA
             </Link>
           </div>
           <div className="flex items-center gap-4">

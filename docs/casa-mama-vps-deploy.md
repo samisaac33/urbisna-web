@@ -57,7 +57,9 @@ Redeploy **Production**.
 
 ## 3. Probar
 
-`/admin/casa-mama` → Estudio IA → instrucción corta → no debe aparecer error de motor Python.
+`/admin/estudio` → dashboard de proyectos → `/admin/estudio/casa-mama` (o un clon). `/admin/casa-mama` redirige al mismo sitio.
+
+Los clones viven en el volumen Docker `/data/projects` (no hace falta env nueva en Vercel). Tras este cambio: `git pull` y `docker compose build studio && docker compose up -d`.
 
 ## Actualizar tras cambios en Git
 

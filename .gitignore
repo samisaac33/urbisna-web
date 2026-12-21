@@ -54,5 +54,6 @@ proyectos/casa-mama/output/
 proyectos/casa-mama/data/ai_cost_ledger.json
 proyectos/casa-mama/data/ai_budget.json
 proyectos/casa-mama/data/snapshots/
+tmp/studio-projects/
 *.egg-info/
 .mypy_cache/

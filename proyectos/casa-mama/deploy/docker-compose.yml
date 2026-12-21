@@ -9,8 +9,10 @@ services:
       CASA_MAMA_ROOT: /app/proyectos/casa-mama
       CASA_MAMA_DATA_DIR: /data/casa-mama
       CASA_MAMA_PUBLIC_DIR: /data/casa-mama/public
+      STUDIO_PROJECTS_DIR: /data/projects
     volumes:
       - studio-data:/data/casa-mama
+      - studio-projects:/data/projects
     networks:
       - studio-net
 
@@ -33,6 +35,7 @@ services:
 
 volumes:
   studio-data:
+  studio-projects:
   caddy-data:
   caddy-config:
 

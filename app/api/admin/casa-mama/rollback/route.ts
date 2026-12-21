@@ -1,4 +1,5 @@
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import { restoreSnapshot } from '@/lib/casa-mama/snapshots';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
@@ -8,9 +9,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
@@ -23,4 +22,5 @@ export async function POST(request: Request) {
   await runStudioCli('build', ['--scope', 'all']);
 
   return Response.json({ ok: true, snapshotId: body.snapshotId });
+  });
 }

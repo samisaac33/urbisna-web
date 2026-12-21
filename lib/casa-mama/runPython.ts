@@ -9,8 +9,23 @@ import {
   remoteStudioBuild,
   remoteStudioVerify,
 } from '@/lib/casa-mama/studioRemote';
+import { DEFAULT_STUDIO_SLUG, getStudioProject } from '@/lib/casa-mama/studioProject';
+import { localProjectRoot } from '@/lib/casa-mama/studioProjects';
 
 const execFileAsync = promisify(execFile);
+
+function projectCliEnv(): Record<string, string> {
+  const slug = getStudioProject();
+  if (slug === DEFAULT_STUDIO_SLUG) {
+    return { CASA_MAMA_PUBLIC_DIR: getPublicCasaMamaDir() };
+  }
+  const proj = localProjectRoot(slug);
+  return {
+    CASA_MAMA_PROJECT_ROOT: proj,
+    CASA_MAMA_DATA_DIR: path.join(proj, 'data'),
+    CASA_MAMA_PUBLIC_DIR: path.join(proj, 'public'),
+  };
+}
 
 export async function runCasaMamaPython(
   args: string[],
@@ -27,7 +42,7 @@ export async function runCasaMamaPython(
       env: {
         ...process.env,
         PYTHONPATH: path.join(root, 'src'),
-        CASA_MAMA_PUBLIC_DIR: getPublicCasaMamaDir(),
+        ...projectCliEnv(),
       },
     });
     return { stdout, stderr };

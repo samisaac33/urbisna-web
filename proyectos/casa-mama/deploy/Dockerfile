@@ -18,6 +18,7 @@ COPY public/casa-mama /app/public/casa-mama
 ENV CASA_MAMA_ROOT=/app/proyectos/casa-mama
 ENV CASA_MAMA_DATA_DIR=/data/casa-mama
 ENV CASA_MAMA_PUBLIC_DIR=/data/casa-mama/public
+ENV STUDIO_PROJECTS_DIR=/data/projects
 ENV PYTHONUNBUFFERED=1
 
 COPY proyectos/casa-mama/deploy/docker-entrypoint.sh /docker-entrypoint.sh

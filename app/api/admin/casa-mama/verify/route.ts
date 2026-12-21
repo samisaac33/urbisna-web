@@ -1,4 +1,4 @@
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
@@ -7,9 +7,7 @@ export const runtime = 'nodejs';
 export const maxDuration = 120;
 
 export async function GET(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
@@ -18,4 +16,5 @@ export async function GET(request: Request) {
     alertas: Array<Record<string, unknown>>;
   };
   return Response.json(result);
+  });
 }

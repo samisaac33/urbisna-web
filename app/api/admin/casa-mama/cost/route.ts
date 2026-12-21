@@ -6,7 +6,8 @@ import {
   summaryByDiscipline,
   summaryByModel,
 } from '@/lib/casa-mama/costTracker';
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import { isMockMode } from '@/lib/casa-mama/aiRouter';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
@@ -14,9 +15,7 @@ import { refreshPathConstants } from '@/lib/casa-mama/paths';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
@@ -36,12 +35,11 @@ export async function GET(request: Request) {
     byModel: summaryByModel(ledger),
     entries: ledger.entries.slice(-50).reverse(),
   });
+  });
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
@@ -53,4 +51,5 @@ export async function PATCH(request: Request) {
   budget.capUsd = Math.round(body.capUsd * 100) / 100;
   saveBudget(budget);
   return Response.json({ ok: true, capUsd: budget.capUsd });
+  });
 }

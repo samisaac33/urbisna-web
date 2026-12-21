@@ -14,12 +14,14 @@ export function AdminStaticImage({
   alt,
   className,
   revision = 0,
+  projectSlug,
 }: {
   file: string;
   alt: string;
   className?: string;
   /** Incrementar tras IA, rollback o aplicar borrador para forzar recarga. */
   revision?: number;
+  projectSlug?: string;
 }) {
   const [src, setSrc] = useState<string | null>(null);
 
@@ -32,7 +34,10 @@ export function AdminStaticImage({
         revision > 0
           ? `${casaMamaStaticUrl(file)}?v=${revision}`
           : casaMamaStaticUrl(file);
-      const r = await adminFetch(url);
+      const r = await adminFetch(
+        url,
+        projectSlug ? { headers: { 'X-Studio-Project': projectSlug } } : undefined,
+      );
       if (cancelled || !r.ok) return;
       const blob = await r.blob();
       objectUrl = URL.createObjectURL(blob);
@@ -42,7 +47,7 @@ export function AdminStaticImage({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file, revision]);
+  }, [file, revision, projectSlug]);
 
   if (!src) {
     return (
