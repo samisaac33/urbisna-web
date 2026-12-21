@@ -75,6 +75,7 @@ export async function POST(request: Request) {
         candidatesTokenCount: result.usageMetadata.candidatesTokenCount ?? 0,
         thoughtsTokenCount: result.usageMetadata.thoughtsTokenCount ?? 0,
         mock: result.mock,
+        costUsd,
       },
       result.usageMetadata,
     );
