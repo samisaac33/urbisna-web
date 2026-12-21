@@ -4,7 +4,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
-import { Bot, Loader2, RotateCcw, Wrench } from 'lucide-react';
+import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
+import {
+  PLAN_SHEET_OPTIONS,
+  defaultPlanSheetForDiscipline,
+  type PlanSheetId,
+} from '@/lib/casa-mama/planSheets';
+import { Bot, ChevronDown, Loader2, RotateCcw, Wrench } from 'lucide-react';
 
 type UiProfileKey = 'precision_neon_high' | 'tweak_neon_medium' | 'economy_hydrogen';
 
@@ -46,12 +52,25 @@ export default function EstudioIaPanel({
   const [instruccionCompilada, setInstruccionCompilada] = useState<string | null>(null);
   const [refineAdvertencias, setRefineAdvertencias] = useState<string[]>([]);
   const [refinePeticiones, setRefinePeticiones] = useState<string[]>([]);
+  const [refinePayload, setRefinePayload] = useState<InstructionRefinePayload | null>(null);
+  const [planSheet, setPlanSheet] = useState<PlanSheetId>(() =>
+    defaultPlanSheetForDiscipline(disciplina),
+  );
+  const [appliedJson, setAppliedJson] = useState<string | null>(null);
+  const [showJson, setShowJson] = useState(false);
 
   const clearRefine = () => {
     setInstruccionCompilada(null);
     setRefineAdvertencias([]);
     setRefinePeticiones([]);
+    setRefinePayload(null);
   };
+
+  useEffect(() => {
+    setPlanSheet(defaultPlanSheetForDiscipline(disciplina));
+    clearRefine();
+    setAppliedJson(null);
+  }, [disciplina]);
 
   const loadSnapshots = useCallback(async () => {
     const r = await adminFetch('/api/admin/casa-mama/snapshots');
@@ -77,17 +96,14 @@ export default function EstudioIaPanel({
   const runRefine = async (raw: string) => {
     const r = await adminFetch('/api/admin/casa-mama/ai/refine', {
       method: 'POST',
-      body: JSON.stringify({ disciplina, instruccion: raw }),
+      body: JSON.stringify({ disciplina, instruccion: raw, perfil }),
     });
     const j = await r.json();
     if (!r.ok) {
       throw new Error(j.error ?? 'No se pudo refinar la instrucción');
     }
-    const refined = j.refined as {
-      instruccion_compilada: string;
-      advertencias?: string[];
-      peticiones?: string[];
-    };
+    const refined = j.refined as InstructionRefinePayload;
+    setRefinePayload(refined);
     setInstruccionCompilada(refined.instruccion_compilada);
     setRefineAdvertencias(refined.advertencias ?? []);
     setRefinePeticiones(refined.peticiones ?? []);
@@ -123,6 +139,8 @@ export default function EstudioIaPanel({
           instruccion: text,
           perfil,
           forceNeonPrecision: disciplina === 'estructural' && autoFix,
+          refinePayload: refinePayload,
+          planSheet,
         }),
       });
       setLoading(false);
@@ -138,6 +156,10 @@ export default function EstudioIaPanel({
           ? 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.'
           : null,
       );
+      if (j.json) {
+        setAppliedJson(JSON.stringify(j.json, null, 2));
+        setShowJson(true);
+      }
       clearRefine();
       loadSnapshots();
       onSuccess?.();
@@ -236,6 +258,21 @@ export default function EstudioIaPanel({
       )}
 
       <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
+        Plano a generar / regenerar
+      </label>
+      <select
+        className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm text-white"
+        value={planSheet}
+        onChange={(e) => setPlanSheet(e.target.value as PlanSheetId)}
+      >
+        {PLAN_SHEET_OPTIONS.map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+
+      <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
         Perfil de modelo
       </label>
       <select
@@ -287,6 +324,26 @@ export default function EstudioIaPanel({
         <p className="mb-3 rounded border border-emerald-900/50 bg-emerald-950/30 p-2 text-xs text-emerald-100">
           {draftNote}
         </p>
+      )}
+
+      {appliedJson && (
+        <div className="mb-3 rounded-lg border border-slate-700 bg-slate-950/60">
+          <button
+            type="button"
+            className="flex w-full items-center justify-between px-2 py-2 text-left text-[11px] font-semibold uppercase text-slate-400"
+            onClick={() => setShowJson((v) => !v)}
+          >
+            JSON aplicado al motor
+            <ChevronDown
+              className={`h-3 w-3 transition ${showJson ? 'rotate-180' : ''}`}
+            />
+          </button>
+          {showJson && (
+            <pre className="max-h-48 overflow-auto border-t border-slate-800 p-2 text-[10px] text-cyan-100/90">
+              {appliedJson}
+            </pre>
+          )}
+        </div>
       )}
 
       {alertas.length > 0 && (

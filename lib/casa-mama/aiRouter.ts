@@ -220,9 +220,16 @@ export async function refineUserInstruction(params: {
   discipline: DisciplineId;
   userInstruction: string;
   projectContextJson?: string;
+  uiProfile?: UiProfileKey;
 }): Promise<RefineInstructionResult> {
-  const model = 'gemini-4-hydrogen';
-  const thinkingLevel = 'medium';
+  const useNeon =
+    params.uiProfile === 'precision_neon_high' || params.uiProfile === 'tweak_neon_medium';
+  const model = useNeon ? 'gemini-4-neon' : 'gemini-4-hydrogen';
+  const thinkingLevel = useNeon
+    ? params.uiProfile === 'precision_neon_high'
+      ? 'high'
+      : 'medium'
+    : 'medium';
 
   if (isMockMode()) {
     return {
@@ -286,6 +293,7 @@ export async function generateDisciplineJson(params: {
   uiProfile: UiProfileKey;
   projectContextJson?: string;
   forceNeonPrecision?: boolean;
+  refineContextJson?: string;
 }): Promise<GenerateDisciplineResult> {
   const profile = resolveProfile(
     params.uiProfile,
@@ -310,14 +318,20 @@ export async function generateDisciplineJson(params: {
 
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
   const systemPrefix = getSystemInstructionPrefix();
-  const userBlock = [
+  const blocks = [
     `DISCIPLINA_ACTIVA: ${params.discipline}`,
     `PERFIL: ${profile.id}`,
     'CONTEXTO_PROYECTO_JSON:',
     params.projectContextJson ?? '{}',
-    'INSTRUCCION_ADMINISTRADOR:',
-    params.userInstruction,
-  ].join('\n\n');
+  ];
+  if (params.refineContextJson) {
+    blocks.push('REFINAMIENTO_PREVIO_JSON:', params.refineContextJson);
+    blocks.push(
+      'OBLIGATORIO: si REFINAMIENTO_PREVIO_JSON incluye vanos_eliminar o ambientes_eliminar en acciones_sugeridas o texto, repórtalos en las arrays homónimas del JSON de salida (no solo en notas).',
+    );
+  }
+  blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);
+  const userBlock = blocks.join('\n\n');
 
   const response = await ai.models.generateContent({
     model: profile.model,

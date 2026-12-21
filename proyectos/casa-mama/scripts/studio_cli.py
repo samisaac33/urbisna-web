@@ -15,7 +15,7 @@ sys.path.insert(0, str(SRC))
 
 from core.geometry import ProjectGeometry  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
-from modules import arquitectura_cad, estructura, export_web, mep, presupuesto  # noqa: E402
+from modules import arquitectura_cad, estructura, export_web, mep, presupuesto, ubicacion_solar  # noqa: E402
 
 DATA = ROOT / "data"
 STATE_PATH = DATA / "discipline_state.json"
@@ -124,35 +124,136 @@ def cmd_draft_arch(args: argparse.Namespace) -> int:
     return 1
 
 
+def _expand_scopes(scope_arg: str) -> set[str]:
+    raw = {s.strip().lower() for s in scope_arg.split(",") if s.strip()}
+    if not raw or "all" in raw:
+        return {"all"}
+    expanded: set[str] = set()
+    for s in raw:
+        if s in ("arquitectonico", "a01"):
+            expanded.add("a01")
+        elif s in ("estructural", "e01", "e02"):
+            expanded.add("estructural")
+        elif s in ("electrico", "el01"):
+            expanded.add("electrico")
+        elif s in ("hidrosanitario", "hs01"):
+            expanded.add("hidrosanitario")
+        elif s in ("presupuesto", "p01"):
+            expanded.add("presupuesto")
+        elif s in ("u00", "ubicacion"):
+            expanded.add("u00")
+        elif s == "project_data":
+            expanded.add("project_data")
+        else:
+            expanded.add(s)
+    return expanded
+
+
+def _copy_outfile_to_public(name: str) -> None:
+    import shutil
+
+    src = OUT / name
+    if src.is_file():
+        PUBLIC.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, PUBLIC / name)
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     import shutil
 
+    scopes = _expand_scopes(args.scope or "all")
     bundle = ProjectBundle.load()
     geom = ProjectGeometry(bundle)
     OUT.mkdir(parents=True, exist_ok=True)
-    pres = presupuesto.generate(geom, OUT)
-    arquitectura_cad.generate(geom, OUT)
-    estructura.generate(geom, OUT)
-    mep.generate(geom, OUT)
-    export_web.generate(geom, OUT / "project_data.json", presupuesto_data=pres["data"])
+
+    pres_data: dict | None = None
+    generated_files: list[str] = []
+
+    if scopes == {"all"} or "presupuesto" in scopes or "project_data" in scopes:
+        pres = presupuesto.generate(geom, OUT)
+        pres_data = pres["data"]
+        generated_files.extend(
+            [
+                "P01_presupuesto_viabilidad.pdf",
+                "P01_presupuesto_viabilidad.csv",
+                "planilla_hierros.xlsx",
+            ]
+        )
+
+    if scopes == {"all"} or "u00" in scopes:
+        ubicacion_solar.generate(geom, OUT)
+        generated_files.extend(
+            ["U00_ubicacion_asoleamiento.pdf", "U00_ubicacion_asoleamiento.png"]
+        )
+
+    if scopes == {"all"} or "a01" in scopes:
+        arquitectura_cad.generate(geom, OUT)
+        generated_files.extend(
+            [
+                "A01_planta_arquitectonica.svg",
+                "A01_planta_arquitectonica.pdf",
+                "A01_planta_arquitectonica.dxf",
+                "A01_planta_arquitectonica.png",
+            ]
+        )
+
+    if scopes == {"all"} or "estructural" in scopes:
+        estructura.generate(geom, OUT)
+        generated_files.extend(
+            [
+                "E01_cimentacion.svg",
+                "E01_cimentacion.pdf",
+                "E01_cimentacion.dxf",
+                "E02_estructura_cubierta.svg",
+                "E02_estructura_cubierta.pdf",
+                "E02_estructura_cubierta.dxf",
+            ]
+        )
+
+    if scopes == {"all"} or "electrico" in scopes or "hidrosanitario" in scopes:
+        mep.generate(geom, OUT)
+        if scopes == {"all"} or "electrico" in scopes:
+            generated_files.extend(
+                ["EL01_electrico.svg", "EL01_electrico.pdf", "EL01_electrico.dxf"]
+            )
+        if scopes == {"all"} or "hidrosanitario" in scopes:
+            generated_files.extend(
+                ["HS01_hidrosanitario.svg", "HS01_hidrosanitario.pdf", "HS01_hidrosanitario.dxf"]
+            )
+
+    if scopes == {"all"} or "project_data" in scopes:
+        if pres_data is None:
+            pres = presupuesto.generate(geom, OUT)
+            pres_data = pres["data"]
+        export_web.generate(geom, OUT / "project_data.json", presupuesto_data=pres_data)
+        generated_files.append("project_data.json")
 
     preserved: list[tuple[str, bytes]] = []
-    if PUBLIC.exists():
+    if scopes == {"all"}:
+        if PUBLIC.exists():
+            for mp4 in PUBLIC.glob("*.mp4"):
+                preserved.append((mp4.name, mp4.read_bytes()))
+            shutil.rmtree(PUBLIC)
+        shutil.copytree(OUT, PUBLIC)
+        for name, content in preserved:
+            dest = PUBLIC / name
+            if not dest.exists():
+                dest.write_bytes(content)
+    else:
+        PUBLIC.mkdir(parents=True, exist_ok=True)
         for mp4 in PUBLIC.glob("*.mp4"):
             preserved.append((mp4.name, mp4.read_bytes()))
-        shutil.rmtree(PUBLIC)
-    shutil.copytree(OUT, PUBLIC)
-    for name, content in preserved:
-        dest = PUBLIC / name
-        if not dest.exists():
-            dest.write_bytes(content)
-
-    scopes = args.scope.split(",") if args.scope else ["all"]
+        for fname in generated_files:
+            _copy_outfile_to_public(fname)
+        for name, content in preserved:
+            dest = PUBLIC / name
+            if not dest.exists():
+                dest.write_bytes(content)
     print(
         json.dumps(
             {
                 "ok": True,
-                "scopes": scopes,
+                "scopes": sorted(scopes),
                 "public": str(PUBLIC),
                 "area_cubierta_m2": geom.area_cubierta_m2,
             },

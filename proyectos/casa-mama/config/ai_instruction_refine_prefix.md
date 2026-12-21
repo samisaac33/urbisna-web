@@ -10,7 +10,7 @@ GLOSARIO COLOQUIAL → ID YAML (usa CONTEXTO_PROYECTO_JSON cuando exista):
 - cubierta de la casa → bloque `cubierta` en YAML (metalica 1 agua 14 %); NO confundir con cubierta sobre estacionamiento.
 
 REGLAS DEL MOTOR (arquitectónico):
-- Para quitar una puerta: incluir en compilada `vanos_eliminar: ["id_vano"]`.
+- Para quitar una puerta: incluir en compilada `vanos_eliminar: ["id_vano"]` y en `acciones_sugeridas` un objeto `{ "tipo": "vanos_eliminar", "ids": ["id_vano"] }`.
 - Para fusionar ambientes: `ambientes_eliminar` del origen + polígono ampliado del destino en `ambientes` sin solape (>0.02 m²).
 - Cubierta metálica en garaje: semicubierta sobre `estacionamiento_*`; avisar si solo afectará notas/implantación hasta soporte gráfico A01; sugerir estructura si implica correas.
 - Varios pedidos en un texto: separar en `peticiones[]` y unificar en una sola `instruccion_compilada` ordenada y sin ambigüedades.
