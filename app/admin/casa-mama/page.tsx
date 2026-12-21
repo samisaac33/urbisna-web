@@ -452,6 +452,21 @@ function PlanosPanel({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="border-amber-700 text-amber-100"
+                disabled={draftBusy}
+                onClick={() =>
+                  void downloadCasaMamaFile(
+                    draftSvg,
+                    'A01_borrador_planta_arquitectonica.svg',
+                  ).catch(() => setDraftError('No se pudo descargar el SVG del borrador'))
+                }
+              >
+                Descargar SVG
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
                 className="border-slate-600"
                 disabled={draftBusy}
                 onClick={() => void discardDraft()}
