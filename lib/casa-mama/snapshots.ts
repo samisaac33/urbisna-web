@@ -2,6 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { AI_SNAPSHOTS_DIR, CASA_MAMA_ROOT, refreshPathConstants } from '@/lib/casa-mama/paths';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
+import {
+  isRemoteStudio,
+  remoteCreateSnapshot,
+  remoteListSnapshots,
+  remoteRestoreSnapshot,
+} from '@/lib/casa-mama/studioRemote';
 
 const TRACKED = [
   'config/arquitectura.yaml',
@@ -24,7 +30,14 @@ function ensureSnapshotsDir() {
   }
 }
 
-export function createSnapshot(discipline: DisciplineId, label?: string): SnapshotMeta {
+export async function createSnapshot(
+  discipline: DisciplineId,
+  label?: string,
+): Promise<SnapshotMeta> {
+  if (isRemoteStudio()) {
+    return (await remoteCreateSnapshot(discipline, label)) as SnapshotMeta;
+  }
+
   refreshPathConstants();
   ensureSnapshotsDir();
   const id = `snap_${Date.now()}`;
@@ -47,7 +60,11 @@ export function createSnapshot(discipline: DisciplineId, label?: string): Snapsh
   return meta;
 }
 
-export function listSnapshots(): SnapshotMeta[] {
+export async function listSnapshots(): Promise<SnapshotMeta[]> {
+  if (isRemoteStudio()) {
+    return (await remoteListSnapshots()) as SnapshotMeta[];
+  }
+
   refreshPathConstants();
   ensureSnapshotsDir();
   const dirs = fs.readdirSync(AI_SNAPSHOTS_DIR, { withFileTypes: true });
@@ -62,7 +79,12 @@ export function listSnapshots(): SnapshotMeta[] {
   return out.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
 
-export function restoreSnapshot(snapshotId: string): void {
+export async function restoreSnapshot(snapshotId: string): Promise<void> {
+  if (isRemoteStudio()) {
+    await remoteRestoreSnapshot(snapshotId);
+    return;
+  }
+
   refreshPathConstants();
   const dir = path.join(AI_SNAPSHOTS_DIR, snapshotId);
   if (!fs.existsSync(dir)) {

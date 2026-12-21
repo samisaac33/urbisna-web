@@ -10,5 +10,5 @@ export async function GET(request: Request) {
   if (!auth.ok) return jsonError(auth.message, auth.status);
   await ensureCasaMamaRuntime();
   refreshPathConstants();
-  return Response.json({ snapshots: listSnapshots() });
+  return Response.json({ snapshots: await listSnapshots() });
 }

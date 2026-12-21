@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     return jsonError('snapshotId requerido', 400);
   }
 
-  restoreSnapshot(body.snapshotId);
+  await restoreSnapshot(body.snapshotId);
   await runStudioCli('build', ['--scope', 'all']);
 
   return Response.json({ ok: true, snapshotId: body.snapshotId });

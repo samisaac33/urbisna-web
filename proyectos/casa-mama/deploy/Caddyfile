@@ -1,0 +1,7 @@
+{
+	email admin@urbisna.com
+}
+
+{$STUDIO_DOMAIN:studio.urbisna.com} {
+	reverse_proxy studio:8080
+}

@@ -40,7 +40,7 @@ export async function runStudioDiscipline(params: {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
   assertCanSpend(0);
-  const snapshot = createSnapshot(params.discipline);
+  const snapshot = await createSnapshot(params.discipline);
 
   const gen = await generateDisciplineJson({
       discipline: params.discipline,

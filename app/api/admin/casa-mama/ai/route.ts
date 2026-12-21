@@ -40,10 +40,20 @@ export async function POST(request: Request) {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
+  let projectContextJson = '{}';
   const ctxPath = path.join(getPublicCasaMamaDir(), 'project_data.json');
-  const projectContextJson = fs.existsSync(ctxPath)
-    ? fs.readFileSync(ctxPath, 'utf-8')
-    : '{}';
+  if (fs.existsSync(ctxPath)) {
+    projectContextJson = fs.readFileSync(ctxPath, 'utf-8');
+  } else {
+    const { isRemoteStudio, fetchRemoteArtifact } = await import('@/lib/casa-mama/studioRemote');
+    if (isRemoteStudio()) {
+      const res = await fetchRemoteArtifact('project_data.json');
+      if (res.ok) projectContextJson = await res.text();
+    } else {
+      const bundle = path.join(process.cwd(), 'public', 'casa-mama', 'project_data.json');
+      if (fs.existsSync(bundle)) projectContextJson = fs.readFileSync(bundle, 'utf-8');
+    }
+  }
 
   try {
     const result = await runStudioDiscipline({
