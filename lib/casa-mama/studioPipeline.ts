@@ -22,7 +22,7 @@ import {
 } from '@/lib/casa-mama/draftArquitectura';
 import { mergeRefineIntoArchitecturalPayload } from '@/lib/casa-mama/mergeRefinePayload';
 import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
-import { planSheetToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
+import { planSheetsToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 
@@ -47,7 +47,7 @@ export async function runStudioDiscipline(params: {
   forceNeonPrecision?: boolean;
   projectContextJson?: string;
   refinePayload?: InstructionRefinePayload | null;
-  planSheet?: PlanSheetId;
+  planSheets?: PlanSheetId[];
 }): Promise<StudioRunResult> {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
@@ -91,10 +91,7 @@ export async function runStudioDiscipline(params: {
   const jsonPath = path.join(CASA_MAMA_DATA, `incoming_${params.discipline}.json`);
   fs.writeFileSync(jsonPath, JSON.stringify(appliedJson, null, 2), 'utf-8');
 
-  const buildScope = planSheetToBuildScope(
-    params.planSheet ?? 'all',
-    params.discipline,
-  );
+  const buildScope = planSheetsToBuildScope(params.planSheets ?? [], params.discipline);
 
   if (params.discipline === 'arquitectonico') {
     await applyDraftArquitectura(appliedJson);

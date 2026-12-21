@@ -22,18 +22,37 @@ export const PLAN_SHEET_OPTIONS: { id: PlanSheetId; label: string; previewFile?:
 ];
 
 /** Token pasado a studio_cli.py --scope */
+const SHEET_SCOPE: Record<Exclude<PlanSheetId, 'all'>, string> = {
+  A01: 'a01',
+  E01: 'estructural',
+  E02: 'estructural',
+  EL01: 'electrico',
+  HS01: 'hidrosanitario',
+  P01: 'presupuesto',
+  U00: 'u00',
+};
+
 export function planSheetToBuildScope(sheet: PlanSheetId, disciplina: DisciplineId): string {
   if (sheet === 'all') return 'all';
-  const map: Record<Exclude<PlanSheetId, 'all'>, string> = {
-    A01: 'a01',
-    E01: 'estructural',
-    E02: 'estructural',
-    EL01: 'electrico',
-    HS01: 'hidrosanitario',
-    P01: 'presupuesto',
-    U00: 'u00',
-  };
-  return map[sheet] ?? disciplina;
+  return SHEET_SCOPE[sheet] ?? disciplina;
+}
+
+/** Varios planos → scope CSV para studio_cli (deduplica, p. ej. E01+E02 → estructural). */
+export function planSheetsToBuildScope(
+  sheets: PlanSheetId[],
+  disciplina: DisciplineId,
+): string {
+  if (!sheets.length) {
+    return planSheetToBuildScope(defaultPlanSheetForDiscipline(disciplina), disciplina);
+  }
+  if (sheets.includes('all')) return 'all';
+  const tokens = new Set<string>();
+  for (const id of sheets) {
+    if (id === 'all') continue;
+    tokens.add(SHEET_SCOPE[id] ?? disciplina);
+  }
+  if (!tokens.size) return planSheetToBuildScope(defaultPlanSheetForDiscipline(disciplina), disciplina);
+  return [...tokens].join(',');
 }
 
 export function defaultPlanSheetForDiscipline(d: DisciplineId): PlanSheetId {
