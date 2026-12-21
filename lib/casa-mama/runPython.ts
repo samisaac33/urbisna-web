@@ -1,7 +1,14 @@
 import { execFile } from 'child_process';
+import fs from 'fs';
 import path from 'path';
 import { promisify } from 'util';
 import { getCasaMamaRoot, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
+import {
+  isRemoteStudio,
+  remoteStudioApply,
+  remoteStudioBuild,
+  remoteStudioVerify,
+} from '@/lib/casa-mama/studioRemote';
 
 const execFileAsync = promisify(execFile);
 
@@ -28,7 +35,7 @@ export async function runCasaMamaPython(
     const err = e as NodeJS.ErrnoException & { stderr?: string };
     if (err.code === 'ENOENT') {
       throw new Error(
-        'Motor Python no disponible en este entorno. Configure CASA_MAMA_PYTHON en un servidor con dependencias (proyectos/casa-mama/requirements.txt) o despliegue un worker aparte.',
+        'Motor Python no disponible en este entorno. Configure CASA_MAMA_STUDIO_API_URL (VPS) o CASA_MAMA_PYTHON en local.',
       );
     }
     const detail = err.stderr?.trim() || err.message;
@@ -36,10 +43,41 @@ export async function runCasaMamaPython(
   }
 }
 
+function parseApplyFlags(flags: string[]): { discipline: string; jsonPath: string } {
+  let discipline = '';
+  let jsonPath = '';
+  for (let i = 0; i < flags.length; i++) {
+    if (flags[i] === '--discipline' && flags[i + 1]) discipline = flags[++i];
+    if (flags[i] === '--json' && flags[i + 1]) jsonPath = flags[++i];
+  }
+  if (!discipline || !jsonPath) throw new Error('apply requiere --discipline y --json');
+  return { discipline, jsonPath };
+}
+
+function parseBuildScope(flags: string[]): string {
+  for (let i = 0; i < flags.length; i++) {
+    if (flags[i] === '--scope' && flags[i + 1]) return flags[++i];
+  }
+  return 'all';
+}
+
 export async function runStudioCli(
   subcommand: string,
   flags: string[] = [],
 ): Promise<unknown> {
+  if (isRemoteStudio()) {
+    if (subcommand === 'verify') return remoteStudioVerify();
+    if (subcommand === 'apply') {
+      const { discipline, jsonPath } = parseApplyFlags(flags);
+      const payload = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as unknown;
+      return remoteStudioApply(discipline, payload);
+    }
+    if (subcommand === 'build') {
+      return remoteStudioBuild(parseBuildScope(flags));
+    }
+    throw new Error(`Comando studio remoto no soportado: ${subcommand}`);
+  }
+
   const script = path.join(getCasaMamaRoot(), 'scripts', 'studio_cli.py');
   const { stdout } = await runCasaMamaPython([script, subcommand, ...flags]);
   const line = stdout.trim().split('\n').pop() ?? '{}';

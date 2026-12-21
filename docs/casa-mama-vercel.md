@@ -18,7 +18,7 @@ Las funciones serverless montan el repo en `/var/task` (solo lectura). El ledger
 | `SUPABASE_SERVICE_ROLE_KEY` | Opcional, persistencia de costos |
 | `CASA_MAMA_PYTHON` | Necesaria si el runtime no trae Python con dependencias |
 
-> Vercel **no incluye** por defecto el motor Python (`shapely`, `ezdxf`, etc.). Sin un intérprete configurado o un worker externo, Gemini puede responder pero **apply/build** fallará con un mensaje explícito.
+> Vercel **no incluye** por defecto el motor Python (`shapely`, `ezdxf`, etc.). Use **`CASA_MAMA_STUDIO_API_URL`** apuntando al VPS; ver **`docs/casa-mama-vps-deploy.md`**.
 
 ## Local
 

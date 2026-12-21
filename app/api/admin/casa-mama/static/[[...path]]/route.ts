@@ -3,6 +3,7 @@ import path from 'path';
 import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
+import { fetchRemoteArtifact, isRemoteStudio } from '@/lib/casa-mama/studioRemote';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -36,7 +37,20 @@ export async function GET(
 
   const runtimeFile = path.join(getPublicCasaMamaDir(), rel);
   const bundleFile = path.join(process.cwd(), 'public', 'casa-mama', rel);
-  const filePath = fs.existsSync(runtimeFile) ? runtimeFile : bundleFile;
+  let filePath = fs.existsSync(runtimeFile) ? runtimeFile : bundleFile;
+
+  if ((!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) && isRemoteStudio()) {
+    const remote = await fetchRemoteArtifact(rel);
+    if (remote.ok) {
+      const ext = path.extname(rel).toLowerCase();
+      return new Response(remote.body, {
+        headers: {
+          'Content-Type': remote.headers.get('content-type') ?? MIME[ext] ?? 'application/octet-stream',
+          'Cache-Control': 'private, max-age=60',
+        },
+      });
+    }
+  }
 
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     return jsonError('Archivo no encontrado', 404);

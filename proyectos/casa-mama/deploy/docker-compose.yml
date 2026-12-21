@@ -1,0 +1,40 @@
+services:
+  studio:
+    build:
+      context: ../../..
+      dockerfile: proyectos/casa-mama/deploy/Dockerfile
+    restart: unless-stopped
+    environment:
+      STUDIO_API_SECRET: ${STUDIO_API_SECRET}
+      CASA_MAMA_ROOT: /app/proyectos/casa-mama
+      CASA_MAMA_DATA_DIR: /data/casa-mama
+      CASA_MAMA_PUBLIC_DIR: /data/casa-mama/public
+    volumes:
+      - studio-data:/data/casa-mama
+    networks:
+      - studio-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      STUDIO_DOMAIN: ${STUDIO_DOMAIN:-studio.urbisna.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - studio-net
+    depends_on:
+      - studio
+
+volumes:
+  studio-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  studio-net:
