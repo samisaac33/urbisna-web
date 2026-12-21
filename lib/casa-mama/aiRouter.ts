@@ -1,0 +1,285 @@
+import fs from 'fs';
+import path from 'path';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import type { DisciplineId, UsageMetadataLike } from '@/lib/casa-mama/costTracker';
+import { schemaForDiscipline } from '@/lib/casa-mama/aiSchemas';
+import { CASA_MAMA_ROOT } from '@/lib/casa-mama/paths';
+
+export type AiProfileId =
+  | 'architect_master'
+  | 'structural_master'
+  | 'plan_tweak'
+  | 'mep_budget'
+  | 'render_image';
+
+export type UiProfileKey =
+  | 'precision_neon_high'
+  | 'tweak_neon_medium'
+  | 'economy_hydrogen';
+
+export type RouterProfile = {
+  id: AiProfileId;
+  model: string;
+  thinkingLevel: 'low' | 'medium' | 'high' | 'xhigh';
+  label: string;
+};
+
+const PROFILES: Record<UiProfileKey, RouterProfile> = {
+  precision_neon_high: {
+    id: 'architect_master',
+    model: 'gemini-4-neon',
+    thinkingLevel: 'high',
+    label: 'Máxima Precisión (Neon High)',
+  },
+  tweak_neon_medium: {
+    id: 'plan_tweak',
+    model: 'gemini-4-neon',
+    thinkingLevel: 'medium',
+    label: 'Ajuste Rápido (Neon Medium)',
+  },
+  economy_hydrogen: {
+    id: 'mep_budget',
+    model: 'gemini-4-hydrogen',
+    thinkingLevel: 'medium',
+    label: 'Económico (Hydrogen)',
+  },
+};
+
+export function resolveProfile(
+  uiKey: UiProfileKey,
+  discipline: DisciplineId,
+  forceNeon?: boolean,
+): RouterProfile {
+  const p = { ...PROFILES[uiKey] };
+  if (discipline === 'estructural') {
+    p.id = 'structural_master';
+    p.model = 'gemini-4-neon';
+    p.thinkingLevel = uiKey === 'precision_neon_high' ? 'high' : 'medium';
+    if (forceNeon) p.thinkingLevel = 'xhigh';
+  } else if (['electrico', 'hidrosanitario', 'presupuesto'].includes(discipline)) {
+    if (forceNeon) {
+      p.model = 'gemini-4-neon';
+      p.thinkingLevel = uiKey === 'precision_neon_high' ? 'high' : 'medium';
+    } else if (uiKey === 'economy_hydrogen') {
+      p.id = 'mep_budget';
+      p.model = 'gemini-4-hydrogen';
+      p.thinkingLevel = 'medium';
+    } else {
+      p.model = 'gemini-4-neon';
+      p.thinkingLevel = uiKey === 'precision_neon_high' ? 'high' : 'medium';
+    }
+  } else if (discipline === 'arquitectonico') {
+    if (uiKey === 'economy_hydrogen') {
+      p.model = 'gemini-4-hydrogen';
+      p.thinkingLevel = 'medium';
+    }
+  }
+  return p;
+}
+
+function toSdkThinkingLevel(level: RouterProfile['thinkingLevel']): ThinkingLevel {
+  const normalized = level === 'xhigh' ? 'high' : level;
+  return normalized as ThinkingLevel;
+}
+
+export function listUiProfiles(): { key: UiProfileKey; label: string }[] {
+  return (
+    Object.entries(PROFILES) as [UiProfileKey, RouterProfile][]
+  ).map(([key, v]) => ({ key, label: v.label }));
+}
+
+let cachedPrefix: string | null = null;
+
+/** Prefijo estático idéntico para maximizar caché implícita (95 % descuento). */
+export function getSystemInstructionPrefix(): string {
+  if (cachedPrefix) return cachedPrefix;
+  const p = path.join(CASA_MAMA_ROOT, 'config', 'ai_system_prefix.md');
+  cachedPrefix = fs.readFileSync(p, 'utf-8');
+  return cachedPrefix;
+}
+
+export function isMockMode(): boolean {
+  return process.env.AI_MOCK === '1' || !process.env.GEMINI_API_KEY;
+}
+
+export type GenerateDisciplineResult = {
+  model: string;
+  thinkingLevel: string;
+  disciplina: DisciplineId;
+  json: unknown;
+  usageMetadata: UsageMetadataLike;
+  mock: boolean;
+};
+
+function mockPayload(discipline: DisciplineId): unknown {
+  switch (discipline) {
+    case 'arquitectonico':
+      return {
+        accion: 'mock_sin_cambios',
+        ambientes: [],
+        vanos: [],
+        notas: 'Modo simulación — sin llamada a Gemini.',
+      };
+    case 'estructural':
+      return {
+        ejes: [{ id: 'A', orientacion: 'X', posiciones_m: [0, 3.8, 7.1, 9.5] }],
+        columnas: [
+          { id: 'C1', x_m: 0, y_m: 0, seccion_cm: 25, altura_m: 2.7 },
+        ],
+        vigas: [],
+        zapatas: [{ id: 'Z1', columna_id: 'C1', lado_m: 0.95, profundidad_m: 0.3 }],
+        cubierta: { tipo: 'metalica_1_agua', pendiente_pct: 14, correas_ml: 32 },
+        notas: 'Mock estructural NEC-15.',
+      };
+    case 'electrico':
+      return {
+        puntos: [
+          {
+            id: 'L1',
+            tipo: 'iluminacion',
+            x_m: 4.5,
+            y_m: 3.5,
+            ambiente_id: 'sala_comedor',
+            volts: 120,
+          },
+        ],
+        circuitos: [{ id: 'C1', puntos_ids: ['L1'], carga_w: 100 }],
+        notas: 'Mock eléctrico NEC-SB-IE.',
+      };
+    case 'hidrosanitario':
+      return {
+        aparatos: [
+          { id: 'WC1', tipo: 'inodoro', x_m: 2.5, y_m: 1.0, unidades_hunter: 4 },
+        ],
+        tuberias: [
+          {
+            id: 'AASS1',
+            sistema: 'AASS',
+            diametro_mm: 110,
+            pendiente_pct: 2.0,
+            ruta: [[2.5, 1.0], [2.5, 0.2]],
+          },
+        ],
+        cisterna: { volumen_m3: 4.0, bomba_hp: 0.75 },
+        notas: 'Mock hidrosanitario.',
+      };
+    case 'presupuesto':
+      return { ajustes_cantidad: [], notas: 'Mock presupuesto — sin ajustes.' };
+    default:
+      return { notas: 'mock' };
+  }
+}
+
+function mockUsage(): UsageMetadataLike {
+  return {
+    promptTokenCount: 12_000,
+    cachedContentTokenCount: 11_000,
+    candidatesTokenCount: 800,
+    thoughtsTokenCount: 400,
+  };
+}
+
+export async function generateDisciplineJson(params: {
+  discipline: DisciplineId;
+  userInstruction: string;
+  uiProfile: UiProfileKey;
+  projectContextJson?: string;
+  forceNeonPrecision?: boolean;
+}): Promise<GenerateDisciplineResult> {
+  const profile = resolveProfile(
+    params.uiProfile,
+    params.discipline,
+    params.forceNeonPrecision,
+  );
+  const schema = schemaForDiscipline(params.discipline);
+  if (!schema) {
+    throw new Error(`Disciplina ${params.discipline} no usa structured JSON en este endpoint`);
+  }
+
+  if (isMockMode()) {
+    return {
+      model: profile.model,
+      thinkingLevel: profile.thinkingLevel,
+      disciplina: params.discipline,
+      json: mockPayload(params.discipline),
+      usageMetadata: mockUsage(),
+      mock: true,
+    };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const systemPrefix = getSystemInstructionPrefix();
+  const userBlock = [
+    `DISCIPLINA_ACTIVA: ${params.discipline}`,
+    `PERFIL: ${profile.id}`,
+    'CONTEXTO_PROYECTO_JSON:',
+    params.projectContextJson ?? '{}',
+    'INSTRUCCION_ADMINISTRADOR:',
+    params.userInstruction,
+  ].join('\n\n');
+
+  const response = await ai.models.generateContent({
+    model: profile.model,
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: `${systemPrefix}\n\n---\n\n${userBlock}` }],
+      },
+    ],
+    config: {
+      thinkingConfig: { thinkingLevel: toSdkThinkingLevel(profile.thinkingLevel) },
+      responseMimeType: 'application/json',
+      responseSchema: schema,
+    },
+  });
+
+  const text = response.text;
+  if (!text) {
+    throw new Error('Gemini no devolvió texto JSON');
+  }
+  const json = JSON.parse(text) as unknown;
+  const usageMetadata: UsageMetadataLike = {
+    promptTokenCount: response.usageMetadata?.promptTokenCount,
+    cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
+    candidatesTokenCount: response.usageMetadata?.candidatesTokenCount,
+    thoughtsTokenCount: response.usageMetadata?.thoughtsTokenCount,
+  };
+
+  return {
+    model: profile.model,
+    thinkingLevel: profile.thinkingLevel,
+    disciplina: params.discipline,
+    json,
+    usageMetadata,
+    mock: false,
+  };
+}
+
+export async function generateRenderImage(params: {
+  prompt: string;
+  model?: string;
+}): Promise<{ imageBase64: string; mimeType: string; mock: boolean }> {
+  const imageModel = params.model ?? process.env.GEMINI_IMAGE_MODEL ?? 'gemini-2.5-flash-image';
+  if (isMockMode()) {
+    const svg = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect fill="#334155" width="64" height="64"/></svg>',
+    ).toString('base64');
+    return { imageBase64: svg, mimeType: 'image/svg+xml', mock: true };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const response = await ai.models.generateImages({
+    model: imageModel,
+    prompt: params.prompt,
+    config: { numberOfImages: 1 },
+  });
+  const img = response.generatedImages?.[0]?.image;
+  if (!img?.imageBytes) {
+    throw new Error('Sin imagen en respuesta de generateImages');
+  }
+  return {
+    imageBase64: img.imageBytes,
+    mimeType: img.mimeType ?? 'image/png',
+    mock: false,
+  };
+}

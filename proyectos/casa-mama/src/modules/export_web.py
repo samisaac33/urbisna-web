@@ -113,9 +113,10 @@ def generate(
         },
         "presupuesto": presupuesto_data,
         "fases": {
-            "estructura": "pendiente_fase_2",
-            "mep": "pendiente_fase_3",
+            "estructura": "activo_fase_2",
+            "mep": "activo_fase_3",
             "presupuesto_cronograma": "activo_fase_4" if presupuesto_data else "pendiente_fase_4",
+            "estudio_ia": "activo",
         },
     }
     out_path.parent.mkdir(parents=True, exist_ok=True)

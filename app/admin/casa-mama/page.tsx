@@ -1,10 +1,14 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { useAdminAuth } from '@/lib/useAdminAuth';
 import Viewer3D, { type PresupuestoData, type ProjectData } from '@/components/casa-mama/Viewer3D';
+import CostTelemetryBar from '@/components/casa-mama/admin/CostTelemetryBar';
+import EstudioIaPanel from '@/components/casa-mama/admin/EstudioIaPanel';
+import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
+import type { DisciplineId } from '@/lib/casa-mama/costTracker';
 import {
   Box,
   Calculator,
@@ -12,26 +16,28 @@ import {
   Download,
   FileSpreadsheet,
   FileText,
+  ImageIcon,
   Layers,
   LayoutDashboard,
-  Lock,
 } from 'lucide-react';
 
 type TabId =
   | 'resumen'
-  | 'visor3d_completo'
-  | 'planos'
-  | 'estructura'
-  | 'mep'
-  | 'presupuesto';
+  | 'arquitectonico'
+  | 'estructural'
+  | 'electrico'
+  | 'hidrosanitario'
+  | 'presupuesto'
+  | 'renders_3d';
 
-const TABS: { id: TabId; label: string; fase?: string }[] = [
-  { id: 'resumen', label: 'Resumen y normativa' },
-  { id: 'visor3d_completo', label: 'Visor 3D Completo' },
-  { id: 'planos', label: 'Planos 2D y descargas' },
-  { id: 'presupuesto', label: 'Presupuesto Fase 4' },
-  { id: 'estructura', label: 'Estructural', fase: 'Pendiente Fase 2' },
-  { id: 'mep', label: 'MEP', fase: 'Pendiente Fase 3' },
+const TABS: { id: TabId; label: string }[] = [
+  { id: 'resumen', label: 'Resumen' },
+  { id: 'arquitectonico', label: 'Arquitectónico' },
+  { id: 'estructural', label: 'Estructural (NEC-15)' },
+  { id: 'electrico', label: 'Eléctrico' },
+  { id: 'hidrosanitario', label: 'Hidrosanitario' },
+  { id: 'presupuesto', label: 'Presupuesto (APUs)' },
+  { id: 'renders_3d', label: 'Renders & 3D' },
 ];
 
 const ASSET = '/casa-mama';
@@ -41,8 +47,11 @@ export default function CasaMamaAdminPage() {
   const [tab, setTab] = useState<TabId>('resumen');
   const [data, setData] = useState<ProjectData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [costRefresh, setCostRefresh] = useState(0);
+  const [renderUrl, setRenderUrl] = useState<string | null>(null);
+  const [renderBusy, setRenderBusy] = useState(false);
 
-  useEffect(() => {
+  const reloadProject = () => {
     fetch(`${ASSET}/project_data.json`)
       .then((r) => {
         if (!r.ok) throw new Error('No se encontró project_data.json — ejecute build_all.py');
@@ -50,6 +59,27 @@ export default function CasaMamaAdminPage() {
       })
       .then(setData)
       .catch((e) => setLoadError(e.message));
+    setCostRefresh((k) => k + 1);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${ASSET}/project_data.json`)
+      .then((r) => {
+        if (!r.ok) throw new Error('No se encontró project_data.json — ejecute build_all.py');
+        return r.json();
+      })
+      .then((json) => {
+        if (cancelled) return;
+        setData(json);
+        setCostRefresh((k) => k + 1);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setLoadError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (loading) {
@@ -67,7 +97,9 @@ export default function CasaMamaAdminPage() {
           <div className="flex items-center gap-3">
             <Layers className="h-6 w-6 text-cyan-400" />
             <div>
-              <p className="text-xs uppercase tracking-widest text-slate-500">BIM — House-as-Code</p>
+              <p className="text-xs uppercase tracking-widest text-slate-500">
+                Estudio de Arquitectura e Ingeniería IA
+              </p>
               <h1 className="text-lg font-semibold">Casa Mamá · Portoviejo</h1>
             </div>
           </div>
@@ -83,6 +115,8 @@ export default function CasaMamaAdminPage() {
         </div>
       </nav>
 
+      <CostTelemetryBar refreshKey={costRefresh} />
+
       <div className="border-b border-slate-800 bg-slate-900/50">
         <div className="container mx-auto flex gap-1 overflow-x-auto px-2 py-2">
           {TABS.map((t) => (
@@ -97,9 +131,6 @@ export default function CasaMamaAdminPage() {
               }`}
             >
               {t.label}
-              {t.fase && (
-                <span className="ml-1 text-[10px] text-amber-400/90">({t.fase})</span>
-              )}
             </button>
           ))}
         </div>
@@ -179,30 +210,106 @@ export default function CasaMamaAdminPage() {
           </div>
         )}
 
-        {tab === 'visor3d_completo' && data && (
-          <Viewer3D key="completo" data={data} mode="completo" />
+        {tab === 'arquitectonico' && (
+          <DisciplineLayout
+            disciplina="arquitectonico"
+            onIaSuccess={reloadProject}
+            main={<PlanosPanel />}
+          />
         )}
 
-        {tab === 'planos' && (
-          <PlanosPanel />
+        {tab === 'estructural' && (
+          <DisciplineLayout
+            disciplina="estructural"
+            onIaSuccess={reloadProject}
+            main={
+              <DisciplineDownloads
+                title="Estructural NEC-15 (Zona VI · Z = 0,50 g)"
+                files={[
+                  { name: 'E01 Cimentación (SVG)', href: `${ASSET}/E01_cimentacion.svg` },
+                  { name: 'E01 Cimentación (PDF)', href: `${ASSET}/E01_cimentacion.pdf` },
+                  { name: 'E01 Cimentación (DXF)', href: `${ASSET}/E01_cimentacion.dxf` },
+                  { name: 'E02 Estructura cubierta (SVG)', href: `${ASSET}/E02_estructura_cubierta.svg` },
+                  { name: 'E02 Estructura cubierta (PDF)', href: `${ASSET}/E02_estructura_cubierta.pdf` },
+                  { name: 'E02 Estructura cubierta (DXF)', href: `${ASSET}/E02_estructura_cubierta.dxf` },
+                  { name: 'Planilla hierros (XLSX/CSV)', href: `${ASSET}/planilla_hierros.xlsx` },
+                ]}
+                previewSvg={`${ASSET}/E02_estructura_cubierta.svg`}
+              />
+            }
+          />
+        )}
+
+        {tab === 'electrico' && (
+          <DisciplineLayout
+            disciplina="electrico"
+            onIaSuccess={reloadProject}
+            main={
+              <DisciplineDownloads
+                title="Eléctrico NEC-SB-IE / CNEL EP"
+                files={[
+                  { name: 'EL01 Planta eléctrica (SVG)', href: `${ASSET}/EL01_electrico.svg` },
+                  { name: 'EL01 Planta eléctrica (PDF)', href: `${ASSET}/EL01_electrico.pdf` },
+                  { name: 'EL01 Planta eléctrica (DXF)', href: `${ASSET}/EL01_electrico.dxf` },
+                ]}
+                previewSvg={`${ASSET}/EL01_electrico.svg`}
+              />
+            }
+          />
+        )}
+
+        {tab === 'hidrosanitario' && (
+          <DisciplineLayout
+            disciplina="hidrosanitario"
+            onIaSuccess={reloadProject}
+            main={
+              <DisciplineDownloads
+                title="Hidrosanitario Portoviejo"
+                files={[
+                  { name: 'HS01 Planta hidrosanitaria (SVG)', href: `${ASSET}/HS01_hidrosanitario.svg` },
+                  { name: 'HS01 Planta hidrosanitaria (PDF)', href: `${ASSET}/HS01_hidrosanitario.pdf` },
+                  { name: 'HS01 Planta hidrosanitaria (DXF)', href: `${ASSET}/HS01_hidrosanitario.dxf` },
+                ]}
+                previewSvg={`${ASSET}/HS01_hidrosanitario.svg`}
+              />
+            }
+          />
         )}
 
         {tab === 'presupuesto' && data?.presupuesto && (
-          <PresupuestoPanel presupuesto={data.presupuesto} />
+          <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+            <PresupuestoPanel presupuesto={data.presupuesto} />
+            <EstudioIaPanel disciplina="presupuesto" onSuccess={reloadProject} />
+          </div>
         )}
 
-        {['estructura', 'mep'].includes(tab) && (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 py-20 text-center">
-            <Lock className="mb-3 h-10 w-10 text-slate-600" />
-            <p className="text-lg text-slate-300">
-              Módulo en roadmap — {TABS.find((t) => t.id === tab)?.fase}
-            </p>
-            <p className="mt-2 max-w-md text-sm text-slate-500">
-              Edite los YAML en{' '}
-              <code className="text-cyan-600">proyectos/casa-mama/config/</code> y, cuando activemos
-              la fase correspondiente, regenere con{' '}
-              <code className="text-cyan-600">build_all.py</code>.
-            </p>
+        {tab === 'renders_3d' && data && (
+          <div className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+              <Viewer3D key="completo" data={data} mode="completo" />
+              <aside className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-cyan-300">
+                  <ImageIcon className="h-4 w-4" />
+                  Render fotorrealista (API imágenes)
+                </h3>
+                <RenderIaBox
+                  busy={renderBusy}
+                  setBusy={setRenderBusy}
+                  onDone={(url) => {
+                    setRenderUrl(url);
+                    setCostRefresh((k) => k + 1);
+                  }}
+                />
+                {renderUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={renderUrl}
+                    alt="Render IA"
+                    className="mt-3 w-full rounded-lg border border-slate-700"
+                  />
+                )}
+              </aside>
+            </div>
           </div>
         )}
       </main>
@@ -290,6 +397,112 @@ function fmtUsd(value: number): string {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);
+}
+
+function DisciplineLayout({
+  disciplina,
+  main,
+  onIaSuccess,
+}: {
+  disciplina: DisciplineId;
+  main: ReactNode;
+  onIaSuccess: () => void;
+}) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div>{main}</div>
+      <EstudioIaPanel disciplina={disciplina} onSuccess={onIaSuccess} />
+    </div>
+  );
+}
+
+function DisciplineDownloads({
+  title,
+  files,
+  previewSvg,
+}: {
+  title: string;
+  files: { name: string; href: string }[];
+  previewSvg?: string;
+}) {
+  return (
+    <div className="grid gap-8 lg:grid-cols-2">
+      {previewSvg && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
+          <h2 className="mb-3 text-sm font-medium text-slate-400">Vista previa</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewSvg}
+            alt={title}
+            className="w-full rounded-lg border border-slate-700 bg-white"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }}
+          />
+          <p className="mt-2 text-xs text-slate-500">
+            Si el plano no aparece, ejecute{' '}
+            <code className="text-cyan-600">npm run casa-mama:build</code> o use Estudio IA para
+            regenerar.
+          </p>
+        </div>
+      )}
+      <div className="space-y-3">
+        <h2 className="text-lg font-medium">{title}</h2>
+        {files.map((f) => (
+          <a
+            key={f.href}
+            href={f.href}
+            download
+            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 transition hover:border-cyan-800 hover:bg-slate-800"
+          >
+            <Download className="h-5 w-5 text-cyan-500" />
+            <span>{f.name}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function RenderIaBox({
+  busy,
+  setBusy,
+  onDone,
+}: {
+  busy: boolean;
+  setBusy: (v: boolean) => void;
+  onDone: (url: string) => void;
+}) {
+  const [prompt, setPrompt] = useState('');
+  return (
+    <>
+      <textarea
+        className="mb-2 min-h-[72px] w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-xs text-white"
+        placeholder="Vista fachada 2→1 al atardecer, vivienda unifamiliar Portoviejo…"
+        value={prompt}
+        onChange={(e) => setPrompt(e.target.value)}
+      />
+      <button
+        type="button"
+        disabled={busy || !prompt.trim()}
+        className="w-full rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-600 disabled:opacity-50"
+        onClick={async () => {
+          setBusy(true);
+          const r = await adminFetch('/api/admin/casa-mama/render', {
+            method: 'POST',
+            body: JSON.stringify({ prompt }),
+          });
+          setBusy(false);
+          if (r.ok) {
+            const j = await r.json();
+            onDone(j.url as string);
+          }
+        }}
+      >
+        {busy ? 'Generando…' : 'Generar render (API imágenes)'}
+      </button>
+    </>
+  );
 }
 
 function PresupuestoPanel({ presupuesto }: { presupuesto: PresupuestoData }) {

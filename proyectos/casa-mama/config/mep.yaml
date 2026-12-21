@@ -1,6 +1,6 @@
 # Fase 3 — MEP (solo parámetros de referencia)
 fase: 3
-estado: pendiente
+estado: activo
 
 hidraulico:
   cisterna_m3: 3.0

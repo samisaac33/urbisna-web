@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "arquitectonico": { "ultima_ia": null },
+  "estructural": { "ultima_ia": null },
+  "electrico": { "ultima_ia": null },
+  "hidrosanitario": { "ultima_ia": null },
+  "presupuesto": { "ultima_ia": null }
+}
