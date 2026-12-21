@@ -14,7 +14,7 @@ sys.path.insert(0, str(SRC))
 from core.geometry import ProjectGeometry  # noqa: E402
 from core.implantacion import map_program_esquina_p4  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
-from modules import arquitectura_cad, export_web, presupuesto, ubicacion_solar  # noqa: E402
+from modules import arquitectura_cad, estructura, export_web, mep, presupuesto, ubicacion_solar  # noqa: E402
 
 OUT = ROOT / "output"
 PUBLIC = ROOT.parent.parent / "public" / "casa-mama"
@@ -51,6 +51,8 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     ubi = ubicacion_solar.generate(geom, OUT)
     arq = arquitectura_cad.generate(geom, OUT)
+    est = estructura.generate(geom, OUT)
+    mep_out = mep.generate(geom, OUT)
     pres = presupuesto.generate(geom, OUT)
     export_web.generate(geom, OUT / "project_data.json", presupuesto_data=pres["data"])
 
@@ -64,6 +66,8 @@ def main() -> int:
     manifest = {
         "ubicacion": ubi,
         "arquitectura": arq,
+        "estructura": est,
+        "mep": mep_out,
         "presupuesto": {
             "json": pres["json"],
             "csv": pres["csv"],

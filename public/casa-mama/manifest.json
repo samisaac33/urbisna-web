@@ -18,6 +18,23 @@
     "svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.svg",
     "png": "/agent/repos/urbisna-web/proyectos/casa-mama/output/A01_planta_arquitectonica.png"
   },
+  "estructura": {
+    "cimentacion_dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E01_cimentacion.dxf",
+    "cimentacion_pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E01_cimentacion.pdf",
+    "cimentacion_svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E01_cimentacion.svg",
+    "estructura_dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E02_estructura_cubierta.dxf",
+    "estructura_pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E02_estructura_cubierta.pdf",
+    "estructura_svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/E02_estructura_cubierta.svg",
+    "planilla_hierros": "/agent/repos/urbisna-web/proyectos/casa-mama/output/planilla_hierros.xlsx"
+  },
+  "mep": {
+    "electrico_pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/EL01_electrico.pdf",
+    "electrico_svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/EL01_electrico.svg",
+    "electrico_dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/EL01_electrico.dxf",
+    "hidrosanitario_pdf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/HS01_hidrosanitario.pdf",
+    "hidrosanitario_svg": "/agent/repos/urbisna-web/proyectos/casa-mama/output/HS01_hidrosanitario.svg",
+    "hidrosanitario_dxf": "/agent/repos/urbisna-web/proyectos/casa-mama/output/HS01_hidrosanitario.dxf"
+  },
   "presupuesto": {
     "json": "/agent/repos/urbisna-web/proyectos/casa-mama/output/P01_presupuesto_viabilidad.json",
     "csv": "/agent/repos/urbisna-web/proyectos/casa-mama/output/P01_presupuesto_viabilidad.csv",

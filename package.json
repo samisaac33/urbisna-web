@@ -7,9 +7,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "casa-mama:build": "cd proyectos/casa-mama && (test -x .venv/bin/python || python3 -m virtualenv .venv) && .venv/bin/pip -q install -r requirements.txt && .venv/bin/python build_all.py"
+    "test": "vitest run",
+    "test:casa-mama": "cd proyectos/casa-mama && PYTHONPATH=src python3 -m pytest -q",
+    "casa-mama:build": "cd proyectos/casa-mama && PYTHONPATH=src python3 build_all.py",
+    "casa-mama:pip": "cd proyectos/casa-mama && python3 -m pip install -r requirements.txt"
   },
   "dependencies": {
+    "@google/genai": "^2.32.0",
     "@radix-ui/react-dialog": "^1.1.15",
     "@radix-ui/react-separator": "^1.1.8",
     "@radix-ui/react-slot": "^1.2.4",
@@ -35,6 +39,7 @@
     "schema-dts": "^2.0.0",
     "tailwindcss": "^4",
     "tw-animate-css": "^1.4.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^3.2.7"
   }
 }

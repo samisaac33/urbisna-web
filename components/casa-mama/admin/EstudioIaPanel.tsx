@@ -1,0 +1,221 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
+import type { DisciplineId } from '@/lib/casa-mama/costTracker';
+import { Bot, Loader2, RotateCcw, Wrench } from 'lucide-react';
+
+type UiProfileKey = 'precision_neon_high' | 'tweak_neon_medium' | 'economy_hydrogen';
+
+type Alerta = {
+  disciplina?: string;
+  nivel?: string;
+  codigo?: string;
+  mensaje?: string;
+  elemento_id?: string;
+};
+
+type Snapshot = { id: string; timestamp: string; disciplina: string; label: string };
+
+const PERFILES: { key: UiProfileKey; label: string }[] = [
+  { key: 'precision_neon_high', label: 'Máxima Precisión (Neon High)' },
+  { key: 'tweak_neon_medium', label: 'Ajuste Rápido (Neon Medium)' },
+  { key: 'economy_hydrogen', label: 'Económico (Hydrogen)' },
+];
+
+export default function EstudioIaPanel({
+  disciplina,
+  onSuccess,
+  alertasExternas,
+}: {
+  disciplina: DisciplineId;
+  onSuccess?: () => void;
+  alertasExternas?: Alerta[];
+}) {
+  const [instruccion, setInstruccion] = useState('');
+  const [perfil, setPerfil] = useState<UiProfileKey>('economy_hydrogen');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [iaAlertas, setIaAlertas] = useState<Alerta[] | null>(null);
+  const alertas = iaAlertas ?? alertasExternas ?? [];
+  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+  const [lastSnapshot, setLastSnapshot] = useState<string | null>(null);
+
+  const loadSnapshots = useCallback(async () => {
+    const r = await adminFetch('/api/admin/casa-mama/snapshots');
+    if (r.ok) {
+      const j = await r.json();
+      setSnapshots((j.snapshots as Snapshot[]).filter((s) => s.disciplina === disciplina));
+    }
+  }, [disciplina]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const r = await adminFetch('/api/admin/casa-mama/snapshots');
+      if (cancelled || !r.ok) return;
+      const j = await r.json();
+      setSnapshots((j.snapshots as Snapshot[]).filter((s) => s.disciplina === disciplina));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [disciplina]);
+
+  const runIa = async (autoFix = false) => {
+    setLoading(true);
+    setError(null);
+    const text =
+      autoFix && alertas.length
+        ? `Corrige automáticamente estas alertas de ingeniería sin cambiar el programa general: ${JSON.stringify(alertas)}`
+        : instruccion;
+
+    const r = await adminFetch('/api/admin/casa-mama/ai', {
+      method: 'POST',
+      body: JSON.stringify({
+        disciplina,
+        instruccion: text,
+        perfil,
+        forceNeonPrecision: disciplina === 'estructural' && autoFix,
+      }),
+    });
+    setLoading(false);
+    const j = await r.json();
+    if (!r.ok) {
+      setError(j.error ?? 'Error en Estudio IA');
+      return;
+    }
+    setIaAlertas(j.alertas ?? []);
+    setLastSnapshot(j.snapshotId);
+    loadSnapshots();
+    onSuccess?.();
+  };
+
+  const rollback = async (id: string) => {
+    setLoading(true);
+    const r = await adminFetch('/api/admin/casa-mama/rollback', {
+      method: 'POST',
+      body: JSON.stringify({ snapshotId: id }),
+    });
+    setLoading(false);
+    if (r.ok) {
+      onSuccess?.();
+      loadSnapshots();
+    }
+  };
+
+  const errores = alertas.filter((a) => a.nivel === 'error');
+
+  return (
+    <aside className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 lg:sticky lg:top-4">
+      <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-cyan-300">
+        <Bot className="h-4 w-4" />
+        Estudio IA — {disciplina}
+      </h3>
+
+      <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
+        Instrucción (español)
+      </label>
+      <textarea
+        className="mb-3 min-h-[88px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600"
+        placeholder="Ej.: amplía el clóset 30 cm y desplaza la ventana del dormitorio…"
+        value={instruccion}
+        onChange={(e) => setInstruccion(e.target.value)}
+      />
+
+      <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
+        Perfil de modelo
+      </label>
+      <select
+        className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm text-white"
+        value={perfil}
+        onChange={(e) => setPerfil(e.target.value as UiProfileKey)}
+      >
+        {PERFILES.map((p) => (
+          <option key={p.key} value={p.key}>
+            {p.label}
+          </option>
+        ))}
+      </select>
+
+      <Button
+        type="button"
+        className="mb-2 w-full bg-cyan-700 hover:bg-cyan-600"
+        disabled={loading || !instruccion.trim()}
+        onClick={() => runIa(false)}
+      >
+        {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+        Generar / Ajustar con Gemini
+      </Button>
+
+      {disciplina === 'estructural' && errores.length > 0 && (
+        <Button
+          type="button"
+          variant="outline"
+          className="mb-3 w-full border-amber-700 text-amber-200"
+          disabled={loading}
+          onClick={() => runIa(true)}
+        >
+          <Wrench className="mr-2 h-4 w-4" />
+          Corregir automáticamente con Gemini Neon
+        </Button>
+      )}
+
+      {error && (
+        <p className="mb-3 rounded border border-red-900/50 bg-red-950/40 p-2 text-xs text-red-200">
+          {error}
+        </p>
+      )}
+
+      {alertas.length > 0 && (
+        <div className="mb-3 rounded-lg border border-slate-700 bg-slate-950/60 p-2">
+          <p className="mb-2 text-[11px] font-semibold uppercase text-slate-400">
+            Alertas de verificación
+          </p>
+          <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">
+            {alertas.map((a, i) => (
+              <li
+                key={`${a.codigo}-${i}`}
+                className={
+                  a.nivel === 'error' ? 'text-red-300' : 'text-amber-200/90'
+                }
+              >
+                [{a.codigo}] {a.mensaje}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <div>
+        <p className="mb-2 flex items-center gap-1 text-[11px] font-semibold uppercase text-slate-500">
+          <RotateCcw className="h-3 w-3" />
+          Historial / Rollback
+        </p>
+        {lastSnapshot && (
+          <p className="mb-1 text-[10px] text-slate-500">Último snapshot: {lastSnapshot}</p>
+        )}
+        <ul className="space-y-1 text-xs">
+          {snapshots.slice(0, 5).map((s) => (
+            <li key={s.id} className="flex items-center justify-between gap-2">
+              <span className="truncate text-slate-400">
+                {new Date(s.timestamp).toLocaleString('es-EC')}
+              </span>
+              <button
+                type="button"
+                className="shrink-0 text-cyan-400 hover:underline"
+                onClick={() => rollback(s.id)}
+              >
+                Deshacer
+              </button>
+            </li>
+          ))}
+          {snapshots.length === 0 && (
+            <li className="text-slate-600">Sin snapshots aún.</li>
+          )}
+        </ul>
+      </div>
+    </aside>
+  );
+}

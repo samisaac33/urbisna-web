@@ -1666,8 +1666,9 @@
     ]
   },
   "fases": {
-    "estructura": "pendiente_fase_2",
-    "mep": "pendiente_fase_3",
-    "presupuesto_cronograma": "activo_fase_4"
+    "estructura": "activo_fase_2",
+    "mep": "activo_fase_3",
+    "presupuesto_cronograma": "activo_fase_4",
+    "estudio_ia": "activo"
   }
 }

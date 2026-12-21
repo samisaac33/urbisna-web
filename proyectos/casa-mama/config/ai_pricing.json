@@ -1,0 +1,30 @@
+{
+  "currency": "USD",
+  "per_million_tokens": {
+    "gemini-4-neon": {
+      "input": 3.0,
+      "cachedInput": 0.15,
+      "output": 15.0
+    },
+    "gemini-4-hydrogen": {
+      "input": 1.5,
+      "cachedInput": 0.075,
+      "output": 7.5
+    },
+    "gemini-3.8-flash": {
+      "input": 0.35,
+      "cachedInput": 0.018,
+      "output": 1.05
+    },
+    "flash-lite": {
+      "input": 0.1,
+      "cachedInput": 0.005,
+      "output": 0.3
+    }
+  },
+  "image_generation_usd": {
+    "default": 0.04,
+    "gemini-2.5-flash-image": 0.04,
+    "gemini-3-pro-image-preview": 0.24
+  }
+}

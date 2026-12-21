@@ -1,0 +1,128 @@
+import fs from 'fs';
+import path from 'path';
+import {
+  accumulatedUsd,
+  appendLedgerEntry,
+  assertCanSpend,
+  computeCostUsd,
+  loadBudget,
+  loadPricing,
+  type DisciplineId,
+} from '@/lib/casa-mama/costTracker';
+import {
+  generateDisciplineJson,
+  type UiProfileKey,
+} from '@/lib/casa-mama/aiRouter';
+import { runStudioCli } from '@/lib/casa-mama/runPython';
+import { createSnapshot } from '@/lib/casa-mama/snapshots';
+import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA } from '@/lib/casa-mama/paths';
+
+export type StudioRunResult = {
+  disciplina: DisciplineId;
+  json: unknown;
+  mock: boolean;
+  lastCostUsd: number;
+  accumulatedUsd: number;
+  capUsd: number;
+  alertas: Array<Record<string, unknown>>;
+  snapshotId: string;
+  buildOk: boolean;
+};
+
+export async function runStudioDiscipline(params: {
+  discipline: DisciplineId;
+  instruction: string;
+  uiProfile: UiProfileKey;
+  forceNeonPrecision?: boolean;
+  projectContextJson?: string;
+}): Promise<StudioRunResult> {
+  assertCanSpend(0);
+  const snapshot = createSnapshot(params.discipline);
+
+  const gen = await generateDisciplineJson({
+      discipline: params.discipline,
+      userInstruction: params.instruction,
+      uiProfile: params.uiProfile,
+      forceNeonPrecision: params.forceNeonPrecision,
+      projectContextJson: params.projectContextJson,
+  });
+
+  const costUsd = computeCostUsd(gen.model, gen.usageMetadata);
+  assertCanSpend(costUsd);
+  appendLedgerEntry(
+    {
+      disciplina: params.discipline,
+      modelo: gen.model,
+      thinking_level: gen.thinkingLevel,
+      promptTokenCount: gen.usageMetadata.promptTokenCount ?? 0,
+      cachedContentTokenCount: gen.usageMetadata.cachedContentTokenCount ?? 0,
+      candidatesTokenCount: gen.usageMetadata.candidatesTokenCount ?? 0,
+      thoughtsTokenCount: gen.usageMetadata.thoughtsTokenCount ?? 0,
+      mock: gen.mock,
+    },
+    gen.usageMetadata,
+  );
+
+  fs.mkdirSync(CASA_MAMA_DATA, { recursive: true });
+  const jsonPath = path.join(CASA_MAMA_DATA, `incoming_${params.discipline}.json`);
+  fs.writeFileSync(jsonPath, JSON.stringify(gen.json, null, 2), 'utf-8');
+
+  await runStudioCli('apply', ['--discipline', params.discipline, '--json', jsonPath]);
+
+  const ver = (await runStudioCli('verify')) as {
+    alertas: Array<Record<string, unknown>>;
+  };
+  const alertas = ver.alertas ?? [];
+
+  let buildOk = true;
+  try {
+    await runStudioCli('build', ['--scope', params.discipline]);
+  } catch {
+    buildOk = false;
+  }
+
+  return {
+    disciplina: params.discipline,
+    json: gen.json,
+    mock: gen.mock,
+    lastCostUsd: costUsd,
+    accumulatedUsd: accumulatedUsd(),
+    capUsd: loadBudget().capUsd,
+    alertas,
+    snapshotId: snapshot.id,
+    buildOk,
+  };
+}
+
+export async function runRenderPipeline(params: {
+  prompt: string;
+  disciplina?: DisciplineId;
+}): Promise<{ url: string; costUsd: number; mock: boolean }> {
+  assertCanSpend(0);
+  const { generateRenderImage, isMockMode } = await import('@/lib/casa-mama/aiRouter');
+  const pricing = loadPricing();
+  const img = await generateRenderImage({ prompt: params.prompt });
+  const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-2.5-flash-image';
+  const flat =
+    pricing.image_generation_usd[model] ?? pricing.image_generation_usd.default ?? 0.04;
+
+  appendLedgerEntry({
+    disciplina: params.disciplina ?? 'render',
+    modelo: model,
+    thinking_level: 'n/a',
+    promptTokenCount: 0,
+    cachedContentTokenCount: 0,
+    candidatesTokenCount: 0,
+    thoughtsTokenCount: 0,
+    mock: img.mock || isMockMode(),
+    costUsd: flat,
+    nota: 'Generación de imagen',
+  });
+
+  const ext = img.mimeType.includes('svg') ? 'svg' : 'png';
+  const fname = `render_ia_${Date.now()}.${ext}`;
+  const dest = path.join(PUBLIC_CASA_MAMA, fname);
+  fs.mkdirSync(PUBLIC_CASA_MAMA, { recursive: true });
+  fs.writeFileSync(dest, Buffer.from(img.imageBase64, 'base64'));
+  return { url: `/casa-mama/${fname}`, costUsd: flat, mock: img.mock };
+}

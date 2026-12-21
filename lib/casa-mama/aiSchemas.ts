@@ -1,0 +1,226 @@
+import { Type, type Schema } from '@google/genai';
+import type { DisciplineId } from '@/lib/casa-mama/costTracker';
+
+/** Esquemas estrictos — Gemini devuelve solo JSON paramétrico; el motor determinista dibuja DXF/PDF. */
+
+export const SCHEMA_ARQUITECTONICO: Schema = {
+  type: Type.OBJECT,
+  required: ['accion', 'ambientes', 'vanos', 'notas'],
+  properties: {
+    accion: { type: Type.STRING },
+    ambientes: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'vertices_local_m'],
+        properties: {
+          id: { type: Type.STRING },
+          vertices_local_m: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.ARRAY,
+              items: { type: Type.NUMBER },
+            },
+          },
+        },
+      },
+    },
+    vanos: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'ancho_m'],
+        properties: {
+          id: { type: Type.STRING },
+          ancho_m: { type: Type.NUMBER },
+          posicion_local_m: {
+            type: Type.ARRAY,
+            items: { type: Type.NUMBER },
+          },
+        },
+      },
+    },
+    notas: { type: Type.STRING },
+  },
+};
+
+export const SCHEMA_ESTRUCTURAL: Schema = {
+  type: Type.OBJECT,
+  required: ['ejes', 'columnas', 'vigas', 'zapatas', 'cubierta', 'notas'],
+  properties: {
+    ejes: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          orientacion: { type: Type.STRING },
+          posiciones_m: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+        },
+      },
+    },
+    columnas: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'x_m', 'y_m', 'seccion_cm'],
+        properties: {
+          id: { type: Type.STRING },
+          x_m: { type: Type.NUMBER },
+          y_m: { type: Type.NUMBER },
+          seccion_cm: { type: Type.NUMBER },
+          altura_m: { type: Type.NUMBER },
+        },
+      },
+    },
+    vigas: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          desde: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+          hasta: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+          seccion_cm: { type: Type.NUMBER },
+        },
+      },
+    },
+    zapatas: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          columna_id: { type: Type.STRING },
+          lado_m: { type: Type.NUMBER },
+          profundidad_m: { type: Type.NUMBER },
+        },
+      },
+    },
+    cubierta: {
+      type: Type.OBJECT,
+      properties: {
+        tipo: { type: Type.STRING },
+        pendiente_pct: { type: Type.NUMBER },
+        correas_ml: { type: Type.NUMBER },
+      },
+    },
+    notas: { type: Type.STRING },
+  },
+};
+
+export const SCHEMA_ELECTRICO: Schema = {
+  type: Type.OBJECT,
+  required: ['puntos', 'circuitos', 'notas'],
+  properties: {
+    puntos: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'tipo', 'x_m', 'y_m', 'ambiente_id'],
+        properties: {
+          id: { type: Type.STRING },
+          tipo: { type: Type.STRING },
+          x_m: { type: Type.NUMBER },
+          y_m: { type: Type.NUMBER },
+          ambiente_id: { type: Type.STRING },
+          volts: { type: Type.NUMBER },
+        },
+      },
+    },
+    circuitos: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          puntos_ids: { type: Type.ARRAY, items: { type: Type.STRING } },
+          carga_w: { type: Type.NUMBER },
+        },
+      },
+    },
+    notas: { type: Type.STRING },
+  },
+};
+
+export const SCHEMA_HIDROSANITARIO: Schema = {
+  type: Type.OBJECT,
+  required: ['aparatos', 'tuberias', 'cisterna', 'notas'],
+  properties: {
+    aparatos: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'tipo', 'x_m', 'y_m'],
+        properties: {
+          id: { type: Type.STRING },
+          tipo: { type: Type.STRING },
+          x_m: { type: Type.NUMBER },
+          y_m: { type: Type.NUMBER },
+          unidades_hunter: { type: Type.NUMBER },
+        },
+      },
+    },
+    tuberias: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          sistema: { type: Type.STRING },
+          diametro_mm: { type: Type.NUMBER },
+          pendiente_pct: { type: Type.NUMBER },
+          ruta: {
+            type: Type.ARRAY,
+            items: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+          },
+        },
+      },
+    },
+    cisterna: {
+      type: Type.OBJECT,
+      properties: {
+        volumen_m3: { type: Type.NUMBER },
+        bomba_hp: { type: Type.NUMBER },
+      },
+    },
+    notas: { type: Type.STRING },
+  },
+};
+
+export const SCHEMA_PRESUPUESTO: Schema = {
+  type: Type.OBJECT,
+  required: ['ajustes_cantidad', 'notas'],
+  properties: {
+    ajustes_cantidad: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['codigo_apu', 'factor'],
+        properties: {
+          codigo_apu: { type: Type.STRING },
+          factor: { type: Type.NUMBER },
+          motivo: { type: Type.STRING },
+        },
+      },
+    },
+    notas: { type: Type.STRING },
+  },
+};
+
+export function schemaForDiscipline(d: DisciplineId): Schema | null {
+  switch (d) {
+    case 'arquitectonico':
+      return SCHEMA_ARQUITECTONICO;
+    case 'estructural':
+      return SCHEMA_ESTRUCTURAL;
+    case 'electrico':
+      return SCHEMA_ELECTRICO;
+    case 'hidrosanitario':
+      return SCHEMA_HIDROSANITARIO;
+    case 'presupuesto':
+      return SCHEMA_PRESUPUESTO;
+    default:
+      return null;
+  }
+}

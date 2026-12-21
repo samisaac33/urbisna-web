@@ -1,6 +1,6 @@
 # Fase 2 — diseño estructural NEC-SE-DS / NEC-SE-HM (solo parámetros iniciales)
 fase: 2
-estado: pendiente
+estado: activo
 
 materiales:
   f_c_mpa: 21
