@@ -17,3 +17,7 @@ FORMATO DE SALIDA:
 
 ESQUEMA DISCIPLINA:
 El usuario indicará la disciplina en el mensaje de usuario; adapta claves del JSON a esa disciplina.
+
+ARQUITECTÓNICO (JSON):
+- Usa IDs del contexto (`ambientes`, `vanos`). Para quitar puertas: `vanos_eliminar`. Para fusionar habitaciones: `ambientes_eliminar` + vértices del destino sin solapes.
+- Garaje = `estacionamiento_suv` / `estacionamiento_compacto`; cubierta sobre vivienda ≠ cubierta sobre estacionamiento.
