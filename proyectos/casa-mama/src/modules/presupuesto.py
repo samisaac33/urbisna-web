@@ -411,7 +411,9 @@ def _compute_qto(geom: ProjectGeometry, verif_cub: dict[str, Any]) -> dict[str, 
 
 def compute_presupuesto(geom: ProjectGeometry, apus_path: Path | None = None) -> dict[str, Any]:
     """Construye el presupuesto completo (Obra Gris + Acabados + verificación de cubierta)."""
-    cfg_path = apus_path or (Path(__file__).resolve().parents[2] / "config" / "apus_manabi.yaml")
+    from core.project_paths import config_dir
+
+    cfg_path = apus_path or (config_dir() / "apus_manabi.yaml")
     with cfg_path.open(encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
 

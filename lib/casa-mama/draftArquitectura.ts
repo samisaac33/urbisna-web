@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { isRemoteStudio } from '@/lib/casa-mama/studioRemote';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
+import { getStudioProject } from '@/lib/casa-mama/studioProject';
 
 export type DraftArchStatus = {
   active: boolean;
@@ -18,6 +19,7 @@ async function remoteDraft<T>(pathSuffix: string, init?: RequestInit): Promise<T
     headers: {
       'Content-Type': 'application/json',
       'X-Studio-Secret': secret,
+      'X-Studio-Project': getStudioProject(),
       ...(init?.headers as Record<string, string>),
     },
   });

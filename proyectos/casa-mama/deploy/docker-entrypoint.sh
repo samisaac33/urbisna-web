@@ -7,4 +7,5 @@ if [ -z "$(ls -A "$PUBLIC" 2>/dev/null)" ]; then
   cp -a /app/public/casa-mama/. "$PUBLIC/" 2>/dev/null || true
 fi
 mkdir -p /data/casa-mama/snapshots
+mkdir -p "${STUDIO_PROJECTS_DIR:-/data/projects}"
 exec "$@"

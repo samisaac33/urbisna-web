@@ -10,16 +10,20 @@ import tempfile
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from paths_server import PUBLIC, ROOT
+from paths_server import ROOT
+from projects_server import (
+    CreateProjectBody,
+    ProjectPaths,
+    clone_from_template,
+    list_projects,
+    resolve_project,
+)
 from snapshots_server import create_snapshot, list_snapshots, restore_snapshot
 
-sys.path.insert(0, str(ROOT / "src"))
-from modules import draft_arquitectura  # noqa: E402
-
-app = FastAPI(title="Casa Mamá Studio API", version="1.0.0")
+app = FastAPI(title="Casa Mamá Studio API", version="1.1.0")
 
 STUDIO_SECRET = os.environ.get("STUDIO_API_SECRET", "")
 
@@ -31,11 +35,23 @@ def require_secret(x_studio_secret: str | None = Header(default=None, alias="X-S
         raise HTTPException(401, "No autorizado")
 
 
-def _cli(*extra: str) -> dict:
+def bind_project(
+    x_studio_project: str | None = Header(default=None, alias="X-Studio-Project"),
+) -> ProjectPaths:
+    slug = (x_studio_project or "casa-mama").strip().lower() or "casa-mama"
+    try:
+        return resolve_project(slug)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except FileNotFoundError:
+        raise HTTPException(404, "Proyecto no encontrado") from None
+
+
+def _cli(paths: ProjectPaths, *extra: str) -> dict:
     script = ROOT / "scripts" / "studio_cli.py"
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT / "src")
-    env["CASA_MAMA_PUBLIC_DIR"] = str(PUBLIC)
+    env.update(paths.cli_env())
     proc = subprocess.run(
         [sys.executable, str(script), *extra],
         cwd=str(ROOT),
@@ -58,9 +74,24 @@ def health() -> dict:
     return {"ok": True, "root": str(ROOT)}
 
 
+@app.get("/v1/projects", dependencies=[Depends(require_secret)])
+def projects_get() -> dict:
+    return {"projects": list_projects()}
+
+
+@app.post("/v1/projects", dependencies=[Depends(require_secret)])
+def projects_post(body: CreateProjectBody) -> dict:
+    try:
+        return clone_from_template(body.name, body.slug)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    except FileExistsError:
+        raise HTTPException(409, "Ya existe un proyecto con ese slug") from None
+
+
 @app.post("/v1/verify", dependencies=[Depends(require_secret)])
-def verify() -> dict:
-    return _cli("verify")
+def verify(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return _cli(paths, "verify")
 
 
 class ApplyBody(BaseModel):
@@ -69,12 +100,12 @@ class ApplyBody(BaseModel):
 
 
 @app.post("/v1/apply", dependencies=[Depends(require_secret)])
-def apply(body: ApplyBody) -> dict:
+def apply(body: ApplyBody, paths: ProjectPaths = Depends(bind_project)) -> dict:
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(body.payload, f, ensure_ascii=False)
         path = f.name
     try:
-        return _cli("apply", "--discipline", body.discipline, "--json", path)
+        return _cli(paths, "apply", "--discipline", body.discipline, "--json", path)
     finally:
         Path(path).unlink(missing_ok=True)
 
@@ -84,8 +115,8 @@ class BuildBody(BaseModel):
 
 
 @app.post("/v1/build", dependencies=[Depends(require_secret)])
-def build(body: BuildBody) -> dict:
-    return _cli("build", "--scope", body.scope)
+def build(body: BuildBody, paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return _cli(paths, "build", "--scope", body.scope)
 
 
 class SnapshotCreate(BaseModel):
@@ -94,13 +125,15 @@ class SnapshotCreate(BaseModel):
 
 
 @app.get("/v1/snapshots", dependencies=[Depends(require_secret)])
-def snapshots_list() -> dict:
-    return {"snapshots": list_snapshots()}
+def snapshots_list(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return {"snapshots": list_snapshots(paths)}
 
 
 @app.post("/v1/snapshots", dependencies=[Depends(require_secret)])
-def snapshots_create(body: SnapshotCreate) -> dict:
-    return create_snapshot(body.discipline, body.label)
+def snapshots_create(
+    body: SnapshotCreate, paths: ProjectPaths = Depends(bind_project)
+) -> dict:
+    return create_snapshot(paths, body.discipline, body.label)
 
 
 class SnapshotRestore(BaseModel):
@@ -108,9 +141,11 @@ class SnapshotRestore(BaseModel):
 
 
 @app.post("/v1/snapshots/restore", dependencies=[Depends(require_secret)])
-def snapshots_restore(body: SnapshotRestore) -> dict:
+def snapshots_restore(
+    body: SnapshotRestore, paths: ProjectPaths = Depends(bind_project)
+) -> dict:
     try:
-        restore_snapshot(body.snapshot_id)
+        restore_snapshot(paths, body.snapshot_id)
     except FileNotFoundError as e:
         raise HTTPException(404, str(e)) from e
     return {"ok": True, "snapshotId": body.snapshot_id}
@@ -121,60 +156,67 @@ class DraftApplyBody(BaseModel):
 
 
 @app.get("/v1/draft/arquitectura/status", dependencies=[Depends(require_secret)])
-def draft_arch_status() -> dict:
-    return draft_arquitectura.draft_status()
+def draft_arch_status(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return _cli(paths, "draft-arch", "status")
 
 
 @app.post("/v1/draft/arquitectura/apply", dependencies=[Depends(require_secret)])
-def draft_arch_apply(body: DraftApplyBody) -> dict:
+def draft_arch_apply(
+    body: DraftApplyBody, paths: ProjectPaths = Depends(bind_project)
+) -> dict:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+        json.dump(body.payload, f, ensure_ascii=False)
+        path = f.name
     try:
-        draft_arquitectura.apply_draft_payload(body.payload)
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
-    return {"ok": True}
+        result = _cli(paths, "draft-arch", "apply", "--json", path)
+    except HTTPException as e:
+        if e.status_code == 500:
+            raise HTTPException(400, e.detail) from e
+        raise
+    finally:
+        Path(path).unlink(missing_ok=True)
+    return result
 
 
 @app.post("/v1/draft/arquitectura/build", dependencies=[Depends(require_secret)])
-def draft_arch_build() -> dict:
-    try:
-        return draft_arquitectura.build_draft_a01()
-    except FileNotFoundError as e:
-        raise HTTPException(404, str(e)) from e
+def draft_arch_build(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    result = _cli(paths, "draft-arch", "build")
+    if not result.get("ok", True) and "error" in result:
+        raise HTTPException(404, result["error"])
+    return result
 
 
 @app.post("/v1/draft/arquitectura/verify", dependencies=[Depends(require_secret)])
-def draft_arch_verify() -> dict:
-    return draft_arquitectura.verify_draft()
+def draft_arch_verify(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return _cli(paths, "draft-arch", "verify")
 
 
 @app.post("/v1/draft/arquitectura/promote", dependencies=[Depends(require_secret)])
-def draft_arch_promote() -> dict:
-    try:
-        draft_arquitectura.promote_draft_to_official()
-    except FileNotFoundError as e:
-        raise HTTPException(404, str(e)) from e
-    _cli("build", "--scope", "all")
+def draft_arch_promote(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    result = _cli(paths, "draft-arch", "promote")
+    if result.get("ok") is False:
+        raise HTTPException(404, result.get("error", "Borrador no encontrado"))
+    _cli(paths, "build", "--scope", "all")
     return {"ok": True}
 
 
 @app.delete("/v1/draft/arquitectura", dependencies=[Depends(require_secret)])
-def draft_arch_discard() -> dict:
-    draft_arquitectura.discard_draft()
-    return {"ok": True}
+def draft_arch_discard(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    return _cli(paths, "draft-arch", "discard")
 
 
 @app.get("/v1/artifacts/{file_path:path}", dependencies=[Depends(require_secret)])
-def artifacts(file_path: str):
+def artifacts(file_path: str, paths: ProjectPaths = Depends(bind_project)):
     if ".." in file_path or file_path.startswith("/"):
         raise HTTPException(400, "Ruta no válida")
     if file_path.startswith("drafts/arquitectura/"):
         rel = file_path.removeprefix("drafts/arquitectura/")
-        draft_file = draft_arquitectura.DRAFT_OUT / rel
+        draft_file = paths.data / "draft_arquitectura" / "output" / rel
         if draft_file.is_file():
             return FileResponse(draft_file)
         raise HTTPException(404, "Archivo de borrador no encontrado")
-    full = PUBLIC / file_path
-    if not full.is_file():
+    full = paths.public / file_path
+    if not full.is_file() and paths.slug == "casa-mama":
         bundle = Path("/app/public/casa-mama") / file_path
         full = bundle if bundle.is_file() else full
     if not full.is_file():

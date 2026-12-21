@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { AI_SNAPSHOTS_DIR, CASA_MAMA_ROOT, refreshPathConstants } from '@/lib/casa-mama/paths';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
+import { DEFAULT_STUDIO_SLUG, getStudioProject } from '@/lib/casa-mama/studioProject';
+import { localProjectRoot } from '@/lib/casa-mama/studioProjects';
 import {
   isRemoteStudio,
   remoteCreateSnapshot,
@@ -23,10 +25,28 @@ export type SnapshotMeta = {
   label: string;
 };
 
+function projectRoot(): string {
+  const slug = getStudioProject();
+  if (slug === DEFAULT_STUDIO_SLUG) {
+    refreshPathConstants();
+    return CASA_MAMA_ROOT;
+  }
+  return localProjectRoot(slug);
+}
+
+function snapshotsDir(): string {
+  const slug = getStudioProject();
+  if (slug === DEFAULT_STUDIO_SLUG) {
+    refreshPathConstants();
+    return AI_SNAPSHOTS_DIR;
+  }
+  return path.join(localProjectRoot(slug), 'data', 'snapshots');
+}
+
 function ensureSnapshotsDir() {
-  refreshPathConstants();
-  if (!fs.existsSync(AI_SNAPSHOTS_DIR)) {
-    fs.mkdirSync(AI_SNAPSHOTS_DIR, { recursive: true });
+  const dir = snapshotsDir();
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
 }
 
@@ -38,13 +58,13 @@ export async function createSnapshot(
     return (await remoteCreateSnapshot(discipline, label)) as SnapshotMeta;
   }
 
-  refreshPathConstants();
   ensureSnapshotsDir();
   const id = `snap_${Date.now()}`;
-  const dir = path.join(AI_SNAPSHOTS_DIR, id);
+  const dir = path.join(snapshotsDir(), id);
   fs.mkdirSync(dir, { recursive: true });
+  const root = projectRoot();
   for (const rel of TRACKED) {
-    const src = path.join(CASA_MAMA_ROOT, rel);
+    const src = path.join(root, rel);
     if (fs.existsSync(src)) {
       const dest = path.join(dir, rel.replace(/\//g, '__'));
       fs.copyFileSync(src, dest);
@@ -65,13 +85,13 @@ export async function listSnapshots(): Promise<SnapshotMeta[]> {
     return (await remoteListSnapshots()) as SnapshotMeta[];
   }
 
-  refreshPathConstants();
   ensureSnapshotsDir();
-  const dirs = fs.readdirSync(AI_SNAPSHOTS_DIR, { withFileTypes: true });
+  const snapRoot = snapshotsDir();
+  const dirs = fs.readdirSync(snapRoot, { withFileTypes: true });
   const out: SnapshotMeta[] = [];
   for (const d of dirs) {
     if (!d.isDirectory()) continue;
-    const metaPath = path.join(AI_SNAPSHOTS_DIR, d.name, 'meta.json');
+    const metaPath = path.join(snapRoot, d.name, 'meta.json');
     if (fs.existsSync(metaPath)) {
       out.push(JSON.parse(fs.readFileSync(metaPath, 'utf-8')) as SnapshotMeta);
     }
@@ -85,13 +105,13 @@ export async function restoreSnapshot(snapshotId: string): Promise<void> {
     return;
   }
 
-  refreshPathConstants();
-  const dir = path.join(AI_SNAPSHOTS_DIR, snapshotId);
+  const dir = path.join(snapshotsDir(), snapshotId);
   if (!fs.existsSync(dir)) {
     throw new Error('Snapshot no encontrado');
   }
+  const root = projectRoot();
   for (const rel of TRACKED) {
-    const dest = path.join(CASA_MAMA_ROOT, rel);
+    const dest = path.join(root, rel);
     const src = path.join(dir, rel.replace(/\//g, '__'));
     if (fs.existsSync(src)) {
       fs.mkdirSync(path.dirname(dest), { recursive: true });

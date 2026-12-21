@@ -25,7 +25,9 @@ _ZONA_G = 0.50
 
 
 def _state_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "data" / "discipline_state.json"
+    from core.project_paths import data_dir
+
+    return data_dir() / "discipline_state.json"
 
 
 def _load_struct_json() -> dict | None:
@@ -42,7 +44,9 @@ def apply_ai_json(payload: dict) -> None:
     st = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"version": 1}
     st.setdefault("estructural", {})["ultima_ia"] = payload
     p.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
-    cfg = Path(__file__).resolve().parents[2] / "config" / "estructura.yaml"
+    from core.project_paths import config_dir
+
+    cfg = config_dir() / "estructura.yaml"
     with cfg.open(encoding="utf-8") as f:
         data = yaml.safe_load(f)
     data["estado"] = "activo"

@@ -1,6 +1,8 @@
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
 import { BudgetCapError } from '@/lib/casa-mama/costTracker';
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
+import { DEFAULT_STUDIO_SLUG, getStudioProject } from '@/lib/casa-mama/studioProject';
 import type { UiProfileKey } from '@/lib/casa-mama/aiRouter';
 import { runStudioDiscipline } from '@/lib/casa-mama/studioPipeline';
 import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
@@ -22,9 +24,7 @@ const VALID: DisciplineId[] = [
 ];
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   const body = (await request.json()) as {
     disciplina: DisciplineId;
     instruccion: string;
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     if (isRemoteStudio()) {
       const res = await fetchRemoteArtifact('project_data.json');
       if (res.ok) projectContextJson = await res.text();
-    } else {
+    } else if (getStudioProject() === DEFAULT_STUDIO_SLUG) {
       const bundle = path.join(process.cwd(), 'public', 'casa-mama', 'project_data.json');
       if (fs.existsSync(bundle)) projectContextJson = fs.readFileSync(bundle, 'utf-8');
     }
@@ -85,4 +85,5 @@ export async function POST(request: Request) {
     const msg = e instanceof Error ? e.message : 'Error en Estudio IA';
     return jsonError(msg, 500);
   }
+  });
 }

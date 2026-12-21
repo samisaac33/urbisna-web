@@ -9,23 +9,20 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-SRC = ROOT / "src"
+CODE_ROOT = Path(__file__).resolve().parents[1]
+SRC = CODE_ROOT / "src"
 sys.path.insert(0, str(SRC))
 
 from core.geometry import ProjectGeometry  # noqa: E402
+from core.project_paths import data_dir, output_dir, project_root, public_dir  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
 from modules import arquitectura_cad, estructura, export_web, mep, presupuesto, ubicacion_solar  # noqa: E402
 
-DATA = ROOT / "data"
+ROOT = project_root()
+DATA = data_dir()
 STATE_PATH = DATA / "discipline_state.json"
-OUT = ROOT / "output"
-PUBLIC = Path(
-    os.environ.get(
-        "CASA_MAMA_PUBLIC_DIR",
-        str(ROOT.parent.parent / "public" / "casa-mama"),
-    )
-)
+OUT = output_dir()
+PUBLIC = public_dir()
 
 
 def _load_state() -> dict:

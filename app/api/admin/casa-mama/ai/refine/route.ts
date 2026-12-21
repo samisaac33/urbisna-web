@@ -8,7 +8,8 @@ import {
   BudgetCapError,
   type DisciplineId,
 } from '@/lib/casa-mama/costTracker';
-import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import { ensureCasaMamaRuntime, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
 import fs from 'fs';
@@ -26,9 +27,7 @@ const VALID: DisciplineId[] = [
 ];
 
 export async function POST(request: Request) {
-  const auth = await requireAdmin(request);
-  if (!auth.ok) return jsonError(auth.message, auth.status);
-
+  return withStudioRequest(request, async () => {
   const body = (await request.json()) as {
     disciplina: DisciplineId;
     instruccion: string;
@@ -104,4 +103,5 @@ export async function POST(request: Request) {
     const msg = e instanceof Error ? e.message : 'Error al refinar instrucción';
     return jsonError(msg, 500);
   }
+  });
 }

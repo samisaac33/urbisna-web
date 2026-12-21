@@ -133,8 +133,9 @@ def apply_operaciones(arq: dict, ops: list[dict]) -> None:
 
 
 def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> None:
-    root = Path(__file__).resolve().parents[2]
-    cfg = config_dir or (root / "config")
+    from core.project_paths import config_dir as default_config_dir
+
+    cfg = config_dir or default_config_dir()
     arq_path = cfg / "arquitectura.yaml"
     bundle = ProjectBundle.load(cfg)
 

@@ -259,7 +259,9 @@ class ProjectBundle(BaseModel):
 
     @classmethod
     def load(cls, config_dir: Path | None = None) -> ProjectBundle:
-        base = config_dir or Path(__file__).resolve().parents[2] / "config"
+        from core.project_paths import config_dir as default_config_dir
+
+        base = config_dir or default_config_dir()
         with (base / "terreno.yaml").open(encoding="utf-8") as f:
             terreno = TerrenoConfig(**yaml.safe_load(f))
         with (base / "arquitectura.yaml").open(encoding="utf-8") as f:

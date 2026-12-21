@@ -29,7 +29,9 @@ _V_MAX_DROP_PCT = 3.0
 
 
 def _state_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "data" / "discipline_state.json"
+    from core.project_paths import data_dir
+
+    return data_dir() / "discipline_state.json"
 
 
 def _load_discipline(key: str) -> dict | None:
@@ -54,7 +56,9 @@ def _persist(key: str, payload: dict) -> None:
     st = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"version": 1}
     st.setdefault(key, {})["ultima_ia"] = payload
     p.write_text(json.dumps(st, ensure_ascii=False, indent=2), encoding="utf-8")
-    cfg_path = Path(__file__).resolve().parents[2] / "config" / "mep.yaml"
+    from core.project_paths import config_dir
+
+    cfg_path = config_dir() / "mep.yaml"
     with cfg_path.open(encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     cfg["estado"] = "activo"
