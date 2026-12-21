@@ -216,6 +216,67 @@ export const SCHEMA_PRESUPUESTO: Schema = {
   },
 };
 
+/** Fase A: interpretar instrucción en español antes del JSON paramétrico. */
+export const SCHEMA_INSTRUCTION_REFINE: Schema = {
+  type: Type.OBJECT,
+  required: [
+    'peticiones',
+    'traduccion_tecnica',
+    'instruccion_compilada',
+    'advertencias',
+    'ids_referenciados',
+    'acciones_sugeridas',
+  ],
+  properties: {
+    peticiones: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    traduccion_tecnica: { type: Type.STRING },
+    instruccion_compilada: { type: Type.STRING },
+    advertencias: {
+      type: Type.ARRAY,
+      items: { type: Type.STRING },
+    },
+    ids_referenciados: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['termino_usuario', 'id_proyecto', 'tipo'],
+        properties: {
+          termino_usuario: { type: Type.STRING },
+          id_proyecto: { type: Type.STRING },
+          tipo: { type: Type.STRING },
+        },
+      },
+    },
+    acciones_sugeridas: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['tipo', 'ids'],
+        properties: {
+          tipo: { type: Type.STRING },
+          ids: {
+            type: Type.ARRAY,
+            items: { type: Type.STRING },
+          },
+          nota: { type: Type.STRING },
+        },
+      },
+    },
+  },
+};
+
+export type InstructionRefinePayload = {
+  peticiones: string[];
+  traduccion_tecnica: string;
+  instruccion_compilada: string;
+  advertencias: string[];
+  ids_referenciados: Array<{ termino_usuario: string; id_proyecto: string; tipo: string }>;
+  acciones_sugeridas: Array<{ tipo: string; ids: string[]; nota?: string }>;
+};
+
 export function schemaForDiscipline(d: DisciplineId): Schema | null {
   switch (d) {
     case 'arquitectonico':

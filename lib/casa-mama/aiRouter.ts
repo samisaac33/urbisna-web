@@ -2,7 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type { DisciplineId, UsageMetadataLike } from '@/lib/casa-mama/costTracker';
-import { schemaForDiscipline } from '@/lib/casa-mama/aiSchemas';
+import {
+  SCHEMA_INSTRUCTION_REFINE,
+  schemaForDiscipline,
+  type InstructionRefinePayload,
+} from '@/lib/casa-mama/aiSchemas';
 import { getBundleRoot } from '@/lib/casa-mama/runtime';
 
 export type AiProfileId =
@@ -89,6 +93,15 @@ export function listUiProfiles(): { key: UiProfileKey; label: string }[] {
 }
 
 let cachedPrefix: string | null = null;
+let cachedRefinePrefix: string | null = null;
+
+/** Prefijo compilador de instrucciones (fase A). */
+export function getInstructionRefinePrefix(): string {
+  if (cachedRefinePrefix) return cachedRefinePrefix;
+  const p = path.join(getBundleRoot(), 'config', 'ai_instruction_refine_prefix.md');
+  cachedRefinePrefix = fs.readFileSync(p, 'utf-8');
+  return cachedRefinePrefix;
+}
 
 /** Prefijo estático idéntico para maximizar caché implícita (95 % descuento). */
 export function getSystemInstructionPrefix(): string {
@@ -176,6 +189,94 @@ function mockUsage(): UsageMetadataLike {
     cachedContentTokenCount: 11_000,
     candidatesTokenCount: 800,
     thoughtsTokenCount: 400,
+  };
+}
+
+export type RefineInstructionResult = {
+  model: string;
+  disciplina: DisciplineId;
+  refined: InstructionRefinePayload;
+  usageMetadata: UsageMetadataLike;
+  mock: boolean;
+};
+
+function mockRefinePayload(raw: string): InstructionRefinePayload {
+  const lines = raw
+    .split(/[.\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return {
+    peticiones: lines.length ? lines : [raw.trim()],
+    traduccion_tecnica: 'Modo simulación — instrucción pasada sin cambios.',
+    instruccion_compilada: raw.trim(),
+    advertencias: ['AI_MOCK activo: sin refinamiento real.'],
+    ids_referenciados: [],
+    acciones_sugeridas: [],
+  };
+}
+
+/** Fase A: Hydrogen traduce español coloquial → instruccion_compilada técnica. */
+export async function refineUserInstruction(params: {
+  discipline: DisciplineId;
+  userInstruction: string;
+  projectContextJson?: string;
+}): Promise<RefineInstructionResult> {
+  const model = 'gemini-4-hydrogen';
+  const thinkingLevel = 'medium';
+
+  if (isMockMode()) {
+    return {
+      model,
+      disciplina: params.discipline,
+      refined: mockRefinePayload(params.userInstruction),
+      usageMetadata: mockUsage(),
+      mock: true,
+    };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const prefix = getInstructionRefinePrefix();
+  const userBlock = [
+    `DISCIPLINA_ACTIVA: ${params.discipline}`,
+    'CONTEXTO_PROYECTO_JSON:',
+    params.projectContextJson ?? '{}',
+    'TEXTO_ADMINISTRADOR:',
+    params.userInstruction,
+  ].join('\n\n');
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [
+      {
+        role: 'user',
+        parts: [{ text: `${prefix}\n\n---\n\n${userBlock}` }],
+      },
+    ],
+    config: {
+      thinkingConfig: { thinkingLevel: toSdkThinkingLevel(thinkingLevel) },
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA_INSTRUCTION_REFINE,
+    },
+  });
+
+  const text = response.text;
+  if (!text) throw new Error('Gemini no devolvió refinamiento JSON');
+  const refined = JSON.parse(text) as InstructionRefinePayload;
+  if (!refined.instruccion_compilada?.trim()) {
+    throw new Error('Refinamiento sin instruccion_compilada');
+  }
+
+  return {
+    model,
+    disciplina: params.discipline,
+    refined,
+    usageMetadata: {
+      promptTokenCount: response.usageMetadata?.promptTokenCount,
+      cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
+      candidatesTokenCount: response.usageMetadata?.candidatesTokenCount,
+      thoughtsTokenCount: response.usageMetadata?.thoughtsTokenCount,
+    },
+    mock: false,
   };
 }
 

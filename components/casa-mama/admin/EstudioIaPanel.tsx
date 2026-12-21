@@ -42,6 +42,16 @@ export default function EstudioIaPanel({
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [lastSnapshot, setLastSnapshot] = useState<string | null>(null);
   const [draftNote, setDraftNote] = useState<string | null>(null);
+  const [refineBeforeGenerate, setRefineBeforeGenerate] = useState(true);
+  const [instruccionCompilada, setInstruccionCompilada] = useState<string | null>(null);
+  const [refineAdvertencias, setRefineAdvertencias] = useState<string[]>([]);
+  const [refinePeticiones, setRefinePeticiones] = useState<string[]>([]);
+
+  const clearRefine = () => {
+    setInstruccionCompilada(null);
+    setRefineAdvertencias([]);
+    setRefinePeticiones([]);
+  };
 
   const loadSnapshots = useCallback(async () => {
     const r = await adminFetch('/api/admin/casa-mama/snapshots');
@@ -64,38 +74,77 @@ export default function EstudioIaPanel({
     };
   }, [disciplina]);
 
+  const runRefine = async (raw: string) => {
+    const r = await adminFetch('/api/admin/casa-mama/ai/refine', {
+      method: 'POST',
+      body: JSON.stringify({ disciplina, instruccion: raw }),
+    });
+    const j = await r.json();
+    if (!r.ok) {
+      throw new Error(j.error ?? 'No se pudo refinar la instrucción');
+    }
+    const refined = j.refined as {
+      instruccion_compilada: string;
+      advertencias?: string[];
+      peticiones?: string[];
+    };
+    setInstruccionCompilada(refined.instruccion_compilada);
+    setRefineAdvertencias(refined.advertencias ?? []);
+    setRefinePeticiones(refined.peticiones ?? []);
+  };
+
   const runIa = async (autoFix = false) => {
     setLoading(true);
     setError(null);
-    const text =
+    const raw =
       autoFix && alertas.length
         ? `Corrige automáticamente estas alertas de ingeniería sin cambiar el programa general: ${JSON.stringify(alertas)}`
         : instruccion;
 
-    const r = await adminFetch('/api/admin/casa-mama/ai', {
-      method: 'POST',
-      body: JSON.stringify({
-        disciplina,
-        instruccion: text,
-        perfil,
-        forceNeonPrecision: disciplina === 'estructural' && autoFix,
-      }),
-    });
-    setLoading(false);
-    const j = await r.json();
-    if (!r.ok) {
-      setError(j.error ?? 'Error en Estudio IA');
-      return;
+    try {
+      if (
+        refineBeforeGenerate &&
+        !autoFix &&
+        !instruccionCompilada?.trim() &&
+        raw.trim()
+      ) {
+        await runRefine(raw);
+        setLoading(false);
+        return;
+      }
+
+      const text =
+        !autoFix && instruccionCompilada?.trim() ? instruccionCompilada.trim() : raw;
+
+      const r = await adminFetch('/api/admin/casa-mama/ai', {
+        method: 'POST',
+        body: JSON.stringify({
+          disciplina,
+          instruccion: text,
+          perfil,
+          forceNeonPrecision: disciplina === 'estructural' && autoFix,
+        }),
+      });
+      setLoading(false);
+      const j = await r.json();
+      if (!r.ok) {
+        setError(j.error ?? 'Error en Estudio IA');
+        return;
+      }
+      setIaAlertas(j.alertas ?? []);
+      setLastSnapshot(j.snapshotId ? String(j.snapshotId) : null);
+      setDraftNote(
+        j.draft && j.draftReady
+          ? 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.'
+          : null,
+      );
+      clearRefine();
+      loadSnapshots();
+      onSuccess?.();
+    } catch (e) {
+      setLoading(false);
+      setError(e instanceof Error ? e.message : 'Error en Estudio IA');
     }
-    setIaAlertas(j.alertas ?? []);
-    setLastSnapshot(j.snapshotId ? String(j.snapshotId) : null);
-    setDraftNote(
-      j.draft && j.draftReady
-        ? 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.'
-        : null,
-    );
-    loadSnapshots();
-    onSuccess?.();
   };
 
   const rollback = async (id: string) => {
@@ -131,8 +180,60 @@ export default function EstudioIaPanel({
         className="mb-3 min-h-[88px] w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-600"
         placeholder="Ej.: amplía el clóset 30 cm y desplaza la ventana del dormitorio…"
         value={instruccion}
-        onChange={(e) => setInstruccion(e.target.value)}
+        onChange={(e) => {
+          setInstruccion(e.target.value);
+          clearRefine();
+        }}
       />
+
+      <label className="mb-3 flex cursor-pointer items-start gap-2 text-xs text-slate-400">
+        <input
+          type="checkbox"
+          className="mt-0.5"
+          checked={refineBeforeGenerate}
+          onChange={(e) => {
+            setRefineBeforeGenerate(e.target.checked);
+            if (!e.target.checked) clearRefine();
+          }}
+        />
+        <span>
+          Refinar instrucción antes de generar (Hydrogen interpreta garaje, vestidor, IDs YAML)
+        </span>
+      </label>
+
+      {instruccionCompilada && (
+        <div className="mb-3 rounded-lg border border-violet-800/50 bg-violet-950/20 p-2">
+          <p className="mb-1 text-[11px] font-semibold uppercase text-violet-300">
+            Instrucción compilada (editable)
+          </p>
+          {refinePeticiones.length > 0 && (
+            <ul className="mb-2 list-inside list-disc text-[10px] text-slate-400">
+              {refinePeticiones.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ul>
+          )}
+          <textarea
+            className="mb-2 min-h-[72px] w-full rounded border border-violet-900/60 bg-slate-950 px-2 py-1.5 text-xs text-slate-100"
+            value={instruccionCompilada}
+            onChange={(e) => setInstruccionCompilada(e.target.value)}
+          />
+          {refineAdvertencias.length > 0 && (
+            <ul className="mb-2 space-y-0.5 text-[10px] text-amber-200/90">
+              {refineAdvertencias.map((a) => (
+                <li key={a}>⚠ {a}</li>
+              ))}
+            </ul>
+          )}
+          <button
+            type="button"
+            className="text-[10px] text-slate-500 underline hover:text-slate-300"
+            onClick={clearRefine}
+          >
+            Descartar refinamiento
+          </button>
+        </div>
+      )}
 
       <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
         Perfil de modelo
@@ -152,11 +253,15 @@ export default function EstudioIaPanel({
       <Button
         type="button"
         className="mb-2 w-full bg-cyan-700 hover:bg-cyan-600"
-        disabled={loading || !instruccion.trim()}
+        disabled={loading || (!instruccion.trim() && !instruccionCompilada?.trim())}
         onClick={() => runIa(false)}
       >
         {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-        Generar / Ajustar con Gemini
+        {instruccionCompilada
+          ? 'Generar borrador con instrucción compilada'
+          : refineBeforeGenerate
+            ? 'Refinar y revisar'
+            : 'Generar / Ajustar con Gemini'}
       </Button>
 
       {disciplina === 'estructural' && errores.length > 0 && (
