@@ -21,5 +21,21 @@ describe('mergeRefineIntoArchitecturalPayload', () => {
       expect.arrayContaining(['puerta_vestidor', 'puerta_master']),
     );
     expect(out.ambientes_eliminar).toEqual(['vestidor']);
+    expect(out.operaciones?.some((o) => o.tipo === 'quitar_hoja_puerta')).toBe(true);
+  });
+
+  it('infiere cubrir_exteriores desde texto de garaje', () => {
+    const out = mergeRefineIntoArchitecturalPayload(
+      { accion: 'x', ambientes: [], vanos: [], notas: '' },
+      {
+        peticiones: [],
+        traduccion_tecnica: '',
+        instruccion_compilada: 'cubierta metalica en el garaje',
+        advertencias: [],
+        ids_referenciados: [],
+        acciones_sugeridas: [],
+      },
+    );
+    expect(out.operaciones?.some((o) => o.tipo === 'cubrir_exteriores')).toBe(true);
   });
 });

@@ -171,30 +171,27 @@ def _door_geometry(
 
 
 def _build_wall_solids(geom: ProjectGeometry, fr: dict) -> tuple[list[Polygon], list[Polygon]]:
-    """Construye sólidos de muros de edificación (0.15 m) y cerramiento perimetral."""
+    """Muros de huella + tabiques según aristas compartidas de ambientes (no ejes fijos)."""
     t_ext = geom.bundle.arquitectura.espesor_muro_m
     t_int = 0.12
-    origin, u, n = fr["origin"], fr["u"], fr["n"]
-    W, D = fr["W"], fr["D"]
-
-    def mp(ox: float, oy: float) -> tuple[float, float]:
-        return (origin[0] + u[0] * ox + n[0] * oy, origin[1] + u[1] * ox + n[1] * oy)
-
-    # Muro perimetral de huella
     huella = geom.huella
     perim_wall = huella.difference(huella.buffer(-t_ext, join_style=2))
 
-    # Tabiques interiores (ejes reales del programa: Vestidor | Baño máster || Medio baño social | Comedor)
-    part_lines_12 = [
-        LineString([mp(3.8, 2.0), mp(3.8, D)]),  # Privado | Social
-        LineString([mp(0.0, 2.0), mp(5.1, 2.0)]),  # Franja servicios traseros | Frente
-        LineString([mp(1.6, 0.0), mp(1.6, 2.0)]),  # Vestidor | Baño máster
-        LineString([mp(5.1, 0.0), mp(5.1, 2.0)]),  # Medio baño social | Comedor (privacidad)
-    ]
-    # Muro húmedo compartido entre ambos baños (e = 0.15 m para tuberías y acústica)
-    wet_wall = LineString([mp(3.8, 0.0), mp(3.8, 2.0)]).buffer(0.15 / 2.0, cap_style=2)
-    parts = [ln.buffer(t_int / 2.0, cap_style=2) for ln in part_lines_12] + [wet_wall]
-    house_walls = unary_union([perim_wall, *parts]).intersection(huella)
+    parts: list = []
+    rooms = list(geom.ambientes_cubiertos)
+    for i, (ai, pi) in enumerate(rooms):
+        for aj, pj in rooms[i + 1 :]:
+            if pi.distance(pj) > 0.08:
+                continue
+            shared = pi.boundary.intersection(pj.boundary)
+            if shared.is_empty or getattr(shared, "length", 0) < 0.25:
+                overlap = pi.buffer(0.04).intersection(pj.buffer(0.04))
+                if overlap.is_empty:
+                    continue
+                shared = overlap.minimum_rotated_rectangle.boundary
+            thick = 0.15 if ai.id.startswith("bano") and aj.id.startswith("bano") else t_int
+            parts.append(shared.buffer(thick / 2.0, cap_style=2))
+    house_walls = unary_union([perim_wall, *parts]).intersection(huella) if parts else perim_wall.intersection(huella)
 
     # Recortar vanos de casa
     house_cutouts = []
@@ -452,6 +449,8 @@ def _draw_dim_chain_dxf(
 def _draw_doors_windows_dxf(msp, geom: ProjectGeometry) -> None:
     for vano in geom.bundle.arquitectura.vanos:
         p1, p2 = _vano_endpoints(geom, vano)
+        if vano.tipo == "paso":
+            continue
         if vano.tipo == "puerta":
             if vano.subtipo == "corredizo":
                 dx, dy = _unit(p2[0] - p1[0], p2[1] - p1[1])
@@ -942,9 +941,12 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
     if geom.mostrar_edificacion:
         # 2. Áreas exteriores
         for amb, poly in geom.areas_exteriores:
+            covered = bool(getattr(amb, "cubierta", None))
             fc = _EXTERIOR_FILL.get(amb.id, "#f1f5f9")
-            ec = "#ca8a04" if amb.id.startswith("estacionamiento") else "#64748b"
-            ls = "--" if amb.id.startswith("estacionamiento") else "-"
+            if covered and amb.id.startswith("estacionamiento"):
+                fc = "#fcd34d"
+            ec = "#b45309" if covered else ("#ca8a04" if amb.id.startswith("estacionamiento") else "#64748b")
+            ls = "-" if covered else ("--" if amb.id.startswith("estacionamiento") else "-")
             ax.add_patch(
                 MplPolygon(
                     list(poly.exterior.coords),
@@ -991,6 +993,22 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
 
         # 5. Mobiliario, aparatos sanitarios, gradas y vehículos a escala real
         f_polys, f_lines, f_circles = _build_furniture(fr)
+        occupy = unary_union(
+            [p for _, p in geom.ambientes_cubiertos] + [p for _, p in geom.areas_exteriores]
+        ).buffer(0.1)
+        kept: list[list[tuple[float, float]]] = []
+        for fp in f_polys:
+            g = Polygon(fp)
+            inter = g.intersection(occupy)
+            if inter.is_empty or inter.area < g.area * 0.3:
+                continue
+            if inter.geom_type == "Polygon":
+                kept.append(list(inter.exterior.coords))
+            elif hasattr(inter, "geoms"):
+                for gg in inter.geoms:
+                    if gg.geom_type == "Polygon" and gg.area > 0.04:
+                        kept.append(list(gg.exterior.coords))
+        f_polys = kept
         for fp in f_polys:
             ax.add_patch(
                 MplPolygon(
@@ -1052,6 +1070,8 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
 
         # 7. Puertas, portón corredizo y ventanas (orientación exacta)
         for vano in geom.bundle.arquitectura.vanos:
+            if vano.tipo == "paso":
+                continue
             if vano.tipo == "puerta":
                 _draw_door_mpl(ax, geom, vano)
             else:
@@ -1097,10 +1117,13 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         }
         for amb, poly in geom.areas_exteriores:
             pos = ext_pos.get(amb.id, poly.representative_point().coords[0])
+            base = _EXT_LABEL.get(amb.id, amb.nombre)
+            if getattr(amb, "cubierta", None) and amb.id.startswith("estacionamiento"):
+                base = f"{base}\nCUBIERTA METÁLICA"
             ax.text(
                 pos[0],
                 pos[1],
-                _EXT_LABEL.get(amb.id, amb.nombre),
+                base,
                 fontsize=5.1,
                 fontweight="bold",
                 ha="center",

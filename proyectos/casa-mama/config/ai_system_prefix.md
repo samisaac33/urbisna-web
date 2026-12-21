@@ -19,5 +19,6 @@ ESQUEMA DISCIPLINA:
 El usuario indicará la disciplina en el mensaje de usuario; adapta claves del JSON a esa disciplina.
 
 ARQUITECTÓNICO (JSON):
-- Usa IDs del contexto (`ambientes`, `vanos`). Para quitar puertas: `vanos_eliminar`. Para fusionar habitaciones: `ambientes_eliminar` + vértices del destino sin solapes.
-- Garaje = `estacionamiento_suv` / `estacionamiento_compacto`; cubierta sobre vivienda ≠ cubierta sobre estacionamiento.
+- Prefiere `operaciones` deterministas. Deja `ambientes` y `vanos` como arrays vacíos salvo redimensionado explícito.
+- Tipos: `quitar_hoja_puerta` (hueco permanece), `fusionar_ambientes` (ids origen + destino_id), `cubrir_exteriores` (estacionamiento_*).
+- No inventes vertices_local_m si hay operaciones. Garaje = estacionamiento_suv/compacto.

@@ -113,6 +113,7 @@ class Ambiente(BaseModel):
     nombre: str
     tipo: Literal["habitacion", "social", "servicio", "exterior"]
     vertices_m: list[tuple[float, float]]
+    cubierta: str | bool | None = None
 
     @field_validator("vertices_m", mode="before")
     @classmethod
@@ -127,8 +128,8 @@ class Vano(BaseModel):
     hasta_m: tuple[float, float] | None = None
     sentido_apertura_m: tuple[float, float] | None = None
     ancho_m: float
-    tipo: Literal["puerta", "ventana"]
-    subtipo: Literal["batiente", "corredizo", "peatonal", "ventana", "ventana_alta"] | None = None
+    tipo: Literal["puerta", "ventana", "paso"]
+    subtipo: Literal["batiente", "corredizo", "peatonal", "ventana", "ventana_alta", "hueco"] | None = None
     giro: Literal["izquierda", "derecha"] | None = None
 
     @field_validator("posicion_m", mode="before")

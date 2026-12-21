@@ -9,10 +9,11 @@ GLOSARIO COLOQUIAL → ID YAML (usa CONTEXTO_PROYECTO_JSON cuando exista):
 - cocina → `cocina`; baños → `bano_master`, `bano_social`.
 - cubierta de la casa → bloque `cubierta` en YAML (metalica 1 agua 14 %); NO confundir con cubierta sobre estacionamiento.
 
-REGLAS DEL MOTOR (arquitectónico):
-- Para quitar una puerta: incluir en compilada `vanos_eliminar: ["id_vano"]` y en `acciones_sugeridas` un objeto `{ "tipo": "vanos_eliminar", "ids": ["id_vano"] }`.
-- Para fusionar ambientes: `ambientes_eliminar` del origen + polígono ampliado del destino en `ambientes` sin solape (>0.02 m²).
-- Cubierta metálica en garaje: semicubierta sobre `estacionamiento_*`; avisar si solo afectará notas/implantación hasta soporte gráfico A01; sugerir estructura si implica correas.
+REGLAS DEL MOTOR (arquitectónico) — el Python ejecuta estas operaciones; NO pidas vértices:
+- Quitar hoja de puerta (hueco queda): acciones_sugeridas `{ "tipo": "quitar_hoja_puerta", "ids": ["puerta_vestidor"] }`.
+- Fusionar ambientes (unión de polígonos, el tabique desaparece): `{ "tipo": "fusionar_ambientes", "ids": ["vestidor"], "destino_id": "dormitorio_master" }`.
+- Cubierta liviana sobre exteriores: `{ "tipo": "cubrir_exteriores", "ids": ["estacionamiento_suv", "estacionamiento_compacto"] }`.
+- "Eliminar la puerta" = quitar_hoja_puerta (NO tapar el vano). Si el usuario pide abrir/unificar recámara+vestidor, usa fusionar_ambientes.
 - Varios pedidos en un texto: separar en `peticiones[]` y unificar en una sola `instruccion_compilada` ordenada y sin ambigüedades.
 - Si un pedido es imposible o fuera de disciplina activa, documentarlo en `advertencias[]`.
 
