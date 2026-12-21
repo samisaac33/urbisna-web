@@ -94,7 +94,7 @@ export default function EstudioDashboardPage() {
       <main className="container mx-auto px-4 py-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-400">
-            Cada proyecto clona la plantilla Casa Mamá (lote, YAML y planos iniciales).
+            Los proyectos nuevos parten de una plantilla vacía (pestañas y motor). Casa Mamá queda como referencia.
           </p>
           <Button
             type="button"

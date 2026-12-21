@@ -55,15 +55,29 @@ class ProjectGeometry:
                 f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected:.2f} m² (±1 m²)"
             )
 
-        self.zona_edificable = compute_zona_edificable(
-            self.lote,
-            t.terreno.vertices_m,
-            ids,
-            posterior_4_3_m=r.norte_posterior_m,
-            este_3_2_m=r.este_colindancia_m,
-            frontal_2_1_m=r.sur_frente_m,
-            oeste_1_4_m=r.oeste_frente_m,
-        )
+        if len(ids) == 4:
+            self.zona_edificable = compute_zona_edificable(
+                self.lote,
+                t.terreno.vertices_m,
+                ids,
+                posterior_4_3_m=r.norte_posterior_m,
+                este_3_2_m=r.este_colindancia_m,
+                frontal_2_1_m=r.sur_frente_m,
+                oeste_1_4_m=r.oeste_frente_m,
+            )
+        else:
+            ds = [
+                x
+                for x in (
+                    r.norte_posterior_m,
+                    r.este_colindancia_m,
+                    r.sur_frente_m,
+                    r.oeste_frente_m,
+                )
+                if x > 1e-6
+            ]
+            inset = min(ds) if ds else 0.0
+            self.zona_edificable = self.lote.buffer(-inset) if inset > 0 else self.lote
         if self.zona_edificable.is_empty or not self.zona_edificable.is_valid:
             raise ValueError("Zona edificable inválida tras retiros direccionales")
 

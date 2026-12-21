@@ -1,0 +1,97 @@
+import fs from 'fs';
+import path from 'path';
+import { jsonError } from '@/lib/casa-mama/admin-auth';
+import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
+import { isRemoteStudio, remoteGetLote, remoteSaveLote } from '@/lib/casa-mama/studioRemote';
+import { runStudioCli } from '@/lib/casa-mama/runPython';
+import { runStudioDiscipline } from '@/lib/casa-mama/studioPipeline';
+import { CASA_MAMA_DATA, refreshPathConstants } from '@/lib/casa-mama/paths';
+import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
+import { compileKickoffInstruction, type LoteProgram } from '@/lib/casa-mama/loteProgram';
+import { BudgetCapError } from '@/lib/casa-mama/costTracker';
+
+export const runtime = 'nodejs';
+export const maxDuration = 300;
+
+export async function GET(request: Request) {
+  return withStudioRequest(request, async () => {
+    try {
+      if (isRemoteStudio()) {
+        return Response.json(await remoteGetLote());
+      }
+      await ensureCasaMamaRuntime();
+      refreshPathConstants();
+      return Response.json({ vertices: [], program: null });
+    } catch (e) {
+      return jsonError(e instanceof Error ? e.message : 'No se pudo leer el lote', 500);
+    }
+  });
+}
+
+export async function POST(request: Request) {
+  return withStudioRequest(request, async () => {
+    const body = (await request.json()) as {
+      name?: string;
+      vertices?: { lat: number; lon: number }[];
+      retiros?: { frontal_m: number; lateral_m: number; posterior_m: number };
+      program?: LoteProgram;
+      generateDraft?: boolean;
+    };
+    const vertices = body.vertices ?? [];
+    if (vertices.length < 3) {
+      return jsonError('Mínimo 3 vértices con coordenadas válidas', 400);
+    }
+    const payload = {
+      name: body.name ?? 'Proyecto',
+      vertices,
+      retiros: body.retiros ?? { frontal_m: 1.8, lateral_m: 1.5, posterior_m: 3 },
+      program: body.program ?? null,
+    };
+
+    await ensureCasaMamaRuntime();
+    refreshPathConstants();
+
+    try {
+      let loteResult: { area_m2?: number; n?: number };
+      if (isRemoteStudio()) {
+        loteResult = (await remoteSaveLote(payload)) as { area_m2?: number; n?: number };
+      } else {
+        const jsonPath = path.join(CASA_MAMA_DATA, 'incoming_lote.json');
+        fs.mkdirSync(path.dirname(jsonPath), { recursive: true });
+        fs.writeFileSync(jsonPath, JSON.stringify(payload, null, 2), 'utf-8');
+        loteResult = (await runStudioCli('lote', ['--json', jsonPath])) as {
+          area_m2?: number;
+          n?: number;
+        };
+      }
+
+      if (!body.generateDraft) {
+        return Response.json({ ok: true, lote: loteResult, draft: null });
+      }
+
+      const instruction = compileKickoffInstruction({
+        name: payload.name,
+        areaM2: loteResult.area_m2 ?? 0,
+        n: loteResult.n ?? vertices.length,
+        program: body.program as LoteProgram,
+        retiros: payload.retiros,
+      });
+      const draft = await runStudioDiscipline({
+        discipline: 'arquitectonico',
+        instruction,
+        uiProfile: 'tweak_neon_medium',
+        projectContextJson: JSON.stringify({ kickoff: payload, lote: loteResult }),
+        planSheet: 'A01',
+      });
+      return Response.json({ ok: true, lote: loteResult, draft });
+    } catch (e) {
+      if (e instanceof BudgetCapError) {
+        return Response.json(
+          { error: e.message, code: 'BUDGET_CAP', accumulatedUsd: e.accumulated, capUsd: e.cap },
+          { status: 402 },
+        );
+      }
+      return jsonError(e instanceof Error ? e.message : 'Error al guardar el lote', 500);
+    }
+  });
+}

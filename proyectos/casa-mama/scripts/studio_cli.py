@@ -121,6 +121,22 @@ def cmd_draft_arch(args: argparse.Namespace) -> int:
     return 1
 
 
+def cmd_lote(args: argparse.Namespace) -> int:
+    from core.lote_kickoff import write_terreno_from_gps  # noqa: E402
+
+    payload = json.loads(Path(args.json).read_text(encoding="utf-8"))
+    verts = payload.get("vertices") or []
+    points = [(float(p["lat"]), float(p["lon"])) for p in verts]
+    out = write_terreno_from_gps(
+        name=str(payload.get("name") or "Proyecto"),
+        points=points,
+        retiros=payload.get("retiros") or {},
+        program=payload.get("program"),
+    )
+    print(json.dumps(out, ensure_ascii=False))
+    return 0
+
+
 def _expand_scopes(scope_arg: str) -> set[str]:
     raw = {s.strip().lower() for s in scope_arg.split(",") if s.strip()}
     if not raw or "all" in raw:
@@ -275,6 +291,8 @@ def main() -> int:
         choices=("reset", "apply", "build", "verify", "promote", "discard", "status"),
     )
     dp.add_argument("--json", default="")
+    lp = sub.add_parser("lote")
+    lp.add_argument("--json", required=True)
     args = p.parse_args()
     if args.cmd == "verify":
         return cmd_verify(args)
@@ -284,6 +302,8 @@ def main() -> int:
         return cmd_build(args)
     if args.cmd == "draft-arch":
         return cmd_draft_arch(args)
+    if args.cmd == "lote":
+        return cmd_lote(args)
     return 1
 
 

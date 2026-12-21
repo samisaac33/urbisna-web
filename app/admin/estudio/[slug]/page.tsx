@@ -8,6 +8,7 @@ import { useAdminAuth } from '@/lib/useAdminAuth';
 import Viewer3D, { type PresupuestoData, type ProjectData } from '@/components/casa-mama/Viewer3D';
 import CostTelemetryBar from '@/components/casa-mama/admin/CostTelemetryBar';
 import EstudioIaPanel from '@/components/casa-mama/admin/EstudioIaPanel';
+import LoteKickoffPanel from '@/components/casa-mama/admin/LoteKickoffPanel';
 import {
   AdminStaticImage,
   casaMamaStaticUrl,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 
 type TabId =
+  | 'lote'
   | 'resumen'
   | 'arquitectonico'
   | 'estructural'
@@ -39,6 +41,7 @@ type TabId =
   | 'renders_3d';
 
 const TABS: { id: TabId; label: string }[] = [
+  { id: 'lote', label: 'Lote' },
   { id: 'resumen', label: 'Resumen' },
   { id: 'arquitectonico', label: 'Arquitectónico' },
   { id: 'estructural', label: 'Estructural (NEC-15)' },
@@ -56,7 +59,9 @@ export default function EstudioProyectoPage() {
   const [projectName, setProjectName] = useState(
     slug === 'casa-mama' ? 'Casa Mamá · Portoviejo' : slug,
   );
-  const [tab, setTab] = useState<TabId>('resumen');
+  const [tab, setTab] = useState<TabId>(() =>
+    slug === 'casa-mama' ? 'resumen' : 'lote',
+  );
   const [data, setData] = useState<ProjectData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [costRefresh, setCostRefresh] = useState(0);
@@ -101,7 +106,10 @@ export default function EstudioProyectoPage() {
         setCostRefresh((k) => k + 1);
       })
       .catch((e: Error) => {
-        if (!cancelled) setLoadError(e.message);
+        if (!cancelled) {
+          setLoadError(e.message);
+          setData(null);
+        }
       });
     return () => {
       cancelled = true;
@@ -166,10 +174,20 @@ export default function EstudioProyectoPage() {
       </div>
 
       <main className="container mx-auto px-4 py-8">
-        {loadError && (
+        {loadError && tab !== 'lote' && (
           <div className="mb-6 rounded-lg border border-amber-700/50 bg-amber-950/40 p-4 text-amber-100">
             {loadError}
           </div>
+        )}
+
+        {tab === 'lote' && (
+          <LoteKickoffPanel
+            projectName={projectName}
+            onAfterGenerate={() => {
+              setTab('arquitectonico');
+              reloadProject();
+            }}
+          />
         )}
 
         {tab === 'resumen' && data && (

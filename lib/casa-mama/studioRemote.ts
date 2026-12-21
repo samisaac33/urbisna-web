@@ -56,6 +56,24 @@ export async function remoteStudioApply(discipline: string, payload: unknown): P
   return res.json();
 }
 
+export async function remoteSaveLote(payload: unknown): Promise<unknown> {
+  const res = await fetch(`${studioBaseUrl()}/v1/lote`, {
+    method: 'POST',
+    headers: studioHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function remoteGetLote(): Promise<unknown> {
+  const res = await fetch(`${studioBaseUrl()}/v1/lote`, {
+    headers: studioHeaders(false),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
 export async function remoteStudioBuild(scope: string): Promise<unknown> {
   const res = await fetch(`${studioBaseUrl()}/v1/build`, {
     method: 'POST',

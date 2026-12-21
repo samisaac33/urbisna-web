@@ -5,6 +5,7 @@ import { promisify } from 'util';
 import { getCasaMamaRoot, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
 import {
   isRemoteStudio,
+  remoteSaveLote,
   remoteStudioApply,
   remoteStudioBuild,
   remoteStudioVerify,
@@ -89,6 +90,14 @@ export async function runStudioCli(
     }
     if (subcommand === 'build') {
       return remoteStudioBuild(parseBuildScope(flags));
+    }
+    if (subcommand === 'lote') {
+      let jsonPath = '';
+      for (let i = 0; i < flags.length; i++) {
+        if (flags[i] === '--json' && flags[i + 1]) jsonPath = flags[++i];
+      }
+      if (!jsonPath) throw new Error('lote requiere --json');
+      return remoteSaveLote(JSON.parse(fs.readFileSync(jsonPath, 'utf-8')));
     }
     if (subcommand === 'draft-arch') {
       throw new Error('Use draftArquitectura.ts para borrador arquitectónico en modo remoto');

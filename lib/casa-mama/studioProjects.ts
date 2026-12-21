@@ -91,27 +91,34 @@ function cloneLocal(name: string, slug: string): StudioProjectMeta {
     (err as Error & { status: number }).status = 409;
     throw err;
   }
-  const template = path.join(process.cwd(), 'proyectos', 'casa-mama');
-  fs.mkdirSync(dest, { recursive: true });
-  fs.cpSync(path.join(template, 'config'), path.join(dest, 'config'), { recursive: true });
+  const root = path.join(process.cwd(), 'proyectos', 'casa-mama');
+  const destCfg = path.join(dest, 'config');
+  fs.mkdirSync(destCfg, { recursive: true });
+  for (const name of [
+    'ai_pricing.json',
+    'ai_system_prefix.md',
+    'ai_instruction_refine_prefix.md',
+    'apus_manabi.yaml',
+    'estructura.yaml',
+    'mep.yaml',
+  ]) {
+    const src = path.join(root, 'config', name);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(destCfg, name));
+  }
+  for (const yml of ['terreno.yaml', 'arquitectura.yaml']) {
+    const generic = path.join(root, 'template', yml);
+    const fallback = path.join(root, 'config', yml);
+    fs.copyFileSync(fs.existsSync(generic) ? generic : fallback, path.join(destCfg, yml));
+  }
   fs.mkdirSync(path.join(dest, 'data'), { recursive: true });
-  const state = path.join(template, 'data', 'discipline_state.json');
-  if (fs.existsSync(state)) {
-    fs.copyFileSync(state, path.join(dest, 'data', 'discipline_state.json'));
-  }
-  const bundled = path.join(process.cwd(), 'public', 'casa-mama');
-  if (fs.existsSync(bundled)) {
-    fs.cpSync(bundled, path.join(dest, 'public'), { recursive: true });
-  } else {
-    fs.mkdirSync(path.join(dest, 'public'), { recursive: true });
-  }
+  fs.mkdirSync(path.join(dest, 'public'), { recursive: true });
   const createdAt = new Date().toISOString();
   fs.writeFileSync(
     path.join(dest, 'meta.json'),
-    JSON.stringify({ slug, name, createdAt, template: 'casa-mama' }, null, 2),
+    JSON.stringify({ slug, name, createdAt, template: 'generic', kickoff: true }, null, 2),
     'utf-8',
   );
-  return { slug, name, createdAt, template: false, hasCover: true };
+  return { slug, name, createdAt, template: false, hasCover: false };
 }
 
 export async function listStudioProjects(): Promise<StudioProjectMeta[]> {

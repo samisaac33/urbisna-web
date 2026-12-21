@@ -89,6 +89,45 @@ def projects_post(body: CreateProjectBody) -> dict:
         raise HTTPException(409, "Ya existe un proyecto con ese slug") from None
 
 
+class LoteVertex(BaseModel):
+    lat: float
+    lon: float
+
+
+class LoteBody(BaseModel):
+    name: str = "Proyecto"
+    vertices: list[LoteVertex]
+    retiros: dict = Field(default_factory=dict)
+    program: dict | None = None
+
+
+@app.get("/v1/lote", dependencies=[Depends(require_secret)])
+def lote_get(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    import yaml
+
+    terreno_path = paths.root / "config" / "terreno.yaml"
+    gps: list[dict] = []
+    if terreno_path.is_file():
+        data = yaml.safe_load(terreno_path.read_text(encoding="utf-8")) or {}
+        gps = (data.get("terreno") or {}).get("vertices_gps") or []
+    program = None
+    prog_path = paths.data / "programa.json"
+    if prog_path.is_file():
+        program = json.loads(prog_path.read_text(encoding="utf-8"))
+    return {"vertices": gps, "program": program, "name": paths.name}
+
+
+@app.post("/v1/lote", dependencies=[Depends(require_secret)])
+def lote_post(body: LoteBody, paths: ProjectPaths = Depends(bind_project)) -> dict:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+        json.dump(body.model_dump(), f, ensure_ascii=False)
+        path = f.name
+    try:
+        return _cli(paths, "lote", "--json", path)
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
 @app.post("/v1/verify", dependencies=[Depends(require_secret)])
 def verify(paths: ProjectPaths = Depends(bind_project)) -> dict:
     return _cli(paths, "verify")
