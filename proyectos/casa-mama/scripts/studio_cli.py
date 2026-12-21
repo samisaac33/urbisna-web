@@ -89,6 +89,41 @@ def cmd_apply(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_draft_arch(args: argparse.Namespace) -> int:
+    from modules import draft_arquitectura  # noqa: E402
+
+    action = args.draft_action
+    if action == "reset":
+        draft_arquitectura.reset_draft()
+        print(json.dumps({"ok": True, "action": "reset"}, ensure_ascii=False))
+        return 0
+    if action == "discard":
+        draft_arquitectura.discard_draft()
+        print(json.dumps({"ok": True, "action": "discard"}, ensure_ascii=False))
+        return 0
+    if action == "status":
+        print(json.dumps(draft_arquitectura.draft_status(), ensure_ascii=False))
+        return 0
+    if action == "apply":
+        payload = json.loads(Path(args.json).read_text(encoding="utf-8"))
+        draft_arquitectura.apply_draft_payload(payload)
+        print(json.dumps({"ok": True, "action": "apply"}, ensure_ascii=False))
+        return 0
+    if action == "build":
+        out = draft_arquitectura.build_draft_a01()
+        print(json.dumps(out, ensure_ascii=False))
+        return 0
+    if action == "verify":
+        print(json.dumps(draft_arquitectura.verify_draft(), ensure_ascii=False))
+        return 0
+    if action == "promote":
+        draft_arquitectura.promote_draft_to_official()
+        print(json.dumps({"ok": True, "action": "promote"}, ensure_ascii=False))
+        return 0
+    print(json.dumps({"ok": False, "error": "acción draft desconocida"}, ensure_ascii=False))
+    return 1
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     import shutil
 
@@ -136,6 +171,12 @@ def main() -> int:
     ap.add_argument("--json", required=True)
     bp = sub.add_parser("build")
     bp.add_argument("--scope", default="all")
+    dp = sub.add_parser("draft-arch")
+    dp.add_argument(
+        "draft_action",
+        choices=("reset", "apply", "build", "verify", "promote", "discard", "status"),
+    )
+    dp.add_argument("--json", default="")
     args = p.parse_args()
     if args.cmd == "verify":
         return cmd_verify(args)
@@ -143,6 +184,8 @@ def main() -> int:
         return cmd_apply(args)
     if args.cmd == "build":
         return cmd_build(args)
+    if args.cmd == "draft-arch":
+        return cmd_draft_arch(args)
     return 1
 
 

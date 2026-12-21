@@ -13,18 +13,26 @@ export function AdminStaticImage({
   file,
   alt,
   className,
+  revision = 0,
 }: {
   file: string;
   alt: string;
   className?: string;
+  /** Incrementar tras IA, rollback o aplicar borrador para forzar recarga. */
+  revision?: number;
 }) {
   const [src, setSrc] = useState<string | null>(null);
 
   useEffect(() => {
     let objectUrl: string | null = null;
     let cancelled = false;
+    setSrc(null);
     void (async () => {
-      const r = await adminFetch(casaMamaStaticUrl(file));
+      const url =
+        revision > 0
+          ? `${casaMamaStaticUrl(file)}?v=${revision}`
+          : casaMamaStaticUrl(file);
+      const r = await adminFetch(url);
       if (cancelled || !r.ok) return;
       const blob = await r.blob();
       objectUrl = URL.createObjectURL(blob);
@@ -34,7 +42,7 @@ export function AdminStaticImage({
       cancelled = true;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file]);
+  }, [file, revision]);
 
   if (!src) {
     return (

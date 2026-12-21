@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import yaml
@@ -21,13 +22,22 @@ def _local_to_global(bundle: ProjectBundle, ox: float, oy: float) -> tuple[float
     )
 
 
-def apply_arquitectura_patch(payload: dict) -> None:
+def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> None:
     root = Path(__file__).resolve().parents[2]
-    arq_path = root / "config" / "arquitectura.yaml"
-    bundle = ProjectBundle.load(root / "config")
+    cfg = config_dir or (root / "config")
+    arq_path = cfg / "arquitectura.yaml"
+    bundle = ProjectBundle.load(cfg)
 
     with arq_path.open(encoding="utf-8") as f:
         arq = yaml.safe_load(f)
+
+    elim_amb = set(payload.get("ambientes_eliminar") or [])
+    if elim_amb:
+        arq["ambientes"] = [a for a in arq.get("ambientes", []) if a.get("id") not in elim_amb]
+
+    elim_vanos = set(payload.get("vanos_eliminar") or [])
+    if elim_vanos:
+        arq["vanos"] = [v for v in arq.get("vanos", []) if v.get("id") not in elim_vanos]
 
     amb_by_id = {a["id"]: a for a in arq.get("ambientes", [])}
     for patch in payload.get("ambientes", []):
@@ -51,10 +61,19 @@ def apply_arquitectura_patch(payload: dict) -> None:
         if "ancho_m" in patch:
             vano_by_id[vid]["ancho_m"] = round(float(patch["ancho_m"]), 3)
 
-    with arq_path.open("w", encoding="utf-8") as f:
-        yaml.dump(arq, f, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100)
+    import tempfile
 
-    # Revalidar geometría completa
     from core.geometry import ProjectGeometry  # noqa: WPS433
 
-    ProjectGeometry(ProjectBundle.load(root / "config"))
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_cfg = Path(tmp)
+        for name in ("terreno.yaml", "arquitectura.yaml"):
+            src = cfg / name
+            if src.is_file():
+                shutil.copy2(src, tmp_cfg / name)
+        with (tmp_cfg / "arquitectura.yaml").open("w", encoding="utf-8") as f:
+            yaml.dump(arq, f, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100)
+        ProjectGeometry(ProjectBundle.load(tmp_cfg))
+
+    with arq_path.open("w", encoding="utf-8") as f:
+        yaml.dump(arq, f, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100)

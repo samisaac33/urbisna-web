@@ -51,8 +51,11 @@ export default function CasaMamaAdminPage() {
   const [data, setData] = useState<ProjectData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [costRefresh, setCostRefresh] = useState(0);
+  const [assetRevision, setAssetRevision] = useState(0);
   const [renderFile, setRenderFile] = useState<string | null>(null);
   const [renderBusy, setRenderBusy] = useState(false);
+
+  const bumpAssetRevision = () => setAssetRevision((n) => n + 1);
 
   const reloadProject = () => {
     adminFetch(casaMamaStaticUrl('project_data.json'))
@@ -63,6 +66,7 @@ export default function CasaMamaAdminPage() {
       .then(setData)
       .catch((e) => setLoadError(e.message));
     setCostRefresh((k) => k + 1);
+    bumpAssetRevision();
   };
 
   useEffect(() => {
@@ -217,7 +221,12 @@ export default function CasaMamaAdminPage() {
           <DisciplineLayout
             disciplina="arquitectonico"
             onIaSuccess={reloadProject}
-            main={<PlanosPanel />}
+            main={
+              <PlanosPanel
+                assetRevision={assetRevision}
+                onDraftChange={reloadProject}
+              />
+            }
           />
         )}
 
@@ -238,6 +247,7 @@ export default function CasaMamaAdminPage() {
                   { name: 'Planilla hierros (XLSX/CSV)', file: 'planilla_hierros.xlsx' },
                 ]}
                 previewFile="E02_estructura_cubierta.svg"
+                assetRevision={assetRevision}
               />
             }
           />
@@ -256,6 +266,7 @@ export default function CasaMamaAdminPage() {
                   { name: 'EL01 Planta eléctrica (DXF)', file: 'EL01_electrico.dxf' },
                 ]}
                 previewFile="EL01_electrico.svg"
+                assetRevision={assetRevision}
               />
             }
           />
@@ -274,6 +285,7 @@ export default function CasaMamaAdminPage() {
                   { name: 'HS01 Planta hidrosanitaria (DXF)', file: 'HS01_hidrosanitario.dxf' },
                 ]}
                 previewFile="HS01_hidrosanitario.svg"
+                assetRevision={assetRevision}
               />
             }
           />
@@ -353,7 +365,61 @@ function Checklist({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-function PlanosPanel() {
+function PlanosPanel({
+  assetRevision,
+  onDraftChange,
+}: {
+  assetRevision: number;
+  onDraftChange: () => void;
+}) {
+  const [draftActive, setDraftActive] = useState(false);
+  const [draftBusy, setDraftBusy] = useState(false);
+  const [draftError, setDraftError] = useState<string | null>(null);
+
+  const refreshDraftStatus = () => {
+    void adminFetch('/api/admin/casa-mama/draft/arquitectura').then(async (r) => {
+      if (!r.ok) return;
+      const j = (await r.json()) as { active?: boolean };
+      setDraftActive(Boolean(j.active));
+    });
+  };
+
+  useEffect(() => {
+    refreshDraftStatus();
+  }, [assetRevision]);
+
+  const promoteDraft = async () => {
+    setDraftBusy(true);
+    setDraftError(null);
+    const r = await adminFetch('/api/admin/casa-mama/draft/arquitectura', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'promote' }),
+    });
+    setDraftBusy(false);
+    if (r.ok) {
+      setDraftActive(false);
+      onDraftChange();
+      refreshDraftStatus();
+    } else {
+      const j = await r.json();
+      setDraftError(j.error ?? 'No se pudo aplicar el borrador');
+    }
+  };
+
+  const discardDraft = async () => {
+    setDraftBusy(true);
+    setDraftError(null);
+    const r = await adminFetch('/api/admin/casa-mama/draft/arquitectura', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'discard' }),
+    });
+    setDraftBusy(false);
+    if (r.ok) {
+      setDraftActive(false);
+      onDraftChange();
+    }
+  };
+
   const files = [
     { name: 'Planta arquitectónica (SVG)', file: 'A01_planta_arquitectonica.svg', icon: FileText },
     { name: 'Planta arquitectónica (PDF)', file: 'A01_planta_arquitectonica.pdf', icon: FileText },
@@ -364,13 +430,60 @@ function PlanosPanel() {
     { name: 'Ubicación (PNG)', file: 'U00_ubicacion_asoleamiento.png', icon: Box },
   ];
 
+  const draftSvg = 'drafts/arquitectura/A01_planta_arquitectonica.svg';
+
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div className="space-y-8">
+      {draftActive && (
+        <div className="rounded-xl border border-amber-800/60 bg-amber-950/20 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-amber-200">Borrador A01 (IA)</h2>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                size="sm"
+                className="bg-cyan-700 hover:bg-cyan-600"
+                disabled={draftBusy}
+                onClick={() => void promoteDraft()}
+              >
+                Aplicar borrador al oficial
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="border-slate-600"
+                disabled={draftBusy}
+                onClick={() => void discardDraft()}
+              >
+                Descartar borrador
+              </Button>
+            </div>
+          </div>
+          {draftError && (
+            <p className="mb-2 text-xs text-red-300">{draftError}</p>
+          )}
+          <AdminStaticImage
+            file={draftSvg}
+            alt="Planta borrador"
+            revision={assetRevision}
+            className="w-full rounded-lg border border-amber-700/50 bg-white"
+          />
+          <p className="mt-2 text-xs text-amber-200/80">
+            El plano oficial abajo no cambia hasta aplicar el borrador.
+          </p>
+        </div>
+      )}
+
+      <div className="grid gap-8 lg:grid-cols-2">
       <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-        <h2 className="mb-3 text-sm font-medium text-slate-400">Vista previa — planta (SVG)</h2>
+        <h2 className="mb-3 text-sm font-medium text-slate-400">
+          Oficial — planta arquitectónica (SVG)
+        </h2>
         <AdminStaticImage
           file="A01_planta_arquitectonica.svg"
           alt="Planta arquitectónica"
+          revision={assetRevision}
           className="w-full rounded-lg border border-slate-700 bg-white"
         />
       </div>
@@ -387,6 +500,7 @@ function PlanosPanel() {
             <span>{f.name}</span>
           </button>
         ))}
+      </div>
       </div>
     </div>
   );
@@ -422,10 +536,12 @@ function DisciplineDownloads({
   title,
   files,
   previewFile,
+  assetRevision = 0,
 }: {
   title: string;
   files: { name: string; file: string }[];
   previewFile?: string;
+  assetRevision?: number;
 }) {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
@@ -435,6 +551,7 @@ function DisciplineDownloads({
           <AdminStaticImage
             file={previewFile}
             alt={title}
+            revision={assetRevision}
             className="w-full rounded-lg border border-slate-700 bg-white"
           />
           <p className="mt-2 text-xs text-slate-500">

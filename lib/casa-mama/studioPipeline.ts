@@ -15,6 +15,11 @@ import {
 } from '@/lib/casa-mama/aiRouter';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
 import { createSnapshot } from '@/lib/casa-mama/snapshots';
+import {
+  applyDraftArquitectura,
+  buildDraftArquitecturaA01,
+  verifyDraftArquitectura,
+} from '@/lib/casa-mama/draftArquitectura';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 
@@ -28,6 +33,8 @@ export type StudioRunResult = {
   alertas: Array<Record<string, unknown>>;
   snapshotId: string;
   buildOk: boolean;
+  draft?: boolean;
+  draftReady?: boolean;
 };
 
 export async function runStudioDiscipline(params: {
@@ -40,7 +47,6 @@ export async function runStudioDiscipline(params: {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
   assertCanSpend(0);
-  const snapshot = await createSnapshot(params.discipline);
 
   const gen = await generateDisciplineJson({
       discipline: params.discipline,
@@ -70,6 +76,26 @@ export async function runStudioDiscipline(params: {
   const jsonPath = path.join(CASA_MAMA_DATA, `incoming_${params.discipline}.json`);
   fs.writeFileSync(jsonPath, JSON.stringify(gen.json, null, 2), 'utf-8');
 
+  if (params.discipline === 'arquitectonico') {
+    await applyDraftArquitectura(gen.json);
+    await buildDraftArquitecturaA01();
+    const ver = await verifyDraftArquitectura();
+    return {
+      disciplina: params.discipline,
+      json: gen.json,
+      mock: gen.mock,
+      lastCostUsd: costUsd,
+      accumulatedUsd: accumulatedUsd(),
+      capUsd: loadBudget().capUsd,
+      alertas: ver.alertas ?? [],
+      snapshotId: '',
+      buildOk: true,
+      draft: true,
+      draftReady: true,
+    };
+  }
+
+  const snapshot = await createSnapshot(params.discipline);
   await runStudioCli('apply', ['--discipline', params.discipline, '--json', jsonPath]);
 
   const ver = (await runStudioCli('verify')) as {

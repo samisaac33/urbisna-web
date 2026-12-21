@@ -41,6 +41,7 @@ export default function EstudioIaPanel({
   const alertas = iaAlertas ?? alertasExternas ?? [];
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [lastSnapshot, setLastSnapshot] = useState<string | null>(null);
+  const [draftNote, setDraftNote] = useState<string | null>(null);
 
   const loadSnapshots = useCallback(async () => {
     const r = await adminFetch('/api/admin/casa-mama/snapshots');
@@ -87,13 +88,19 @@ export default function EstudioIaPanel({
       return;
     }
     setIaAlertas(j.alertas ?? []);
-    setLastSnapshot(j.snapshotId);
+    setLastSnapshot(j.snapshotId ? String(j.snapshotId) : null);
+    setDraftNote(
+      j.draft && j.draftReady
+        ? 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.'
+        : null,
+    );
     loadSnapshots();
     onSuccess?.();
   };
 
   const rollback = async (id: string) => {
     setLoading(true);
+    setError(null);
     const r = await adminFetch('/api/admin/casa-mama/rollback', {
       method: 'POST',
       body: JSON.stringify({ snapshotId: id }),
@@ -102,6 +109,9 @@ export default function EstudioIaPanel({
     if (r.ok) {
       onSuccess?.();
       loadSnapshots();
+    } else {
+      const j = await r.json();
+      setError(j.error ?? 'No se pudo restaurar el snapshot');
     }
   };
 
@@ -165,6 +175,12 @@ export default function EstudioIaPanel({
       {error && (
         <p className="mb-3 rounded border border-red-900/50 bg-red-950/40 p-2 text-xs text-red-200">
           {error}
+        </p>
+      )}
+
+      {draftNote && (
+        <p className="mb-3 rounded border border-emerald-900/50 bg-emerald-950/30 p-2 text-xs text-emerald-100">
+          {draftNote}
         </p>
       )}
 
