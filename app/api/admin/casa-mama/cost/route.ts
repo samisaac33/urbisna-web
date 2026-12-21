@@ -8,10 +8,17 @@ import {
 } from '@/lib/casa-mama/costTracker';
 import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
 import { isMockMode } from '@/lib/casa-mama/aiRouter';
+import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
+import { refreshPathConstants } from '@/lib/casa-mama/paths';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return jsonError(auth.message, auth.status);
+
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
 
   const ledger = loadLedger();
   const budget = loadBudget();
@@ -34,6 +41,9 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return jsonError(auth.message, auth.status);
+
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
 
   const body = (await request.json()) as { capUsd?: number };
   if (typeof body.capUsd !== 'number' || body.capUsd < 0 || body.capUsd > 10_000) {

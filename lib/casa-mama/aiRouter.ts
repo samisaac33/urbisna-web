@@ -3,7 +3,7 @@ import path from 'path';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type { DisciplineId, UsageMetadataLike } from '@/lib/casa-mama/costTracker';
 import { schemaForDiscipline } from '@/lib/casa-mama/aiSchemas';
-import { CASA_MAMA_ROOT } from '@/lib/casa-mama/paths';
+import { getBundleRoot } from '@/lib/casa-mama/runtime';
 
 export type AiProfileId =
   | 'architect_master'
@@ -93,7 +93,7 @@ let cachedPrefix: string | null = null;
 /** Prefijo estático idéntico para maximizar caché implícita (95 % descuento). */
 export function getSystemInstructionPrefix(): string {
   if (cachedPrefix) return cachedPrefix;
-  const p = path.join(CASA_MAMA_ROOT, 'config', 'ai_system_prefix.md');
+  const p = path.join(getBundleRoot(), 'config', 'ai_system_prefix.md');
   cachedPrefix = fs.readFileSync(p, 'utf-8');
   return cachedPrefix;
 }

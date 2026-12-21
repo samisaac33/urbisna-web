@@ -7,6 +7,11 @@ import { useAdminAuth } from '@/lib/useAdminAuth';
 import Viewer3D, { type PresupuestoData, type ProjectData } from '@/components/casa-mama/Viewer3D';
 import CostTelemetryBar from '@/components/casa-mama/admin/CostTelemetryBar';
 import EstudioIaPanel from '@/components/casa-mama/admin/EstudioIaPanel';
+import {
+  AdminStaticImage,
+  casaMamaStaticUrl,
+  downloadCasaMamaFile,
+} from '@/components/casa-mama/admin/AdminStaticAsset';
 import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
 import {
@@ -40,19 +45,17 @@ const TABS: { id: TabId; label: string }[] = [
   { id: 'renders_3d', label: 'Renders & 3D' },
 ];
 
-const ASSET = '/casa-mama';
-
 export default function CasaMamaAdminPage() {
   const { user, loading, signOut } = useAdminAuth();
   const [tab, setTab] = useState<TabId>('resumen');
   const [data, setData] = useState<ProjectData | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [costRefresh, setCostRefresh] = useState(0);
-  const [renderUrl, setRenderUrl] = useState<string | null>(null);
+  const [renderFile, setRenderFile] = useState<string | null>(null);
   const [renderBusy, setRenderBusy] = useState(false);
 
   const reloadProject = () => {
-    fetch(`${ASSET}/project_data.json`)
+    adminFetch(casaMamaStaticUrl('project_data.json'))
       .then((r) => {
         if (!r.ok) throw new Error('No se encontró project_data.json — ejecute build_all.py');
         return r.json();
@@ -64,7 +67,7 @@ export default function CasaMamaAdminPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${ASSET}/project_data.json`)
+    adminFetch(casaMamaStaticUrl('project_data.json'))
       .then((r) => {
         if (!r.ok) throw new Error('No se encontró project_data.json — ejecute build_all.py');
         return r.json();
@@ -226,15 +229,15 @@ export default function CasaMamaAdminPage() {
               <DisciplineDownloads
                 title="Estructural NEC-15 (Zona VI · Z = 0,50 g)"
                 files={[
-                  { name: 'E01 Cimentación (SVG)', href: `${ASSET}/E01_cimentacion.svg` },
-                  { name: 'E01 Cimentación (PDF)', href: `${ASSET}/E01_cimentacion.pdf` },
-                  { name: 'E01 Cimentación (DXF)', href: `${ASSET}/E01_cimentacion.dxf` },
-                  { name: 'E02 Estructura cubierta (SVG)', href: `${ASSET}/E02_estructura_cubierta.svg` },
-                  { name: 'E02 Estructura cubierta (PDF)', href: `${ASSET}/E02_estructura_cubierta.pdf` },
-                  { name: 'E02 Estructura cubierta (DXF)', href: `${ASSET}/E02_estructura_cubierta.dxf` },
-                  { name: 'Planilla hierros (XLSX/CSV)', href: `${ASSET}/planilla_hierros.xlsx` },
+                  { name: 'E01 Cimentación (SVG)', file: 'E01_cimentacion.svg' },
+                  { name: 'E01 Cimentación (PDF)', file: 'E01_cimentacion.pdf' },
+                  { name: 'E01 Cimentación (DXF)', file: 'E01_cimentacion.dxf' },
+                  { name: 'E02 Estructura cubierta (SVG)', file: 'E02_estructura_cubierta.svg' },
+                  { name: 'E02 Estructura cubierta (PDF)', file: 'E02_estructura_cubierta.pdf' },
+                  { name: 'E02 Estructura cubierta (DXF)', file: 'E02_estructura_cubierta.dxf' },
+                  { name: 'Planilla hierros (XLSX/CSV)', file: 'planilla_hierros.xlsx' },
                 ]}
-                previewSvg={`${ASSET}/E02_estructura_cubierta.svg`}
+                previewFile="E02_estructura_cubierta.svg"
               />
             }
           />
@@ -248,11 +251,11 @@ export default function CasaMamaAdminPage() {
               <DisciplineDownloads
                 title="Eléctrico NEC-SB-IE / CNEL EP"
                 files={[
-                  { name: 'EL01 Planta eléctrica (SVG)', href: `${ASSET}/EL01_electrico.svg` },
-                  { name: 'EL01 Planta eléctrica (PDF)', href: `${ASSET}/EL01_electrico.pdf` },
-                  { name: 'EL01 Planta eléctrica (DXF)', href: `${ASSET}/EL01_electrico.dxf` },
+                  { name: 'EL01 Planta eléctrica (SVG)', file: 'EL01_electrico.svg' },
+                  { name: 'EL01 Planta eléctrica (PDF)', file: 'EL01_electrico.pdf' },
+                  { name: 'EL01 Planta eléctrica (DXF)', file: 'EL01_electrico.dxf' },
                 ]}
-                previewSvg={`${ASSET}/EL01_electrico.svg`}
+                previewFile="EL01_electrico.svg"
               />
             }
           />
@@ -266,11 +269,11 @@ export default function CasaMamaAdminPage() {
               <DisciplineDownloads
                 title="Hidrosanitario Portoviejo"
                 files={[
-                  { name: 'HS01 Planta hidrosanitaria (SVG)', href: `${ASSET}/HS01_hidrosanitario.svg` },
-                  { name: 'HS01 Planta hidrosanitaria (PDF)', href: `${ASSET}/HS01_hidrosanitario.pdf` },
-                  { name: 'HS01 Planta hidrosanitaria (DXF)', href: `${ASSET}/HS01_hidrosanitario.dxf` },
+                  { name: 'HS01 Planta hidrosanitaria (SVG)', file: 'HS01_hidrosanitario.svg' },
+                  { name: 'HS01 Planta hidrosanitaria (PDF)', file: 'HS01_hidrosanitario.pdf' },
+                  { name: 'HS01 Planta hidrosanitaria (DXF)', file: 'HS01_hidrosanitario.dxf' },
                 ]}
-                previewSvg={`${ASSET}/HS01_hidrosanitario.svg`}
+                previewFile="HS01_hidrosanitario.svg"
               />
             }
           />
@@ -296,14 +299,14 @@ export default function CasaMamaAdminPage() {
                   busy={renderBusy}
                   setBusy={setRenderBusy}
                   onDone={(url) => {
-                    setRenderUrl(url);
+                    const name = url.split('/static/')[1];
+                    if (name) setRenderFile(name);
                     setCostRefresh((k) => k + 1);
                   }}
                 />
-                {renderUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={renderUrl}
+                {renderFile && (
+                  <AdminStaticImage
+                    file={renderFile}
                     alt="Render IA"
                     className="mt-3 w-full rounded-lg border border-slate-700"
                   />
@@ -352,22 +355,21 @@ function Checklist({ title, items }: { title: string; items: string[] }) {
 
 function PlanosPanel() {
   const files = [
-    { name: 'Planta arquitectónica (SVG)', href: `${ASSET}/A01_planta_arquitectonica.svg`, icon: FileText },
-    { name: 'Planta arquitectónica (PDF)', href: `${ASSET}/A01_planta_arquitectonica.pdf`, icon: FileText },
-    { name: 'Planta arquitectónica (DXF)', href: `${ASSET}/A01_planta_arquitectonica.dxf`, icon: Download },
-    { name: 'Presupuesto viabilidad Fase 4 (PDF)', href: `${ASSET}/P01_presupuesto_viabilidad.pdf`, icon: Calculator },
-    { name: 'Presupuesto viabilidad Fase 4 (CSV Excel)', href: `${ASSET}/P01_presupuesto_viabilidad.csv`, icon: FileSpreadsheet },
-    { name: 'Ubicación / asoleamiento (PDF)', href: `${ASSET}/U00_ubicacion_asoleamiento.pdf`, icon: FileText },
-    { name: 'Ubicación (PNG)', href: `${ASSET}/U00_ubicacion_asoleamiento.png`, icon: Box },
+    { name: 'Planta arquitectónica (SVG)', file: 'A01_planta_arquitectonica.svg', icon: FileText },
+    { name: 'Planta arquitectónica (PDF)', file: 'A01_planta_arquitectonica.pdf', icon: FileText },
+    { name: 'Planta arquitectónica (DXF)', file: 'A01_planta_arquitectonica.dxf', icon: Download },
+    { name: 'Presupuesto viabilidad Fase 4 (PDF)', file: 'P01_presupuesto_viabilidad.pdf', icon: Calculator },
+    { name: 'Presupuesto viabilidad Fase 4 (CSV Excel)', file: 'P01_presupuesto_viabilidad.csv', icon: FileSpreadsheet },
+    { name: 'Ubicación / asoleamiento (PDF)', file: 'U00_ubicacion_asoleamiento.pdf', icon: FileText },
+    { name: 'Ubicación (PNG)', file: 'U00_ubicacion_asoleamiento.png', icon: Box },
   ];
 
   return (
     <div className="grid gap-8 lg:grid-cols-2">
       <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
         <h2 className="mb-3 text-sm font-medium text-slate-400">Vista previa — planta (SVG)</h2>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`${ASSET}/A01_planta_arquitectonica.svg`}
+        <AdminStaticImage
+          file="A01_planta_arquitectonica.svg"
           alt="Planta arquitectónica"
           className="w-full rounded-lg border border-slate-700 bg-white"
         />
@@ -375,15 +377,15 @@ function PlanosPanel() {
       <div className="space-y-3">
         <h2 className="text-lg font-medium">Descargas</h2>
         {files.map((f) => (
-          <a
-            key={f.href}
-            href={f.href}
-            download
-            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 transition hover:border-cyan-800 hover:bg-slate-800"
+          <button
+            key={f.file}
+            type="button"
+            onClick={() => downloadCasaMamaFile(f.file)}
+            className="flex w-full items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-left transition hover:border-cyan-800 hover:bg-slate-800"
           >
             <f.icon className="h-5 w-5 text-cyan-500" />
             <span>{f.name}</span>
-          </a>
+          </button>
         ))}
       </div>
     </div>
@@ -419,25 +421,21 @@ function DisciplineLayout({
 function DisciplineDownloads({
   title,
   files,
-  previewSvg,
+  previewFile,
 }: {
   title: string;
-  files: { name: string; href: string }[];
-  previewSvg?: string;
+  files: { name: string; file: string }[];
+  previewFile?: string;
 }) {
   return (
     <div className="grid gap-8 lg:grid-cols-2">
-      {previewSvg && (
+      {previewFile && (
         <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4">
           <h2 className="mb-3 text-sm font-medium text-slate-400">Vista previa</h2>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={previewSvg}
+          <AdminStaticImage
+            file={previewFile}
             alt={title}
             className="w-full rounded-lg border border-slate-700 bg-white"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-            }}
           />
           <p className="mt-2 text-xs text-slate-500">
             Si el plano no aparece, ejecute{' '}
@@ -449,15 +447,15 @@ function DisciplineDownloads({
       <div className="space-y-3">
         <h2 className="text-lg font-medium">{title}</h2>
         {files.map((f) => (
-          <a
-            key={f.href}
-            href={f.href}
-            download
-            className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 transition hover:border-cyan-800 hover:bg-slate-800"
+          <button
+            key={f.file}
+            type="button"
+            onClick={() => downloadCasaMamaFile(f.file)}
+            className="flex w-full items-center gap-3 rounded-lg border border-slate-800 bg-slate-900 px-4 py-3 text-left transition hover:border-cyan-800 hover:bg-slate-800"
           >
             <Download className="h-5 w-5 text-cyan-500" />
             <span>{f.name}</span>
-          </a>
+          </button>
         ))}
       </div>
     </div>
@@ -528,22 +526,23 @@ function PresupuestoPanel({ presupuesto }: { presupuesto: PresupuestoData }) {
           <p className="text-sm text-slate-400">{presupuesto.alcance}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a
-            href={`${ASSET}/P01_presupuesto_viabilidad.pdf`}
-            download
-            className="inline-flex items-center gap-2 rounded-lg bg-cyan-700 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-cyan-600"
+          <Button
+            type="button"
+            className="inline-flex items-center gap-2 bg-cyan-700 hover:bg-cyan-600"
+            onClick={() => downloadCasaMamaFile('P01_presupuesto_viabilidad.pdf')}
           >
             <FileText className="h-4 w-4" />
             Descargar PDF (P01)
-          </a>
-          <a
-            href={`${ASSET}/P01_presupuesto_viabilidad.csv`}
-            download
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:border-cyan-700 hover:bg-slate-800"
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="inline-flex items-center gap-2 border-slate-700 bg-slate-900 text-slate-200 hover:border-cyan-700 hover:bg-slate-800"
+            onClick={() => downloadCasaMamaFile('P01_presupuesto_viabilidad.csv')}
           >
             <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
             Descargar CSV (Excel)
-          </a>
+          </Button>
         </div>
       </div>
 

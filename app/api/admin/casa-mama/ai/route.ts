@@ -5,7 +5,11 @@ import type { UiProfileKey } from '@/lib/casa-mama/aiRouter';
 import { runStudioDiscipline } from '@/lib/casa-mama/studioPipeline';
 import fs from 'fs';
 import path from 'path';
-import { PUBLIC_CASA_MAMA } from '@/lib/casa-mama/paths';
+import { ensureCasaMamaRuntime, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
+import { refreshPathConstants } from '@/lib/casa-mama/paths';
+
+export const runtime = 'nodejs';
+export const maxDuration = 300;
 
 const VALID: DisciplineId[] = [
   'arquitectonico',
@@ -33,7 +37,10 @@ export async function POST(request: Request) {
     return jsonError('Instrucción vacía', 400);
   }
 
-  const ctxPath = path.join(PUBLIC_CASA_MAMA, 'project_data.json');
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
+
+  const ctxPath = path.join(getPublicCasaMamaDir(), 'project_data.json');
   const projectContextJson = fs.existsSync(ctxPath)
     ? fs.readFileSync(ctxPath, 'utf-8')
     : '{}';

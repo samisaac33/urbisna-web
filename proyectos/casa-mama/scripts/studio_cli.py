@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -19,7 +20,12 @@ from modules import arquitectura_cad, estructura, export_web, mep, presupuesto  
 DATA = ROOT / "data"
 STATE_PATH = DATA / "discipline_state.json"
 OUT = ROOT / "output"
-PUBLIC = ROOT.parent.parent / "public" / "casa-mama"
+PUBLIC = Path(
+    os.environ.get(
+        "CASA_MAMA_PUBLIC_DIR",
+        str(ROOT.parent.parent / "public" / "casa-mama"),
+    )
+)
 
 
 def _load_state() -> dict:
