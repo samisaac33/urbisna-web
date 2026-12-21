@@ -2,6 +2,9 @@ import { BudgetCapError } from '@/lib/casa-mama/costTracker';
 import { requireAdmin, jsonError } from '@/lib/casa-mama/admin-auth';
 import { runRenderPipeline } from '@/lib/casa-mama/studioPipeline';
 
+export const runtime = 'nodejs';
+export const maxDuration = 120;
+
 export async function POST(request: Request) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return jsonError(auth.message, auth.status);

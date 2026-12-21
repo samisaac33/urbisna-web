@@ -15,7 +15,8 @@ import {
 } from '@/lib/casa-mama/aiRouter';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
 import { createSnapshot } from '@/lib/casa-mama/snapshots';
-import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA } from '@/lib/casa-mama/paths';
+import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
+import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 
 export type StudioRunResult = {
   disciplina: DisciplineId;
@@ -36,6 +37,8 @@ export async function runStudioDiscipline(params: {
   forceNeonPrecision?: boolean;
   projectContextJson?: string;
 }): Promise<StudioRunResult> {
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
   assertCanSpend(0);
   const snapshot = createSnapshot(params.discipline);
 
@@ -98,6 +101,8 @@ export async function runRenderPipeline(params: {
   prompt: string;
   disciplina?: DisciplineId;
 }): Promise<{ url: string; costUsd: number; mock: boolean }> {
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
   assertCanSpend(0);
   const { generateRenderImage, isMockMode } = await import('@/lib/casa-mama/aiRouter');
   const pricing = loadPricing();
@@ -124,5 +129,9 @@ export async function runRenderPipeline(params: {
   const dest = path.join(PUBLIC_CASA_MAMA, fname);
   fs.mkdirSync(PUBLIC_CASA_MAMA, { recursive: true });
   fs.writeFileSync(dest, Buffer.from(img.imageBase64, 'base64'));
-  return { url: `/casa-mama/${fname}`, costUsd: flat, mock: img.mock };
+  return {
+    url: `/api/admin/casa-mama/static/${fname}`,
+    costUsd: flat,
+    mock: img.mock,
+  };
 }

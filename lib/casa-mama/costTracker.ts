@@ -4,7 +4,9 @@ import {
   AI_BUDGET_PATH,
   AI_LEDGER_PATH,
   AI_PRICING_PATH,
+  refreshPathConstants,
 } from '@/lib/casa-mama/paths';
+import { persistCostStateToRemote } from '@/lib/casa-mama/costPersistence';
 
 export type DisciplineId =
   | 'arquitectonico'
@@ -58,6 +60,7 @@ export type BudgetFile = {
 const DEFAULT_CAP_USD = 10.0;
 
 function ensureDataDir() {
+  refreshPathConstants();
   const dir = path.dirname(AI_LEDGER_PATH);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -106,14 +109,13 @@ export function loadLedger(): LedgerFile {
 export function saveLedger(ledger: LedgerFile) {
   ensureDataDir();
   fs.writeFileSync(AI_LEDGER_PATH, JSON.stringify(ledger, null, 2), 'utf-8');
+  void persistCostStateToRemote();
 }
 
 export function loadBudget(): BudgetFile {
   ensureDataDir();
   if (!fs.existsSync(AI_BUDGET_PATH)) {
-    const initial: BudgetFile = { version: 1, capUsd: DEFAULT_CAP_USD };
-    fs.writeFileSync(AI_BUDGET_PATH, JSON.stringify(initial, null, 2), 'utf-8');
-    return initial;
+    return { version: 1, capUsd: DEFAULT_CAP_USD };
   }
   return JSON.parse(fs.readFileSync(AI_BUDGET_PATH, 'utf-8')) as BudgetFile;
 }
@@ -121,6 +123,7 @@ export function loadBudget(): BudgetFile {
 export function saveBudget(budget: BudgetFile) {
   ensureDataDir();
   fs.writeFileSync(AI_BUDGET_PATH, JSON.stringify(budget, null, 2), 'utf-8');
+  void persistCostStateToRemote();
 }
 
 export function accumulatedUsd(ledger?: LedgerFile): number {

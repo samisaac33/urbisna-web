@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { AI_SNAPSHOTS_DIR, CASA_MAMA_ROOT } from '@/lib/casa-mama/paths';
+import { AI_SNAPSHOTS_DIR, CASA_MAMA_ROOT, refreshPathConstants } from '@/lib/casa-mama/paths';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
 
 const TRACKED = [
@@ -18,12 +18,14 @@ export type SnapshotMeta = {
 };
 
 function ensureSnapshotsDir() {
+  refreshPathConstants();
   if (!fs.existsSync(AI_SNAPSHOTS_DIR)) {
     fs.mkdirSync(AI_SNAPSHOTS_DIR, { recursive: true });
   }
 }
 
 export function createSnapshot(discipline: DisciplineId, label?: string): SnapshotMeta {
+  refreshPathConstants();
   ensureSnapshotsDir();
   const id = `snap_${Date.now()}`;
   const dir = path.join(AI_SNAPSHOTS_DIR, id);
@@ -46,6 +48,7 @@ export function createSnapshot(discipline: DisciplineId, label?: string): Snapsh
 }
 
 export function listSnapshots(): SnapshotMeta[] {
+  refreshPathConstants();
   ensureSnapshotsDir();
   const dirs = fs.readdirSync(AI_SNAPSHOTS_DIR, { withFileTypes: true });
   const out: SnapshotMeta[] = [];
@@ -60,6 +63,7 @@ export function listSnapshots(): SnapshotMeta[] {
 }
 
 export function restoreSnapshot(snapshotId: string): void {
+  refreshPathConstants();
   const dir = path.join(AI_SNAPSHOTS_DIR, snapshotId);
   if (!fs.existsSync(dir)) {
     throw new Error('Snapshot no encontrado');
