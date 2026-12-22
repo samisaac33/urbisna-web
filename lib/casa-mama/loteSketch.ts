@@ -51,6 +51,7 @@ export type EffectiveRetiros = {
 export type LoteSketch = {
   zona: Pt[];
   huella: Pt[];
+  garaje: Pt[];
   streetBands: Pt[][];
   fits: boolean;
   zonaArea: number;
@@ -67,7 +68,34 @@ export type SilhouetteProposal = {
   area: number;
   anchoM: number;
   fondoM: number;
+  garaje: Pt[];
 };
+
+export const GARAGE_STALL = { w1: 3.2, w2: 6, d: 5.2 } as const;
+
+export type GarageSpec = {
+  vehiculos: 1 | 2;
+  cubierto: boolean;
+  w: number;
+  d: number;
+};
+
+export function garageSpec(program: Pick<LoteProgram, 'garaje' | 'garajeTipo'> | null | undefined): GarageSpec | null {
+  if (!program || program.garaje === 'no' || program.garajeTipo === 'ninguno') return null;
+  const vehiculos: 1 | 2 = program.garaje === '2' ? 2 : 1;
+  return {
+    vehiculos,
+    cubierto: program.garajeTipo !== 'abierto',
+    w: vehiculos === 2 ? GARAGE_STALL.w2 : GARAGE_STALL.w1,
+    d: GARAGE_STALL.d,
+  };
+}
+
+export function garageSide(id: SilhouetteId | null | undefined): 'izq' | 'der' {
+  const t = canonicalSilhouette(id ?? null);
+  if (t === 'ele_izq' || t === 'patio') return 'izq';
+  return 'der';
+}
 
 const EPS = 1e-9;
 
@@ -291,19 +319,42 @@ function sizedPart(total: number, prefer: number, minPart: number, minRemain: nu
   return Math.min(Math.max(minPart, prefer), maxPart);
 }
 
-export function minFootprint(id: SilhouetteId): { w: number; d: number } {
+export function minFootprint(id: SilhouetteId, garage: GarageSpec | null = null): { w: number; d: number } {
   const t = canonicalSilhouette(id) ?? id;
-  if (t === 'patio') return { w: MIN_WING * 2 + MIN_COURT, d: MIN_WING + MIN_COURT };
-  if (t === 'ce') return { w: MIN_WING + MIN_COURT, d: MIN_WING * 2 + MIN_COURT };
-  if (t === 'ele_izq' || t === 'ele_der') return { w: MIN_WING * 2, d: MIN_WING * 2 };
-  return { w: MIN_WING, d: MIN_WING };
+  let w = MIN_WING;
+  let d = MIN_WING;
+  if (t === 'patio') {
+    w = MIN_WING * 2 + MIN_COURT;
+    d = MIN_WING + MIN_COURT;
+  } else if (t === 'ce') {
+    w = MIN_WING + MIN_COURT;
+    d = MIN_WING * 2 + MIN_COURT;
+  } else if (t === 'ele_izq' || t === 'ele_der') {
+    w = MIN_WING * 2;
+    d = MIN_WING * 2;
+  }
+  if (garage) {
+    w = Math.max(w, garage.w);
+    if (garage.cubierto) {
+      if (t === 'ele_izq' || t === 'ele_der') d = Math.max(d, garage.d + MIN_WING);
+      else if (t === 'patio' || t === 'ce') d = Math.max(d, garage.d + MIN_COURT);
+      else d = Math.max(d, garage.d);
+    }
+  }
+  return { w, d };
 }
 
 /** Contorno local (t,n) en [0,w]×[0,d]. Alas ≥ 4 m y huecos ≥ 3 m cuando el tamaño lo permite. */
-export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: number; n: number }[] {
+export function silhouetteLocal(
+  id: SilhouetteId,
+  w: number,
+  d: number,
+  garage: GarageSpec | null = null,
+): { t: number; n: number }[] {
   const W = Math.max(w, 2);
   const D = Math.max(d, 2);
   const t = canonicalSilhouette(id) ?? id;
+  const barMin = garage?.cubierto ? garage.d : MIN_WING;
 
   if (t === 'compacta' || t === 'barra') {
     return [
@@ -316,7 +367,7 @@ export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: nu
 
   if (t === 'ele_izq' || t === 'ele_der') {
     const stem = sizedPart(W, W * 0.38, MIN_WING, MIN_WING, 1);
-    const bar = sizedPart(D, D * 0.4, MIN_WING, MIN_WING, 1);
+    const bar = sizedPart(D, Math.max(barMin, D * 0.4), barMin, MIN_WING, 1);
     if (t === 'ele_der') {
       return [
         { t: 0, n: 0 },
@@ -339,7 +390,7 @@ export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: nu
 
   if (t === 'ce') {
     const stem = sizedPart(W, MIN_WING, MIN_WING, MIN_COURT, 1);
-    const bar = sizedPart(D, MIN_WING, MIN_WING, MIN_COURT, 2);
+    const bar = sizedPart(D, barMin, barMin, MIN_COURT, 2);
     return [
       { t: 0, n: 0 },
       { t: W, n: 0 },
@@ -353,7 +404,7 @@ export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: nu
   }
 
   const wing = sizedPart(W, Math.max(MIN_WING, W * 0.28), MIN_WING, MIN_COURT, 2);
-  const bar = sizedPart(D, Math.max(MIN_WING, D * 0.38), MIN_WING, MIN_COURT, 1);
+  const bar = sizedPart(D, Math.max(barMin, D * 0.38), barMin, MIN_COURT, 1);
   return [
     { t: 0, n: 0 },
     { t: W, n: 0 },
@@ -392,9 +443,14 @@ function fillOf(id: SilhouetteId): number {
   return 0.78;
 }
 
-function defaultSize(id: SilhouetteId, targetArea: number, frame: Frame): { w: number; d: number } {
+function defaultSize(
+  id: SilhouetteId,
+  targetArea: number,
+  frame: Frame,
+  garage: GarageSpec | null = null,
+): { w: number; d: number } {
   const t = canonicalSilhouette(id) ?? id;
-  const min = minFootprint(t);
+  const min = minFootprint(t, garage);
   const wAvail = Math.max(frame.tMax - frame.tMin, min.w);
   const dAvail = Math.max(frame.nMax - frame.nMin, min.d);
   const fill = fillOf(t);
@@ -438,20 +494,48 @@ export function placeSilhouette(
   frame: Frame,
   zona: Pt[],
   offset: { dt: number; dn: number } = { dt: 0, dn: 0 },
+  garage: GarageSpec | null = null,
 ): Pt[] {
-  const local = silhouetteLocal(id, w, d);
+  const local = silhouetteLocal(id, w, d, garage);
   const t0 = (frame.tMin + frame.tMax) / 2 - w / 2 + offset.dt;
-  const n0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04) + offset.dn;
+  let n0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04) + offset.dn;
+  if (garage && !garage.cubierto) n0 = Math.max(n0, garage.d + offset.dn);
   let pts = localToWorld(local, frame, t0, n0);
   if (polyInside(pts, zona)) return pts;
-  const min = minFootprint(id);
+  const min = minFootprint(id, garage);
   const minS = Math.min(1, Math.max(min.w / w, min.d / d, 0.55));
   for (const s of [0.96, 0.9, 0.82, 0.74, minS]) {
     if (s < minS - 1e-6) continue;
-    const cand = localToWorld(silhouetteLocal(id, w * s, d * s), frame, t0 + (w * (1 - s)) / 2, n0);
+    const cand = localToWorld(
+      silhouetteLocal(id, w * s, d * s, garage),
+      frame,
+      t0 + (w * (1 - s)) / 2,
+      n0,
+    );
     if (polyInside(cand, zona)) return cand;
   }
   return pts;
+}
+
+export function garagePolygon(params: {
+  huella: Pt[];
+  frame: Frame;
+  spec: GarageSpec;
+  tipo: SilhouetteId | null;
+}): Pt[] {
+  const box = bboxOf(params.huella, params.frame);
+  const gw = Math.min(params.spec.w, Math.max(box.w, params.spec.w));
+  const gd = params.spec.d;
+  const side = garageSide(params.tipo);
+  const t0 = side === 'izq' ? box.t0 : box.t0 + Math.max(0, box.w - gw);
+  const n0 = params.spec.cubierto ? box.n0 : Math.max(0, box.n0 - gd);
+  const rect = [
+    { t: 0, n: 0 },
+    { t: gw, n: 0 },
+    { t: gw, n: gd },
+    { t: 0, n: gd },
+  ];
+  return localToWorld(rect, params.frame, t0, n0);
 }
 
 export function translateClamped(poly: Pt[], dx: number, dy: number, zona: Pt[]): Pt[] {
@@ -516,13 +600,16 @@ export function buildProposals(params: {
   zona: Pt[];
   frente: number;
   targetArea: number;
+  program?: Pick<LoteProgram, 'garaje' | 'garajeTipo'> | null;
 }): SilhouetteProposal[] {
   const frame = makeFrame(params.xy, params.zona, params.frente);
   if (!frame) return [];
+  const spec = garageSpec(params.program);
   return SILHOUETTE_IDS.map((id) => {
-    const { w, d } = defaultSize(id, params.targetArea, frame);
-    const points = placeSilhouette(id, w, d, frame, params.zona);
+    const { w, d } = defaultSize(id, params.targetArea, frame, spec);
+    const points = placeSilhouette(id, w, d, frame, params.zona, { dt: 0, dn: 0 }, spec);
     const box = bboxOf(points, frame);
+    const garaje = spec ? garagePolygon({ huella: points, frame, spec, tipo: id }) : [];
     return {
       id,
       label: SILHOUETTE_LABEL[id],
@@ -530,6 +617,7 @@ export function buildProposals(params: {
       area: polygonAreaM2(points),
       anchoM: box.w,
       fondoM: box.d,
+      garaje,
     };
   });
 }
@@ -573,10 +661,12 @@ export function buildSketch(params: {
   program: LoteProgram;
   loteArea: number;
   huella?: Pt[];
+  silhouette?: SilhouetteId | null;
 }): LoteSketch {
   const empty: LoteSketch = {
     zona: [],
     huella: [],
+    garaje: [],
     streetBands: [],
     fits: false,
     zonaArea: 0,
@@ -591,9 +681,20 @@ export function buildSketch(params: {
   const huella = params.huella ?? [];
   const huellaArea = polygonAreaM2(huella);
   const box = frame && huella.length ? bboxOf(huella, frame) : { w: 0, d: 0, t0: 0, n0: 0 };
+  const spec = garageSpec(params.program);
+  const garaje =
+    spec && frame && huella.length >= 3
+      ? garagePolygon({
+          huella,
+          frame,
+          spec,
+          tipo: params.silhouette ?? null,
+        })
+      : [];
   return {
     zona: overlay.zona,
     huella,
+    garaje,
     streetBands: overlay.streetBands,
     fits: huella.length ? polyInside(huella, overlay.zona) : false,
     zonaArea: overlay.zonaArea,

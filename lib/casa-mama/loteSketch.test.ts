@@ -9,11 +9,15 @@ import {
   distToSegment,
   edgeSetbacks,
   edgesAdjacent,
+  garageSpec,
   lotOverlay,
+  makeFrame,
   nearestEdge,
+  pointInPoly,
   polyInside,
   signedArea,
   silhouetteLocal,
+  toTN,
   translateClamped,
   zonaEdificable,
 } from '@/lib/casa-mama/loteSketch';
@@ -166,5 +170,99 @@ describe('buildSketch / propuestas', () => {
     });
     const moved = translateClamped(compact.points, 40, 0, overlay.zona);
     expect(polyInside(moved, overlay.zona)).toBe(true);
+  });
+
+  it('módulo de garaje cubierto 3.2×5.2 m al frente, dentro de la huella', () => {
+    const deep = [
+      { x: 0, y: 0 },
+      { x: 22, y: 0 },
+      { x: 22, y: 20 },
+      { x: 0, y: 20 },
+    ];
+    const overlay = lotOverlay({
+      xy: deep,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const spec = garageSpec({ garaje: '1', garajeTipo: 'cubierto' });
+    expect(spec).toEqual({ vehiculos: 1, cubierto: true, w: 3.2, d: 5.2 });
+    const props = buildProposals({
+      xy: deep,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: 90,
+      program: { garaje: '1', garajeTipo: 'cubierto' },
+    });
+    const compact = props[0];
+    expect(compact.garaje).toHaveLength(4);
+    const gc = {
+      x: compact.garaje.reduce((s, p) => s + p.x, 0) / 4,
+      y: compact.garaje.reduce((s, p) => s + p.y, 0) / 4,
+    };
+    expect(pointInPoly(gc, compact.points)).toBe(true);
+    expect(polyInside(compact.garaje, overlay.zona)).toBe(true);
+    expect(compact.anchoM).toBeGreaterThanOrEqual(3.2);
+  });
+
+  it('2 vehículos exige frente ≥ 6 m y bahía al frente', () => {
+    const deep = [
+      { x: 0, y: 0 },
+      { x: 22, y: 0 },
+      { x: 22, y: 20 },
+      { x: 0, y: 20 },
+    ];
+    const overlay = lotOverlay({
+      xy: deep,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const props = buildProposals({
+      xy: deep,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: 90,
+      program: { garaje: '2', garajeTipo: 'cubierto' },
+    });
+    for (const p of props) {
+      expect(p.anchoM).toBeGreaterThanOrEqual(5.95);
+      expect(p.garaje.length).toBe(4);
+    }
+  });
+
+  it('garaje abierto queda delante de la casa (hacia la calle)', () => {
+    const deep = [
+      { x: 0, y: 0 },
+      { x: 22, y: 0 },
+      { x: 22, y: 20 },
+      { x: 0, y: 20 },
+    ];
+    const overlay = lotOverlay({
+      xy: deep,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const props = buildProposals({
+      xy: deep,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: 90,
+      program: { garaje: '1', garajeTipo: 'abierto' },
+    });
+    const compact = props[0];
+    expect(compact.garaje).toHaveLength(4);
+    const fr = makeFrame(deep, overlay.zona, 0);
+    expect(fr).toBeTruthy();
+    const houseN = compact.points.map((p) => toTN(p, fr!.origin, fr!.T, fr!.N).n);
+    const bayN = compact.garaje.map((p) => toTN(p, fr!.origin, fr!.T, fr!.N).n);
+    expect(Math.min(...bayN)).toBeLessThan(Math.min(...houseN) + 0.2);
   });
 });
