@@ -38,6 +38,13 @@ export async function POST(request: Request) {
       frente_edge?: number | null;
       frente2_edge?: number | null;
       generateDraft?: boolean;
+      huella?: {
+        tipo: string;
+        vertices: { x: number; y: number }[];
+        ancho_m: number;
+        fondo_m: number;
+        area_m2: number;
+      } | null;
     };
     const vertices = body.vertices ?? [];
     if (vertices.length < 3) {
@@ -46,6 +53,9 @@ export async function POST(request: Request) {
     if (body.generateDraft && (body.frente_edge == null || body.frente_edge < 0)) {
       return jsonError('Marque el frente del lote antes de generar el borrador', 400);
     }
+    if (body.generateDraft && !body.huella?.vertices?.length) {
+      return jsonError('Elija una de las 3 siluetas antes de generar el borrador', 400);
+    }
     const payload = {
       name: body.name ?? 'Proyecto',
       vertices,
@@ -53,6 +63,7 @@ export async function POST(request: Request) {
       program: body.program ?? null,
       frente_edge: body.frente_edge ?? null,
       frente2_edge: body.frente2_edge ?? null,
+      huella: body.huella ?? null,
     };
 
     await ensureCasaMamaRuntime();
@@ -93,6 +104,7 @@ export async function POST(request: Request) {
           fe2 != null
             ? { desde: fe2 + 1, hasta: (fe2 + 1) % n + 1 }
             : null,
+        huella: payload.huella,
       });
       const draft = await runStudioDiscipline({
         discipline: 'arquitectonico',

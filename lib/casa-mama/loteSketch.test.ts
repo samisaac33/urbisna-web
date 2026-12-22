@@ -2,14 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { polygonAreaM2 } from '@/lib/casa-mama/geoCoords';
 import { DEFAULT_PROGRAM } from '@/lib/casa-mama/loteProgram';
 import {
+  buildProposals,
   buildSketch,
   cardinal,
   clipHalfPlane,
   distToSegment,
   edgeSetbacks,
   edgesAdjacent,
+  lotOverlay,
   nearestEdge,
+  polyInside,
   signedArea,
+  silhouetteLocal,
+  translateClamped,
   zonaEdificable,
 } from '@/lib/casa-mama/loteSketch';
 
@@ -75,8 +80,18 @@ describe('edgesAdjacent', () => {
   });
 });
 
-describe('buildSketch', () => {
-  it('sin frente no implanta', () => {
+describe('siluetas', () => {
+  it('compacta no es cuadrado; L y patio tienen más de 4 vértices', () => {
+    const c = silhouetteLocal('compacta', 12, 8);
+    expect(c).toHaveLength(4);
+    expect(c[1].t).not.toBeCloseTo(c[2].n, 0);
+    expect(silhouetteLocal('ele', 12, 8).length).toBeGreaterThan(4);
+    expect(silhouetteLocal('patio', 12, 8).length).toBeGreaterThan(4);
+  });
+});
+
+describe('buildSketch / propuestas', () => {
+  it('sin frente no hay zona', () => {
     const s = buildSketch({
       xy: RECT,
       frente: null,
@@ -91,25 +106,47 @@ describe('buildSketch', () => {
     expect(s.zona).toHaveLength(0);
   });
 
-  it('90 m² en 240 m² cabe y marca COS', () => {
-    const s = buildSketch({
+  it('tres siluetas distintas caben en la zona', () => {
+    const overlay = lotOverlay({
       xy: RECT,
       frente: 0,
       frente2: null,
       frontal: 1.8,
       lateral: 1.5,
       posterior: 3,
-      program: { ...DEFAULT_PROGRAM, areaConstruccionM2: 90, pisos: 1, garaje: '1' },
-      loteArea: 240,
     });
-    expect(s.zonaArea).toBeGreaterThan(100);
-    expect(s.huellaArea).toBeGreaterThan(50);
-    expect(s.huellaArea).toBeLessThanOrEqual(s.zonaArea + 0.5);
-    expect(s.cos).toBeCloseTo(s.huellaArea / 240, 5);
-    expect(s.cus).toBeCloseTo(90 / 240, 5);
-    expect(s.rooms.some((r) => r.id === 'garaje')).toBe(true);
-    expect(s.rooms.some((r) => r.id === 'estar')).toBe(true);
-    expect(s.streetBands).toHaveLength(1);
-    expect(s.fits).toBe(true);
+    const props = buildProposals({
+      xy: RECT,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: 90,
+    });
+    expect(props.map((p) => p.id)).toEqual(['compacta', 'ele', 'patio']);
+    const compact = props[0];
+    expect(Math.abs(compact.anchoM - compact.fondoM)).toBeGreaterThan(1);
+    for (const p of props) {
+      expect(p.points.length).toBeGreaterThanOrEqual(4);
+      expect(polyInside(p.points, overlay.zona)).toBe(true);
+      expect(p.area).toBeGreaterThan(20);
+    }
+  });
+
+  it('translateClamped no sale de la zona', () => {
+    const overlay = lotOverlay({
+      xy: RECT,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const [compact] = buildProposals({
+      xy: RECT,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: 90,
+    });
+    const moved = translateClamped(compact.points, 40, 0, overlay.zona);
+    expect(polyInside(moved, overlay.zona)).toBe(true);
   });
 });

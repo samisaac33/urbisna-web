@@ -78,6 +78,14 @@ export function mergeProgram(partial?: Partial<LoteProgram> | null): LoteProgram
 
 export type LoteRetiros = { frontal_m: number; lateral_m: number; posterior_m: number };
 
+export type KickoffHuella = {
+  tipo: string;
+  vertices: { x: number; y: number }[];
+  ancho_m: number;
+  fondo_m: number;
+  area_m2: number;
+};
+
 export function compileKickoffInstruction(params: {
   name: string;
   areaM2: number;
@@ -88,6 +96,7 @@ export function compileKickoffInstruction(params: {
   frente2?: { desde: number; hasta: number; rumbo?: string } | null;
   cos?: number;
   cus?: number;
+  huella?: KickoffHuella | null;
 }): string {
   const p = params.program;
   const garaje =
@@ -117,13 +126,22 @@ export function compileKickoffInstruction(params: {
     ratios,
     `${garaje}. Cubierta ${p.cubierta}. Estilo ${p.estilo}. Cerramiento al frente: ${p.cerramientoFrente}.`,
     compileAdvanced(p),
-    `Retiros: frontal ${params.retiros.frontal_m} m, laterales ${params.retiros.lateral_m} m, posterior ${params.retiros.posterior_m} m.`,
+    `Retiros mínimos: frontal ${params.retiros.frontal_m} m, laterales ${params.retiros.lateral_m} m, posterior ${params.retiros.posterior_m} m.`,
+    huellaTxt(params.huella),
     'Implantar la vivienda DENTRO de la zona edificable, alineada al FRENTE marcado. El acceso peatonal y vehicular sale a ese frente.',
     'No copies la distribución de Casa Mamá; diseña de cero según este programa.',
     extra,
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function huellaTxt(h?: KickoffHuella | null): string {
+  if (!h?.vertices?.length) return 'Huella: el usuario no eligió silueta; no uses un rectángulo genérico, varía el contorno (L, patio o compacta alargada).';
+  const verts = h.vertices
+    .map((p) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`)
+    .join(', ');
+  return `Huella ELEGIDA por el usuario, tipo «${h.tipo}», ${h.ancho_m.toFixed(2)} × ${h.fondo_m.toFixed(2)} m, ${h.area_m2.toFixed(1)} m². IMPLANTA exactamente este polígono en coordenadas locales X este / Y norte (metros): [${verts}]. No lo sustituyas por un cuadrado ni un rectángulo distinto.`;
 }
 
 function compileAdvanced(p: LoteProgram): string {

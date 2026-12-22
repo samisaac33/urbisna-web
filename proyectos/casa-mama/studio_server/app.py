@@ -101,6 +101,7 @@ class LoteBody(BaseModel):
     program: dict | None = None
     frente_edge: int | None = None
     frente2_edge: int | None = None
+    huella: dict | None = None
 
 
 @app.get("/v1/lote", dependencies=[Depends(require_secret)])

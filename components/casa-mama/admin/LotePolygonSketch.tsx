@@ -1,10 +1,12 @@
 'use client';
 
+import { useRef } from 'react';
 import { edgeLengthsM } from '@/lib/casa-mama/geoCoords';
 import {
   cardinal,
   edgeCardinal,
   polyPath,
+  type EffectiveRetiros,
   type LoteSketch,
   type Pt,
 } from '@/lib/casa-mama/loteSketch';
@@ -15,13 +17,19 @@ export default function LotePolygonSketch({
   frente2,
   sketch,
   onSelectEdge,
+  onHuellaDrag,
+  draggable,
 }: {
   xy: Pt[];
   frente: number | null;
   frente2: number | null;
   sketch: LoteSketch;
   onSelectEdge: (i: number) => void;
+  onHuellaDrag?: (dx: number, dy: number) => void;
+  draggable?: boolean;
 }) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
   const pad = 8;
   const xs = xy.map((p) => p.x);
   const ys = xy.map((p) => p.y);
@@ -37,12 +45,39 @@ export default function LotePolygonSketch({
   const fs = Math.max(w, h) / 26;
   const edges = edgeLengthsM(xy);
   const loteD = polyPath(xy);
+  const huellaEdges = edgeLengthsM(sketch.huella);
+
+  const worldFromClient = (clientX: number, clientY: number): Pt | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x, y: -p.y };
+  };
 
   return (
     <svg
+      ref={svgRef}
       viewBox={vb}
-      className="h-80 w-full rounded-lg bg-slate-900"
-      aria-label="Vista del lote. Clic en un lado para marcar el frente."
+      className="h-80 w-full touch-none rounded-lg bg-slate-900"
+      aria-label="Vista del lote. Clic en un lado para marcar el frente. Arrastre la construcción."
+      onPointerMove={(e) => {
+        if (!drag.current || !onHuellaDrag) return;
+        const p = worldFromClient(e.clientX, e.clientY);
+        if (!p) return;
+        onHuellaDrag(p.x - drag.current.x, p.y - drag.current.y);
+        drag.current = p;
+      }}
+      onPointerUp={() => {
+        drag.current = null;
+      }}
+      onPointerLeave={() => {
+        drag.current = null;
+      }}
     >
       {sketch.streetBands.map((band, i) => (
         <path key={`st${i}`} d={polyPath(band)} fill="rgba(148,163,184,0.22)" stroke="none" />
@@ -59,25 +94,6 @@ export default function LotePolygonSketch({
           strokeDasharray={`${sw * 3} ${sw * 2}`}
         />
       )}
-      {sketch.huella.length > 2 && (
-        <path d={polyPath(sketch.huella)} fill="rgba(15,23,42,0.55)" stroke="#64748b" strokeWidth={sw * 0.6} />
-      )}
-      {sketch.rooms.map((r) => (
-        <g key={r.id}>
-          <path d={polyPath(r.points)} fill={r.fill} stroke="#0f172a" strokeWidth={sw * 0.4} />
-          <text
-            x={r.points.reduce((s, p) => s + p.x, 0) / r.points.length}
-            y={-r.points.reduce((s, p) => s + p.y, 0) / r.points.length}
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fill="#e2e8f0"
-            fontSize={fs * 0.55}
-            className="pointer-events-none select-none"
-          >
-            {r.label}
-          </text>
-        </g>
-      ))}
       {xy.map((p, i) => {
         const j = (i + 1) % xy.length;
         const isF = i === frente;
@@ -116,6 +132,40 @@ export default function LotePolygonSketch({
               Lado {i + 1}→{j + 1} ({edges[i]?.toFixed(1)} m) — clic para frente
             </title>
           </line>
+        );
+      })}
+      {sketch.huella.length > 2 && (
+        <path
+          d={polyPath(sketch.huella)}
+          fill="rgba(251,191,36,0.28)"
+          stroke="#fbbf24"
+          strokeWidth={sw * 1.1}
+          className={draggable ? 'cursor-grab' : undefined}
+          onPointerDown={(e) => {
+            if (!draggable || !onHuellaDrag) return;
+            e.stopPropagation();
+            (e.target as SVGElement).setPointerCapture?.(e.pointerId);
+            const p = worldFromClient(e.clientX, e.clientY);
+            if (p) drag.current = p;
+          }}
+        />
+      )}
+      {sketch.huella.map((p, i) => {
+        const j = (i + 1) % sketch.huella.length;
+        const mx = (p.x + sketch.huella[j].x) / 2;
+        const my = (p.y + sketch.huella[j].y) / 2;
+        return (
+          <text
+            key={`hl${i}`}
+            x={mx}
+            y={-my - fs * 0.08}
+            textAnchor="middle"
+            fill="#fde68a"
+            fontSize={fs * 0.52}
+            className="pointer-events-none select-none"
+          >
+            {huellaEdges[i]?.toFixed(1)} m
+          </text>
         );
       })}
       {xy.map((p, i) => {
@@ -174,9 +224,75 @@ export default function LotePolygonSketch({
           className="pointer-events-none"
         >
           Frente {frente + 1}→{(frente + 1) % xy.length + 1} {edgeCardinal(xy, frente)}
-          {frente2 != null ? ` · Calle 2 ${cardinal(xy[(frente2 + 1) % xy.length].x - xy[frente2].x, xy[(frente2 + 1) % xy.length].y - xy[frente2].y)}` : ''}
+          {frente2 != null
+            ? ` · Calle 2 ${cardinal(xy[(frente2 + 1) % xy.length].x - xy[frente2].x, xy[(frente2 + 1) % xy.length].y - xy[frente2].y)}`
+            : ''}
         </text>
       )}
     </svg>
+  );
+}
+
+export function RetirosEfectivosLine({
+  efectivos,
+  mins,
+}: {
+  efectivos: EffectiveRetiros | null;
+  mins: { frontal: number; lateral: number; posterior: number };
+}) {
+  if (!efectivos) return null;
+  return (
+    <p className="mt-2 text-xs text-slate-400">
+      Retiros efectivos: frente {efectivos.frontal.toFixed(1)} m · laterales {efectivos.lateralA.toFixed(1)} /{' '}
+      {efectivos.lateralB.toFixed(1)} m · posterior {efectivos.posterior.toFixed(1)} m
+      <span className="text-slate-500">
+        {' '}
+        (mín. {mins.frontal} / {mins.lateral} / {mins.posterior})
+      </span>
+    </p>
+  );
+}
+
+export function MiniSilhouette({
+  xy,
+  zona,
+  huella,
+  selected,
+  label,
+  onClick,
+}: {
+  xy: Pt[];
+  zona: Pt[];
+  huella: Pt[];
+  selected: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  const all = [...xy, ...huella];
+  const xs = all.map((p) => p.x);
+  const ys = all.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const pad = Math.max(maxX - minX, maxY - minY) * 0.08 || 1;
+  const vb = `${minX - pad} ${-(maxY + pad)} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-lg border p-2 text-left ${
+        selected ? 'border-amber-400 bg-slate-900' : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+      }`}
+    >
+      <svg viewBox={vb} className="h-24 w-full">
+        <path d={polyPath(xy)} fill="rgba(15,23,42,0.5)" stroke="#475569" strokeWidth={0.35} />
+        {zona.length > 2 && (
+          <path d={polyPath(zona)} fill="none" stroke="#22d3ee" strokeWidth={0.25} strokeDasharray="0.8 0.5" />
+        )}
+        <path d={polyPath(huella)} fill="rgba(251,191,36,0.35)" stroke="#fbbf24" strokeWidth={0.4} />
+      </svg>
+      <span className={`mt-1 block text-xs ${selected ? 'text-amber-300' : 'text-slate-400'}`}>{label}</span>
+    </button>
   );
 }
