@@ -136,6 +136,7 @@ def cmd_lote(args: argparse.Namespace) -> int:
         program=payload.get("program"),
         frente_edge=int(fe) if fe is not None else None,
         frente2_edge=int(fe2) if fe2 is not None else None,
+        huella=payload.get("huella"),
     )
     print(json.dumps(out, ensure_ascii=False))
     return 0

@@ -3,23 +3,50 @@ import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 
 export type Pt = { x: number; y: number };
 
-export type SketchRoom = {
-  id: string;
-  label: string;
-  points: Pt[];
-  fill: string;
+export type SilhouetteId = 'compacta' | 'ele' | 'patio';
+
+export const SILHOUETTE_LABEL: Record<SilhouetteId, string> = {
+  compacta: 'Compacta',
+  ele: 'En L',
+  patio: 'Patio / U',
+};
+
+export type Frame = {
+  origin: Pt;
+  T: Pt;
+  N: Pt;
+  tMin: number;
+  tMax: number;
+  nMin: number;
+  nMax: number;
+};
+
+export type EffectiveRetiros = {
+  frontal: number;
+  lateralA: number;
+  lateralB: number;
+  posterior: number;
 };
 
 export type LoteSketch = {
   zona: Pt[];
   huella: Pt[];
-  rooms: SketchRoom[];
   streetBands: Pt[][];
   fits: boolean;
   zonaArea: number;
   huellaArea: number;
-  cos: number;
-  cus: number;
+  anchoM: number;
+  fondoM: number;
+  efectivos: EffectiveRetiros | null;
+};
+
+export type SilhouetteProposal = {
+  id: SilhouetteId;
+  label: string;
+  points: Pt[];
+  area: number;
+  anchoM: number;
+  fondoM: number;
 };
 
 const EPS = 1e-9;
@@ -58,7 +85,6 @@ export function edgeCardinal(xy: Pt[], i: number): string {
   return cardinal(b.x - a.x, b.y - a.y);
 }
 
-/** Normal unitario hacia el interior del polígono. */
 export function inwardNormal(a: Pt, b: Pt, ccw: boolean): Pt {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -96,7 +122,6 @@ export function edgesAdjacent(n: number, a: number, b: number): boolean {
   return (a + 1) % n === b || (b + 1) % n === a;
 }
 
-/** Retiro por arista: frente, opuesto = posterior, resto = lateral. */
 export function edgeSetbacks(
   n: number,
   xy: Pt[],
@@ -189,20 +214,15 @@ export function pointInPoly(p: Pt, poly: Pt[]): boolean {
   return inside;
 }
 
-function rectCorners(origin: Pt, T: Pt, N: Pt, t0: number, n0: number, w: number, d: number): Pt[] {
-  return [
-    fromTN(t0, n0, origin, T, N),
-    fromTN(t0 + w, n0, origin, T, N),
-    fromTN(t0 + w, n0 + d, origin, T, N),
-    fromTN(t0, n0 + d, origin, T, N),
-  ];
+export function polyInside(pts: Pt[], zona: Pt[]): boolean {
+  return pts.length >= 3 && pts.every((p) => pointInPoly(p, zona));
 }
 
-function fromTN(t: number, n: number, origin: Pt, T: Pt, N: Pt): Pt {
+export function fromTN(t: number, n: number, origin: Pt, T: Pt, N: Pt): Pt {
   return { x: origin.x + t * T.x + n * N.x, y: origin.y + t * T.y + n * N.y };
 }
 
-function toTN(p: Pt, origin: Pt, T: Pt, N: Pt): { t: number; n: number } {
+export function toTN(p: Pt, origin: Pt, T: Pt, N: Pt): { t: number; n: number } {
   const dx = p.x - origin.x;
   const dy = p.y - origin.y;
   return { t: dx * T.x + dy * T.y, n: dx * N.x + dy * N.y };
@@ -215,176 +235,6 @@ function unit(a: Pt, b: Pt): Pt {
   return { x: dx / len, y: dy / len };
 }
 
-function placeHuella(zona: Pt[], xy: Pt[], frente: number, targetArea: number): { huella: Pt[]; fits: boolean } {
-  if (zona.length < 3) return { huella: [], fits: false };
-  const a = xy[frente];
-  const b = xy[(frente + 1) % xy.length];
-  const T = unit(a, b);
-  const N = inwardNormal(a, b, isCcw(xy));
-  const origin = a;
-  const tn = zona.map((p) => toTN(p, origin, T, N));
-  const tMin = Math.min(...tn.map((p) => p.t));
-  const tMax = Math.max(...tn.map((p) => p.t));
-  const nMin = Math.min(...tn.map((p) => p.n));
-  const nMax = Math.max(...tn.map((p) => p.n));
-  const wAvail = Math.max(tMax - tMin, 0.5);
-  const dAvail = Math.max(nMax - nMin, 0.5);
-  const zonaA = polygonAreaM2(zona);
-  let area = Math.min(targetArea, zonaA * 0.92);
-  if (area < 8) return { huella: [], fits: false };
-
-  let width = Math.min(wAvail * 0.9, Math.max(6, Math.sqrt(area * 1.5)));
-  let depth = area / width;
-  if (depth > dAvail * 0.9) {
-    depth = dAvail * 0.9;
-    width = Math.min(area / depth, wAvail * 0.9);
-  }
-  if (width > wAvail * 0.9) {
-    width = wAvail * 0.9;
-    depth = Math.min(area / width, dAvail * 0.9);
-  }
-
-  const t0 = (tMin + tMax) / 2 - width / 2;
-  const n0 = nMin + Math.min(0.25, dAvail * 0.04);
-
-  const tryRect = (w: number, d: number, tt: number, nn: number) =>
-    rectCorners(origin, T, N, tt, nn, w, d);
-
-  let huella = tryRect(width, depth, t0, n0);
-  const cornersOk = (pts: Pt[]) => pts.every((p) => pointInPoly(p, zona));
-  if (!cornersOk(huella)) {
-    for (const scale of [0.92, 0.84, 0.75, 0.65, 0.55]) {
-      const w = width * scale;
-      const d = depth * scale;
-      const tt = (tMin + tMax) / 2 - w / 2;
-      const cand = tryRect(w, d, tt, n0);
-      if (cornersOk(cand)) {
-        huella = cand;
-        break;
-      }
-    }
-  }
-  const fits = cornersOk(huella) && polygonAreaM2(huella) >= Math.min(targetArea, zonaA) * 0.85;
-  return { huella, fits };
-}
-
-type Band = { id: string; label: string; fill: string; weight: number };
-
-function roomBands(program: LoteProgram): Band[] {
-  const beds: Band[] = [];
-  for (let i = 0; i < program.habitaciones; i++) {
-    beds.push({
-      id: `d${i + 1}`,
-      label: i === 0 && program.dormPrincipalEnsuite ? 'Dorm. princ.' : `Dorm. ${i + 1}`,
-      fill: 'rgba(99,102,241,0.45)',
-      weight: i === 0 ? 1.3 : 1,
-    });
-  }
-  const baths: Band[] = [];
-  for (let i = 0; i < program.banos; i++) {
-    baths.push({
-      id: `b${i + 1}`,
-      label: i === 0 && program.dormPrincipalEnsuite ? 'Baño princ.' : `Baño ${i + 1}`,
-      fill: 'rgba(45,212,191,0.4)',
-      weight: 0.45,
-    });
-  }
-  const social: Band[] = [
-    {
-      id: 'estar',
-      label: program.salaComedorUnidos ? 'Estar-comedor' : 'Estar',
-      fill: 'rgba(34,211,238,0.38)',
-      weight: 1.6,
-    },
-  ];
-  if (!program.salaComedorUnidos) {
-    social.push({ id: 'comedor', label: 'Comedor', fill: 'rgba(56,189,248,0.35)', weight: 0.9 });
-  }
-  social.push({
-    id: 'cocina',
-    label: program.cocina === 'abierta' ? 'Cocina abi.' : 'Cocina',
-    fill: 'rgba(251,191,36,0.4)',
-    weight: 0.9,
-  });
-  if (program.estudio) {
-    social.push({ id: 'estudio', label: 'Estudio', fill: 'rgba(167,139,250,0.4)', weight: 0.7 });
-  }
-  if (program.lavanderia) {
-    social.push({ id: 'lav', label: 'Lavand.', fill: 'rgba(148,163,184,0.4)', weight: 0.35 });
-  }
-  return [...social, ...beds, ...baths];
-}
-
-function splitRect(
-  origin: Pt,
-  T: Pt,
-  N: Pt,
-  t0: number,
-  n0: number,
-  w: number,
-  d: number,
-  items: Band[],
-  vertical: boolean,
-): SketchRoom[] {
-  const total = items.reduce((s, it) => s + it.weight, 0) || 1;
-  let acc = 0;
-  return items.map((it) => {
-    const frac = it.weight / total;
-    const points = vertical
-      ? rectCorners(origin, T, N, t0 + w * acc, n0, w * frac, d)
-      : rectCorners(origin, T, N, t0, n0 + d * acc, w, d * frac);
-    acc += frac;
-    return { id: it.id, label: it.label, points, fill: it.fill };
-  });
-}
-
-function layoutRooms(huella: Pt[], xy: Pt[], frente: number, program: LoteProgram): SketchRoom[] {
-  if (huella.length < 4) return [];
-  const a = xy[frente];
-  const b = xy[(frente + 1) % xy.length];
-  const T = unit(a, b);
-  const N = inwardNormal(a, b, isCcw(xy));
-  const tn = huella.map((p) => toTN(p, a, T, N));
-  const tMin = Math.min(...tn.map((p) => p.t));
-  const tMax = Math.max(...tn.map((p) => p.t));
-  const nMin = Math.min(...tn.map((p) => p.n));
-  const nMax = Math.max(...tn.map((p) => p.n));
-  const w = tMax - tMin;
-  const depth = nMax - nMin;
-  if (w < 1 || depth < 1) return [];
-
-  const rooms: SketchRoom[] = [];
-  let tLive = tMin;
-  let wLive = w;
-  let nLive = nMin;
-  let dLive = depth;
-
-  if (program.garaje !== 'no') {
-    const gw = Math.min(program.garaje === '2' ? 6 : 3.2, w * 0.42);
-    const gd = Math.min(5.5, depth * 0.48);
-    rooms.push({
-      id: 'garaje',
-      label: program.garajeTipo === 'abierto' ? 'Estac.' : 'Garaje',
-      points: rectCorners(a, T, N, tMin, nMin, gw, gd),
-      fill: 'rgba(71,85,105,0.55)',
-    });
-    tLive = tMin + gw;
-    wLive = w - gw;
-  }
-
-  const bands = roomBands(program);
-  const socialIds = new Set(['estar', 'comedor', 'cocina', 'estudio', 'lav']);
-  const social = bands.filter((b) => socialIds.has(b.id));
-  const privateR = bands.filter((b) => !socialIds.has(b.id));
-
-  const frontDepth = Math.min(dLive * 0.42, Math.max(3.2, dLive * 0.35));
-  rooms.push(...splitRect(a, T, N, tLive, nLive, wLive, frontDepth, social, true));
-  rooms.push(
-    ...splitRect(a, T, N, tMin, nLive + frontDepth, w, dLive - frontDepth, privateR, true),
-  );
-  return rooms;
-}
-
 function streetBand(xy: Pt[], i: number, widthM: number): Pt[] {
   const a = xy[i];
   const b = xy[(i + 1) % xy.length];
@@ -392,6 +242,237 @@ function streetBand(xy: Pt[], i: number, widthM: number): Pt[] {
   const ox = -n.x * widthM;
   const oy = -n.y * widthM;
   return [a, b, { x: b.x + ox, y: b.y + oy }, { x: a.x + ox, y: a.y + oy }];
+}
+
+export function makeFrame(xy: Pt[], zona: Pt[], frente: number): Frame | null {
+  if (xy.length < 3 || zona.length < 3 || frente < 0) return null;
+  const a = xy[frente];
+  const b = xy[(frente + 1) % xy.length];
+  const T = unit(a, b);
+  const N = inwardNormal(a, b, isCcw(xy));
+  const tn = zona.map((p) => toTN(p, a, T, N));
+  return {
+    origin: a,
+    T,
+    N,
+    tMin: Math.min(...tn.map((p) => p.t)),
+    tMax: Math.max(...tn.map((p) => p.t)),
+    nMin: Math.min(...tn.map((p) => p.n)),
+    nMax: Math.max(...tn.map((p) => p.n)),
+  };
+}
+
+/** Contorno local (t,n) en [0,w]×[0,d]. No es un cuadrado. */
+export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: number; n: number }[] {
+  const W = Math.max(w, 4);
+  const D = Math.max(d, 4);
+  if (id === 'compacta') {
+    return [
+      { t: 0, n: 0 },
+      { t: W, n: 0 },
+      { t: W, n: D },
+      { t: 0, n: D },
+    ];
+  }
+  if (id === 'ele') {
+    const armW = W * 0.38;
+    const barD = D * 0.4;
+    return [
+      { t: 0, n: 0 },
+      { t: W, n: 0 },
+      { t: W, n: barD },
+      { t: armW, n: barD },
+      { t: armW, n: D },
+      { t: 0, n: D },
+    ];
+  }
+  const wing = W * 0.28;
+  const courtN = D * 0.38;
+  return [
+    { t: 0, n: 0 },
+    { t: W, n: 0 },
+    { t: W, n: D },
+    { t: W - wing, n: D },
+    { t: W - wing, n: courtN },
+    { t: wing, n: courtN },
+    { t: wing, n: D },
+    { t: 0, n: D },
+  ];
+}
+
+function localToWorld(
+  local: { t: number; n: number }[],
+  frame: Frame,
+  t0: number,
+  n0: number,
+): Pt[] {
+  return local.map((p) => fromTN(t0 + p.t, n0 + p.n, frame.origin, frame.T, frame.N));
+}
+
+export function bboxOf(pts: Pt[], frame: Frame): { w: number; d: number; t0: number; n0: number } {
+  const tn = pts.map((p) => toTN(p, frame.origin, frame.T, frame.N));
+  const ts = tn.map((p) => p.t);
+  const ns = tn.map((p) => p.n);
+  const t0 = Math.min(...ts);
+  const n0 = Math.min(...ns);
+  return { w: Math.max(...ts) - t0, d: Math.max(...ns) - n0, t0, n0 };
+}
+
+function defaultSize(id: SilhouetteId, targetArea: number, frame: Frame): { w: number; d: number } {
+  const wAvail = Math.max(frame.tMax - frame.tMin, 6);
+  const dAvail = Math.max(frame.nMax - frame.nMin, 6);
+  const fill = id === 'compacta' ? 1 : id === 'ele' ? 0.64 : 0.78;
+  const area = Math.min(targetArea, (wAvail * 0.9 * dAvail * 0.9) * fill);
+  const aspect = id === 'compacta' ? 1.55 : id === 'ele' ? 1.7 : 1.45;
+  let w = Math.min(wAvail * 0.88, Math.max(7, Math.sqrt((area / fill) * aspect)));
+  let d = area / fill / w;
+  if (d > dAvail * 0.88) {
+    d = dAvail * 0.88;
+    w = Math.min(area / fill / d, wAvail * 0.88);
+  }
+  if (Math.abs(w - d) < 0.8) w = d * aspect;
+  return { w, d };
+}
+
+export function offsetFromHuella(
+  huella: Pt[],
+  frame: Frame,
+  w: number,
+  d: number,
+): { dt: number; dn: number } {
+  const box = bboxOf(huella, frame);
+  const defaultT0 = (frame.tMin + frame.tMax) / 2 - w / 2;
+  const defaultN0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04);
+  return { dt: box.t0 - defaultT0, dn: box.n0 - defaultN0 };
+}
+
+export function placeSilhouette(
+  id: SilhouetteId,
+  w: number,
+  d: number,
+  frame: Frame,
+  zona: Pt[],
+  offset: { dt: number; dn: number } = { dt: 0, dn: 0 },
+): Pt[] {
+  const local = silhouetteLocal(id, w, d);
+  const t0 = (frame.tMin + frame.tMax) / 2 - w / 2 + offset.dt;
+  const n0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04) + offset.dn;
+  let pts = localToWorld(local, frame, t0, n0);
+  if (polyInside(pts, zona)) return pts;
+  for (const s of [0.96, 0.9, 0.82, 0.74, 0.65, 0.55]) {
+    const cand = localToWorld(silhouetteLocal(id, w * s, d * s), frame, t0 + (w * (1 - s)) / 2, n0);
+    if (polyInside(cand, zona)) return cand;
+  }
+  return pts;
+}
+
+export function translateClamped(poly: Pt[], dx: number, dy: number, zona: Pt[]): Pt[] {
+  if (poly.length < 3) return poly;
+  const moved = poly.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+  if (polyInside(moved, zona)) return moved;
+  let lo = 0;
+  let hi = 1;
+  let best = poly;
+  for (let k = 0; k < 16; k++) {
+    const m = (lo + hi) / 2;
+    const cand = poly.map((p) => ({ x: p.x + dx * m, y: p.y + dy * m }));
+    if (polyInside(cand, zona)) {
+      best = cand;
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return best;
+}
+
+export function minDistToEdge(poly: Pt[], a: Pt, b: Pt): number {
+  if (!poly.length) return 0;
+  return Math.min(...poly.map((p) => distToSegment(p, a, b)));
+}
+
+export function effectiveRetiros(
+  xy: Pt[],
+  huella: Pt[],
+  frente: number,
+  frente2: number | null,
+): EffectiveRetiros | null {
+  if (xy.length < 3 || huella.length < 3 || frente < 0) return null;
+  const n = xy.length;
+  const back = n === 4 ? (frente + 2) % 4 : (() => {
+    const fm = midpoint(xy[frente], xy[(frente + 1) % n]);
+    let bi = 0;
+    let best = -1;
+    for (let i = 0; i < n; i++) {
+      if (i === frente || i === frente2) continue;
+      const d = dist(fm, midpoint(xy[i], xy[(i + 1) % n]));
+      if (d > best) {
+        best = d;
+        bi = i;
+      }
+    }
+    return bi;
+  })();
+  const sides = [...Array(n).keys()].filter((i) => i !== frente && i !== frente2 && i !== back);
+  const dEdge = (i: number) => minDistToEdge(huella, xy[i], xy[(i + 1) % n]);
+  return {
+    frontal: dEdge(frente),
+    posterior: dEdge(back),
+    lateralA: sides[0] != null ? dEdge(sides[0]) : 0,
+    lateralB: sides[1] != null ? dEdge(sides[1]) : sides[0] != null ? dEdge(sides[0]) : 0,
+  };
+}
+
+export function buildProposals(params: {
+  xy: Pt[];
+  zona: Pt[];
+  frente: number;
+  targetArea: number;
+}): SilhouetteProposal[] {
+  const frame = makeFrame(params.xy, params.zona, params.frente);
+  if (!frame) return [];
+  return (['compacta', 'ele', 'patio'] as SilhouetteId[]).map((id) => {
+    const { w, d } = defaultSize(id, params.targetArea, frame);
+    const points = placeSilhouette(id, w, d, frame, params.zona);
+    const box = bboxOf(points, frame);
+    return {
+      id,
+      label: SILHOUETTE_LABEL[id],
+      points,
+      area: polygonAreaM2(points),
+      anchoM: box.w,
+      fondoM: box.d,
+    };
+  });
+}
+
+export function lotOverlay(params: {
+  xy: Pt[];
+  frente: number | null;
+  frente2: number | null;
+  frontal: number;
+  lateral: number;
+  posterior: number;
+}): { zona: Pt[]; streetBands: Pt[][]; zonaArea: number; setbacks: number[] } {
+  const { xy, frente } = params;
+  if (xy.length < 3 || frente == null) {
+    return { zona: [], streetBands: [], zonaArea: 0, setbacks: [] };
+  }
+  const setbacks = edgeSetbacks(
+    xy.length,
+    xy,
+    frente,
+    params.frente2,
+    params.frontal,
+    params.lateral,
+    params.posterior,
+  );
+  const zona = zonaEdificable(xy, setbacks);
+  const span = Math.max(...xy.map((p) => p.x), 1) - Math.min(...xy.map((p) => p.x), 0);
+  const bandW = Math.max(2.2, span * 0.06);
+  const streetBands: Pt[][] = [streetBand(xy, frente, bandW)];
+  if (params.frente2 != null) streetBands.push(streetBand(xy, params.frente2, bandW));
+  return { zona, streetBands, zonaArea: polygonAreaM2(zona), setbacks };
 }
 
 export function buildSketch(params: {
@@ -403,52 +484,39 @@ export function buildSketch(params: {
   posterior: number;
   program: LoteProgram;
   loteArea: number;
+  huella?: Pt[];
 }): LoteSketch {
   const empty: LoteSketch = {
     zona: [],
     huella: [],
-    rooms: [],
     streetBands: [],
     fits: false,
     zonaArea: 0,
     huellaArea: 0,
-    cos: 0,
-    cus: 0,
+    anchoM: 0,
+    fondoM: 0,
+    efectivos: null,
   };
-  const { xy, frente, program, loteArea } = params;
-  if (xy.length < 3) return empty;
-
-  const setbacks = edgeSetbacks(
-    xy.length,
-    xy,
-    frente,
-    params.frente2,
-    params.frontal,
-    params.lateral,
-    params.posterior,
-  );
-  const zona = frente == null ? [] : zonaEdificable(xy, setbacks);
-  const zonaArea = polygonAreaM2(zona);
-  const streets: Pt[][] = [];
-  const span = Math.max(...xy.map((p) => p.x), 1) - Math.min(...xy.map((p) => p.x), 0);
-  const bandW = Math.max(2.2, span * 0.06);
-  if (frente != null) streets.push(streetBand(xy, frente, bandW));
-  if (params.frente2 != null) streets.push(streetBand(xy, params.frente2, bandW));
-
-  const targetFoot = program.areaConstruccionM2 / Math.max(1, program.pisos);
-  let huella: Pt[] = [];
-  let rooms: SketchRoom[] = [];
-  let fits = false;
-  if (frente != null && zona.length >= 3) {
-    const placed = placeHuella(zona, xy, frente, targetFoot);
-    huella = placed.huella;
-    fits = placed.fits;
-    rooms = layoutRooms(huella, xy, frente, program);
-  }
+  const overlay = lotOverlay(params);
+  if (!overlay.zona.length || params.frente == null) return { ...empty, streetBands: overlay.streetBands };
+  const frame = makeFrame(params.xy, overlay.zona, params.frente);
+  const huella = params.huella ?? [];
   const huellaArea = polygonAreaM2(huella);
-  const cos = loteArea > 0 ? huellaArea / loteArea : 0;
-  const cus = loteArea > 0 ? program.areaConstruccionM2 / loteArea : 0;
-  return { zona, huella, rooms, streetBands: streets, fits, zonaArea, huellaArea, cos, cus };
+  const box = frame && huella.length ? bboxOf(huella, frame) : { w: 0, d: 0, t0: 0, n0: 0 };
+  return {
+    zona: overlay.zona,
+    huella,
+    streetBands: overlay.streetBands,
+    fits: huella.length ? polyInside(huella, overlay.zona) : false,
+    zonaArea: overlay.zonaArea,
+    huellaArea,
+    anchoM: box.w,
+    fondoM: box.d,
+    efectivos:
+      huella.length && params.frente != null
+        ? effectiveRetiros(params.xy, huella, params.frente, params.frente2)
+        : null,
+  };
 }
 
 export function polyPath(pts: Pt[], flipY = true): string {

@@ -71,6 +71,7 @@ def write_terreno_from_gps(
     program: dict | None = None,
     frente_edge: int | None = None,
     frente2_edge: int | None = None,
+    huella: dict | None = None,
 ) -> dict:
     if len(points) < 3:
         raise ValueError("Se necesitan al menos 3 vértices")
@@ -165,6 +166,7 @@ def write_terreno_from_gps(
             "area_m2": round(area, 2),
             "frente_edge": frente_edge,
             "frente2_edge": frente2_edge,
+            "huella": huella,
         }
         (data / "programa.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"

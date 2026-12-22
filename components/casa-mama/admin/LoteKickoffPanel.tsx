@@ -11,8 +11,24 @@ import {
   toLocalMeters,
 } from '@/lib/casa-mama/geoCoords';
 import { DEFAULT_PROGRAM, mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
-import { buildSketch, edgeCardinal, edgesAdjacent } from '@/lib/casa-mama/loteSketch';
-import LotePolygonSketch from '@/components/casa-mama/admin/LotePolygonSketch';
+import {
+  buildProposals,
+  buildSketch,
+  edgeCardinal,
+  edgesAdjacent,
+  lotOverlay,
+  makeFrame,
+  offsetFromHuella,
+  placeSilhouette,
+  polyInside,
+  translateClamped,
+  type Pt,
+  type SilhouetteId,
+} from '@/lib/casa-mama/loteSketch';
+import LotePolygonSketch, {
+  MiniSilhouette,
+  RetirosEfectivosLine,
+} from '@/components/casa-mama/admin/LotePolygonSketch';
 import { ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react';
 
 type Row = { raw: string };
@@ -31,6 +47,10 @@ export default function LoteKickoffPanel({
   const [posterior, setPosterior] = useState(3);
   const [frente, setFrente] = useState<number | null>(null);
   const [frente2, setFrente2] = useState<number | null>(null);
+  const [silhouette, setSilhouette] = useState<SilhouetteId | null>(null);
+  const [huella, setHuella] = useState<Pt[]>([]);
+  const [ancho, setAncho] = useState(0);
+  const [fondo, setFondo] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -40,7 +60,15 @@ export default function LoteKickoffPanel({
       if (!r.ok) return;
       const j = (await r.json()) as {
         vertices?: { lat: number; lon: number }[];
-        program?: { program?: Partial<LoteProgram> } | null;
+        program?: {
+          program?: Partial<LoteProgram>;
+          huella?: {
+            tipo?: SilhouetteId;
+            vertices?: Pt[];
+            ancho_m?: number;
+            fondo_m?: number;
+          };
+        } | null;
         frente?: { desde_id?: number; hasta_id?: number; desde2_id?: number };
         retiros?: { frontal_m?: number; lateral_m?: number; posterior_m?: number };
       };
@@ -53,6 +81,13 @@ export default function LoteKickoffPanel({
       if (j.retiros?.frontal_m != null) setFrontal(j.retiros.frontal_m);
       if (j.retiros?.lateral_m != null) setLateral(j.retiros.lateral_m);
       if (j.retiros?.posterior_m != null) setPosterior(j.retiros.posterior_m);
+      const h = j.program?.huella;
+      if (h?.vertices?.length) {
+        setHuella(h.vertices);
+        if (h.tipo) setSilhouette(h.tipo);
+        if (h.ancho_m) setAncho(h.ancho_m);
+        if (h.fondo_m) setFondo(h.fondo_m);
+      }
     });
   }, []);
 
@@ -66,6 +101,30 @@ export default function LoteKickoffPanel({
   const okPoly = isValidPolygon(xy);
 
   const frente2Eff = program.acceso === 'esquinero' ? frente2 : null;
+  const targetFoot = program.areaConstruccionM2 / Math.max(1, program.pisos);
+
+  const overlay = useMemo(
+    () =>
+      lotOverlay({
+        xy,
+        frente: okPoly ? frente : null,
+        frente2: okPoly ? frente2Eff : null,
+        frontal,
+        lateral,
+        posterior,
+      }),
+    [xy, frente, frente2Eff, frontal, lateral, posterior, okPoly],
+  );
+
+  const proposals = useMemo(() => {
+    if (frente == null || overlay.zona.length < 3) return [];
+    return buildProposals({ xy, zona: overlay.zona, frente, targetArea: targetFoot });
+  }, [xy, overlay.zona, frente, targetFoot]);
+
+  const frame = useMemo(
+    () => (frente != null && overlay.zona.length >= 3 ? makeFrame(xy, overlay.zona, frente) : null),
+    [xy, overlay.zona, frente],
+  );
 
   const sketch = useMemo(
     () =>
@@ -78,9 +137,30 @@ export default function LoteKickoffPanel({
         posterior,
         program,
         loteArea: area,
+        huella,
       }),
-    [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly],
+    [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly, huella],
   );
+
+  useEffect(() => {
+    setHuella((prev) => {
+      if (!prev.length || overlay.zona.length < 3) return prev;
+      if (polyInside(prev, overlay.zona)) return prev;
+      if (frame && silhouette) {
+        return placeSilhouette(
+          silhouette,
+          ancho || 8,
+          fondo || 8,
+          frame,
+          overlay.zona,
+          offsetFromHuella(prev, frame, ancho || 8, fondo || 8),
+        );
+      }
+      return translateClamped(prev, 0, 0, overlay.zona);
+    });
+    // zona / retiros: reencoger o mover la huella para respetar mínimos
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [overlay.zonaArea, frontal, lateral, posterior, frente]);
 
   const setRow = (i: number, raw: string) => {
     setRows((prev) => prev.map((r, k) => (k === i ? { raw } : r)));
@@ -105,10 +185,24 @@ export default function LoteKickoffPanel({
     setFrente2(null);
   };
 
+  const applySize = (w: number, d: number) => {
+    setAncho(w);
+    setFondo(d);
+    if (!frame || !silhouette || overlay.zona.length < 3) return;
+    const off = huella.length
+      ? offsetFromHuella(huella, frame, sketch.anchoM || w, sketch.fondoM || d)
+      : { dt: 0, dn: 0 };
+    setHuella(placeSilhouette(silhouette, w, d, frame, overlay.zona, off));
+  };
+
   const save = async (generateDraft: boolean) => {
     if (!okPoly) return;
     if (generateDraft && frente == null) {
       setErr('Marque el frente del lote (clic en un lado del polígono).');
+      return;
+    }
+    if (generateDraft && (!silhouette || huella.length < 3)) {
+      setErr('Elija una de las 3 siluetas (Compacta, En L o Patio).');
       return;
     }
     setBusy(true);
@@ -123,6 +217,16 @@ export default function LoteKickoffPanel({
         program,
         frente_edge: frente,
         frente2_edge: frente2Eff,
+        huella:
+          silhouette && huella.length
+            ? {
+                tipo: silhouette,
+                vertices: huella.map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) })),
+                ancho_m: sketch.anchoM,
+                fondo_m: sketch.fondoM,
+                area_m2: sketch.huellaArea,
+              }
+            : null,
         generateDraft,
       }),
     });
@@ -138,10 +242,6 @@ export default function LoteKickoffPanel({
 
   const setP = <K extends keyof LoteProgram>(k: K, v: LoteProgram[K]) =>
     setProgram((p) => ({ ...p, [k]: v }));
-
-  const cosPct = sketch.cos * 100;
-  const cusPct = sketch.cus * 100;
-  const overCos = program.cosMaxPct != null && cosPct > program.cosMaxPct + 0.2;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -194,10 +294,11 @@ export default function LoteKickoffPanel({
       </section>
 
       <section className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-        <h3 className="mb-1 text-sm uppercase tracking-wide text-slate-500">Polígono y boceto</h3>
+        <h3 className="mb-1 text-sm uppercase tracking-wide text-slate-500">Polígono</h3>
         <p className="mb-3 text-xs text-slate-500">
           Clic en un lado para marcar el <span className="text-cyan-400">frente</span>
           {program.acceso === 'esquinero' ? ' (segundo clic en el lado contiguo = calle 2)' : ''}.
+          {huella.length > 2 ? ' Arrastre la construcción (ámbar) dentro de la zona.' : ''}
         </p>
         {okPoly ? (
           <LotePolygonSketch
@@ -206,6 +307,11 @@ export default function LoteKickoffPanel({
             frente2={frente2Eff}
             sketch={sketch}
             onSelectEdge={selectEdge}
+            draggable={huella.length > 2}
+            onHuellaDrag={(dx, dy) => {
+              if (overlay.zona.length < 3) return;
+              setHuella((prev) => translateClamped(prev, dx, dy, overlay.zona));
+            }}
           />
         ) : (
           <div className="flex h-80 items-center justify-center rounded-lg bg-slate-900 text-sm text-slate-500">
@@ -236,18 +342,44 @@ export default function LoteKickoffPanel({
             </ul>
             {frente != null && (
               <p className="mt-2 text-xs text-slate-400">
-                Zona edificable {sketch.zonaArea.toFixed(0)} m² · huella {sketch.huellaArea.toFixed(0)} m² · COS{' '}
-                {cosPct.toFixed(0)}% · CUS {cusPct.toFixed(1)}%
-                {!sketch.fits && sketch.huella.length > 0 ? (
-                  <span className="ml-1 text-amber-300">· la huella no cabe cómoda en retiros</span>
-                ) : null}
-                {overCos ? (
-                  <span className="ml-1 text-amber-300">· supera COS máx. {program.cosMaxPct}%</span>
-                ) : null}
+                Zona edificable {overlay.zonaArea.toFixed(0)} m²
+                {sketch.huellaArea > 0 ? ` · construcción ${sketch.huellaArea.toFixed(0)} m²` : ''}
+                {sketch.anchoM > 0
+                  ? ` · ${sketch.anchoM.toFixed(1)} × ${sketch.fondoM.toFixed(1)} m`
+                  : ''}
               </p>
             )}
+            <RetirosEfectivosLine
+              efectivos={sketch.efectivos}
+              mins={{ frontal, lateral, posterior }}
+            />
             {frente == null && (
-              <p className="mt-2 text-xs text-amber-300">Marque el frente para ver retiros y el boceto.</p>
+              <p className="mt-2 text-xs text-amber-300">Marque el frente para ver retiros y la zona edificable.</p>
+            )}
+            {frente != null && proposals.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
+                  3 siluetas — elija una, luego genere el borrador
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  {proposals.map((p) => (
+                    <MiniSilhouette
+                      key={p.id}
+                      xy={xy}
+                      zona={overlay.zona}
+                      huella={p.points}
+                      selected={silhouette === p.id}
+                      label={`${p.label} · ${p.anchoM.toFixed(1)}×${p.fondoM.toFixed(1)} m`}
+                      onClick={() => {
+                        setSilhouette(p.id);
+                        setHuella(p.points);
+                        setAncho(+p.anchoM.toFixed(1));
+                        setFondo(+p.fondoM.toFixed(1));
+                      }}
+                    />
+                  ))}
+                </div>
+              </div>
             )}
           </>
         )}
@@ -366,9 +498,23 @@ export default function LoteKickoffPanel({
                 onChange={(e) => setP('ciudad', e.target.value)}
               />
             </label>
-            <Num label="Retiro frontal m" value={frontal} step={0.1} onChange={setFrontal} />
-            <Num label="Retiro lateral m" value={lateral} step={0.1} onChange={setLateral} />
-            <Num label="Retiro posterior m" value={posterior} step={0.1} onChange={setPosterior} />
+            <Num label="Retiro frontal mín. m" value={frontal} step={0.1} onChange={setFrontal} />
+            <Num label="Retiro lateral mín. m" value={lateral} step={0.1} onChange={setLateral} />
+            <Num label="Retiro posterior mín. m" value={posterior} step={0.1} onChange={setPosterior} />
+            <Num
+              label="Ancho construcción m"
+              value={ancho}
+              step={0.1}
+              min={4}
+              onChange={(v) => applySize(v, fondo || v * 0.65)}
+            />
+            <Num
+              label="Fondo construcción m"
+              value={fondo}
+              step={0.1}
+              min={4}
+              onChange={(v) => applySize(ancho || v * 1.55, v)}
+            />
           </div>
 
           <details className="mt-6 rounded-lg border border-slate-800 bg-slate-950/60 p-4">
@@ -571,11 +717,14 @@ export default function LoteKickoffPanel({
             <Button
               type="button"
               className="bg-cyan-700 hover:bg-cyan-600"
-              disabled={busy || frente == null}
+              disabled={busy || frente == null || !silhouette || huella.length < 3}
               onClick={() => void save(true)}
             >
               {busy ? 'Generando…' : 'Generar primer borrador'}
             </Button>
+            {frente != null && !silhouette && (
+              <p className="w-full text-xs text-amber-300">Elija Compacta, En L o Patio / U antes de generar.</p>
+            )}
           </div>
           {err && <p className="mt-3 text-sm text-amber-300">{err}</p>}
           {msg && <p className="mt-3 text-sm text-emerald-400">{msg}</p>}

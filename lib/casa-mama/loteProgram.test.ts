@@ -27,4 +27,30 @@ describe('compileKickoffInstruction', () => {
     expect(t).toMatch(/Programa avanzado/);
     expect(t).toMatch(/No copies la distribución de Casa Mamá/);
   });
+
+  it('exige implantar la huella elegida', () => {
+    const t = compileKickoffInstruction({
+      name: 'Lote A',
+      areaM2: 660,
+      n: 4,
+      program: DEFAULT_PROGRAM,
+      retiros: { frontal_m: 1.8, lateral_m: 1.5, posterior_m: 3 },
+      huella: {
+        tipo: 'ele',
+        vertices: [
+          { x: 0, y: 0 },
+          { x: 12, y: 0 },
+          { x: 12, y: 4 },
+          { x: 5, y: 4 },
+          { x: 5, y: 10 },
+          { x: 0, y: 10 },
+        ],
+        ancho_m: 12,
+        fondo_m: 10,
+        area_m2: 78,
+      },
+    });
+    expect(t).toMatch(/tipo «ele»/);
+    expect(t).toMatch(/IMPLANTA exactamente este polígono/);
+  });
 });
