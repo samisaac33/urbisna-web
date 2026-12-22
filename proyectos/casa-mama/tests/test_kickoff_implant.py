@@ -41,6 +41,8 @@ PROGRAM = {
     "cisterna": True,
 }
 
+PROGRAM_3 = {**PROGRAM, "habitaciones": 3, "banos": 3, "areaConstruccionM2": 170}
+
 
 def _seed_project(tmp_path, monkeypatch, program=None, huella=None):
     monkeypatch.setenv("CASA_MAMA_PROJECT_ROOT", str(tmp_path))
@@ -236,6 +238,14 @@ def test_map_ele_silhouette(tmp_path, monkeypatch):
     assert len(geom.ambientes_cubiertos) >= 4
 
 
+def _assert_habitable_beds(by: dict, ids: tuple[str, ...]) -> None:
+    for did in ids:
+        assert did in by, f"falta {did}"
+        assert _min_side(by[did]) >= 2.85
+        assert _max_side(by[did]) / _min_side(by[did]) <= 2.55
+        assert by[did].area >= 8.0
+
+
 def test_layout_typology_compacta_casa_mama():
     from shapely.geometry import Polygon
 
@@ -279,6 +289,90 @@ def test_layout_typology_stem_master_largest():
     assert by["dormitorio_2"].centroid.y >= bar_n
     assert by["sala_comedor"].centroid.y < bar_n
     assert all(p.area >= 2.4 for p in by.values())
+
+
+def test_layout_compacta_honors_three_bedrooms():
+    from shapely.geometry import Polygon
+
+    origin = (0.0, 0.0)
+    t_vec, n_vec = (1.0, 0.0), (0.0, 1.0)
+    living = Polygon([(0, 0), (8.8, 0), (8.8, 15.2), (0, 15.2)])
+    packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM_3, "compacta")
+    by = {s.id: p for s, p in packed}
+    _assert_habitable_beds(by, ("dormitorio_master", "dormitorio_2", "dormitorio_3"))
+    baths = [k for k in by if k.startswith("bano")]
+    assert len(baths) >= 2
+    assert "sala_comedor" in by
+    assert "cocina" in by
+    assert by["dormitorio_master"].area > by["dormitorio_2"].area
+    assert by["dormitorio_master"].area > by["dormitorio_3"].area
+    assert _max_side(by["cocina"]) <= 4.6
+    assert by["dormitorio_master"].centroid.y > by["sala_comedor"].centroid.y
+    assert by["dormitorio_2"].centroid.y > by["sala_comedor"].centroid.y
+
+
+def test_layout_ele_honors_three_bedrooms():
+    from shapely.geometry import Polygon
+
+    origin = (0.0, 0.0)
+    t_vec, n_vec = (1.0, 0.0), (0.0, 1.0)
+    # Barra 11×4.2 + tallo derecho 6.4×10.5
+    living = Polygon([(0, 0), (11, 0), (11, 14.7), (4.6, 14.7), (4.6, 4.2), (0, 4.2)])
+    packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM_3, "ele_der")
+    by = {s.id: p for s, p in packed}
+    _assert_habitable_beds(by, ("dormitorio_master", "dormitorio_2", "dormitorio_3"))
+    baths = [k for k in by if k.startswith("bano")]
+    assert len(baths) >= 2
+    assert "sala_comedor" in by
+    assert "cocina" in by
+    assert by["dormitorio_master"].area > by["dormitorio_2"].area
+    assert _max_side(by["cocina"]) <= 4.6
+    bar_n = 4.2
+    assert by["dormitorio_master"].centroid.y >= bar_n
+    assert by["dormitorio_2"].centroid.y >= bar_n
+    assert by["dormitorio_3"].centroid.y >= bar_n
+    assert by["sala_comedor"].centroid.y < bar_n
+
+
+def test_map_compacta_three_bedrooms_writes_programa(tmp_path, monkeypatch):
+    # Lote rectangular ~14×32 m (cualquier proyecto profundo, no un caso concreto).
+    import math
+
+    lat0, lon0 = -1.0340, -80.4740
+    m_lat, m_lon = 111_132.0, 111_320.0 * math.cos(lat0 * math.pi / 180.0)
+    deep_gps = [
+        (lat0, lon0),
+        (lat0, lon0 + 14.0 / m_lon),
+        (lat0 + 32.0 / m_lat, lon0 + 14.0 / m_lon),
+        (lat0 + 32.0 / m_lat, lon0),
+    ]
+    monkeypatch.setenv("CASA_MAMA_PROJECT_ROOT", str(tmp_path))
+    monkeypatch.setenv("CASA_MAMA_DATA_DIR", str(tmp_path / "data"))
+    cfg = tmp_path / "config"
+    cfg.mkdir()
+    shutil.copy2(ROOT / "template" / "arquitectura.yaml", cfg / "arquitectura.yaml")
+    shutil.copy2(ROOT / "template" / "terreno.yaml", cfg / "terreno.yaml")
+    write_terreno_from_gps(
+        name="Lote profundo",
+        points=deep_gps,
+        retiros={"frontal_m": 3.0, "lateral_m": 1.0, "posterior_m": 2.0},
+        program=PROGRAM_3,
+        frente_edge=0,
+    )
+    bundle = ProjectBundle.load(tmp_path / "config")
+    huella = _huella_rect(bundle, 8.8, 15.2)
+    assert huella["fondo_m"] >= 12.0
+    mapped = map_program_from_kickoff(bundle, program=PROGRAM_3, huella=huella)
+    ids = {a["id"] for a in mapped["ambientes"]}
+    assert {"dormitorio_master", "dormitorio_2", "dormitorio_3"} <= ids
+    apply_mapped_to_yaml(mapped, tmp_path / "config" / "arquitectura.yaml", PROGRAM_3)
+    loaded = ProjectBundle.load(tmp_path / "config")
+    kp = loaded.arquitectura.kickoff_programa
+    assert kp is not None
+    assert kp.habitaciones == 3
+    assert kp.banos == 3
+    assert kp.implantados_habitaciones == 3
+    assert kp.implantados_banos >= 2
 
 
 def test_implant_writes_draft_and_a01(tmp_path, monkeypatch):

@@ -212,6 +212,14 @@ class AcabadosSpec(BaseModel):
     nota: str = ""
 
 
+class KickoffPrograma(BaseModel):
+    habitaciones: int = 0
+    banos: int = 0
+    area_objetivo_m2: float | None = None
+    implantados_habitaciones: int = 0
+    implantados_banos: int = 0
+
+
 class PlanoConfig(BaseModel):
     mostrar_edificacion: bool = True
     escala: str = "1:50"
@@ -250,6 +258,7 @@ class ArquitecturaConfig(BaseModel):
     vanos: list[Vano]
     cubierta: Cubierta
     acabados: AcabadosSpec = Field(default_factory=AcabadosSpec)
+    kickoff_programa: KickoffPrograma | None = None
 
     @property
     def huella_vertices_m(self) -> list[tuple[float, float]]:
