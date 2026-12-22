@@ -84,6 +84,13 @@ export type KickoffHuella = {
   ancho_m: number;
   fondo_m: number;
   area_m2: number;
+  garaje?: {
+    cubierto: boolean;
+    vehiculos: number;
+    vertices: { x: number; y: number }[];
+    ancho_m: number;
+    fondo_m: number;
+  } | null;
 };
 
 export function compileKickoffInstruction(params: {
@@ -143,7 +150,12 @@ function huellaTxt(h?: KickoffHuella | null): string {
   const verts = h.vertices
     .map((p) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`)
     .join(', ');
-  return `Huella ELEGIDA por el usuario, tipo «${h.tipo}», ${h.ancho_m.toFixed(2)} × ${h.fondo_m.toFixed(2)} m, ${h.area_m2.toFixed(1)} m². IMPLANTA exactamente este polígono en coordenadas locales X este / Y norte (metros): [${verts}]. No lo sustituyas por un cuadrado ni un rectángulo distinto.`;
+  let gTxt = '';
+  if (h.garaje?.vertices?.length) {
+    const gv = h.garaje.vertices.map((p) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`).join(', ');
+    gTxt = ` Garaje ${h.garaje.cubierto ? 'CUBIERTO' : 'ABIERTO'} para ${h.garaje.vehiculos} vehículo(s), ${h.garaje.ancho_m.toFixed(2)} × ${h.garaje.fondo_m.toFixed(2)} m. IMPLANTA esta bahía al FRENTE (X este / Y norte): [${gv}]. El acceso vehicular entra por ese módulo.`;
+  }
+  return `Huella ELEGIDA por el usuario, tipo «${h.tipo}», ${h.ancho_m.toFixed(2)} × ${h.fondo_m.toFixed(2)} m, ${h.area_m2.toFixed(1)} m². IMPLANTA exactamente este polígono en coordenadas locales X este / Y norte (metros): [${verts}]. No lo sustituyas por un cuadrado ni un rectángulo distinto.${gTxt}`;
 }
 
 function compileAdvanced(p: LoteProgram): string {

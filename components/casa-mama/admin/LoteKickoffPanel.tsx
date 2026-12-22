@@ -17,6 +17,7 @@ import {
   canonicalSilhouette,
   edgeCardinal,
   edgesAdjacent,
+  garageSpec,
   lotOverlay,
   makeFrame,
   offsetFromHuella,
@@ -120,8 +121,14 @@ export default function LoteKickoffPanel({
 
   const proposals = useMemo(() => {
     if (frente == null || overlay.zona.length < 3) return [];
-    return buildProposals({ xy, zona: overlay.zona, frente, targetArea: targetFoot });
-  }, [xy, overlay.zona, frente, targetFoot]);
+    return buildProposals({
+      xy,
+      zona: overlay.zona,
+      frente,
+      targetArea: targetFoot,
+      program,
+    });
+  }, [xy, overlay.zona, frente, targetFoot, program.garaje, program.garajeTipo]);
 
   const frame = useMemo(
     () => (frente != null && overlay.zona.length >= 3 ? makeFrame(xy, overlay.zona, frente) : null),
@@ -140,9 +147,12 @@ export default function LoteKickoffPanel({
         program,
         loteArea: area,
         huella,
+        silhouette,
       }),
-    [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly, huella],
+    [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly, huella, silhouette],
   );
+
+  const gSpec = garageSpec(program);
 
   const diagnosis = useMemo(() => {
     if (huella.length < 3) return { errors: [] as RuleHit[], warnings: [] as RuleHit[] };
@@ -158,6 +168,7 @@ export default function LoteKickoffPanel({
       program,
       efectivos: sketch.efectivos,
       minRetiros: { frontal, lateral, posterior },
+      garaje: sketch.garaje,
     });
   }, [
     xy,
@@ -191,6 +202,7 @@ export default function LoteKickoffPanel({
         program,
         efectivos: null,
         minRetiros: { frontal, lateral, posterior },
+        garaje: p.garaje,
       }),
     );
   }, [proposals, xy, overlay.zona, overlay.zonaArea, area, program, frontal, lateral, posterior]);
@@ -207,6 +219,7 @@ export default function LoteKickoffPanel({
           frame,
           overlay.zona,
           offsetFromHuella(prev, frame, ancho || 8, fondo || 8),
+          gSpec,
         );
       }
       return translateClamped(prev, 0, 0, overlay.zona);
@@ -214,6 +227,17 @@ export default function LoteKickoffPanel({
     // zona / retiros: reencoger o mover la huella para respetar mínimos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overlay.zonaArea, frontal, lateral, posterior, frente]);
+
+  useEffect(() => {
+    if (!silhouette || overlay.zona.length < 3) return;
+    const match = proposals.find((p) => p.id === silhouette);
+    if (!match) return;
+    setHuella(match.points);
+    setAncho(+match.anchoM.toFixed(1));
+    setFondo(+match.fondoM.toFixed(1));
+    // al cambiar plazas / cubierto se regenera el módulo de garaje
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [program.garaje, program.garajeTipo]);
 
   const setRow = (i: number, raw: string) => {
     setRows((prev) => prev.map((r, k) => (k === i ? { raw } : r)));
@@ -245,7 +269,7 @@ export default function LoteKickoffPanel({
     const off = huella.length
       ? offsetFromHuella(huella, frame, sketch.anchoM || w, sketch.fondoM || d)
       : { dt: 0, dn: 0 };
-    setHuella(placeSilhouette(silhouette, w, d, frame, overlay.zona, off));
+    setHuella(placeSilhouette(silhouette, w, d, frame, overlay.zona, off, gSpec));
   };
 
   const save = async (generateDraft: boolean) => {
@@ -282,6 +306,16 @@ export default function LoteKickoffPanel({
                 ancho_m: sketch.anchoM,
                 fondo_m: sketch.fondoM,
                 area_m2: sketch.huellaArea,
+                garaje:
+                  gSpec && sketch.garaje.length >= 3
+                    ? {
+                        cubierto: gSpec.cubierto,
+                        vehiculos: gSpec.vehiculos,
+                        vertices: sketch.garaje.map((p) => ({ x: +p.x.toFixed(3), y: +p.y.toFixed(3) })),
+                        ancho_m: gSpec.w,
+                        fondo_m: gSpec.d,
+                      }
+                    : null,
               }
             : null,
         generateDraft,
@@ -405,6 +439,9 @@ export default function LoteKickoffPanel({
                 {sketch.anchoM > 0
                   ? ` · ${sketch.anchoM.toFixed(1)} × ${sketch.fondoM.toFixed(1)} m`
                   : ''}
+                {gSpec && sketch.garaje.length > 2
+                  ? ` · garaje ${gSpec.cubierto ? 'cubierto' : 'abierto'} ${gSpec.w}×${gSpec.d} m`
+                  : ''}
               </p>
             )}
             <RetirosEfectivosLine
@@ -429,6 +466,7 @@ export default function LoteKickoffPanel({
                         xy={xy}
                         zona={overlay.zona}
                         huella={p.points}
+                        garaje={p.garaje}
                         selected={silhouette === p.id}
                         invalid={invalid}
                         warn={!invalid && (hits?.warnings.length ?? 0) > 0}

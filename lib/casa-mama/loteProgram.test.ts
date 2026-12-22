@@ -53,4 +53,41 @@ describe('compileKickoffInstruction', () => {
     expect(t).toMatch(/tipo «ele»/);
     expect(t).toMatch(/IMPLANTA exactamente este polígono/);
   });
+
+  it('incluye el polígono del módulo de garaje', () => {
+    const t = compileKickoffInstruction({
+      name: 'Lote A',
+      areaM2: 660,
+      n: 4,
+      program: DEFAULT_PROGRAM,
+      retiros: { frontal_m: 1.8, lateral_m: 1.5, posterior_m: 3 },
+      huella: {
+        tipo: 'compacta',
+        vertices: [
+          { x: 2, y: 2 },
+          { x: 14, y: 2 },
+          { x: 14, y: 10 },
+          { x: 2, y: 10 },
+        ],
+        ancho_m: 12,
+        fondo_m: 8,
+        area_m2: 96,
+        garaje: {
+          cubierto: true,
+          vehiculos: 1,
+          vertices: [
+            { x: 10.8, y: 2 },
+            { x: 14, y: 2 },
+            { x: 14, y: 7.2 },
+            { x: 10.8, y: 7.2 },
+          ],
+          ancho_m: 3.2,
+          fondo_m: 5.2,
+        },
+      },
+    });
+    expect(t).toMatch(/Garaje CUBIERTO/);
+    expect(t).toMatch(/3\.20 × 5\.20/);
+    expect(t).toMatch(/acceso vehicular/);
+  });
 });

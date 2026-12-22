@@ -2,6 +2,7 @@ import { edgeLengthsM, polygonAreaM2 } from '@/lib/casa-mama/geoCoords';
 import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 import {
   distToSegment,
+  garageSpec,
   polyInside,
   type EffectiveRetiros,
   type Pt,
@@ -70,6 +71,7 @@ export function diagnoseHuella(params: {
   program: LoteProgram;
   efectivos: EffectiveRetiros | null;
   minRetiros: { frontal: number; lateral: number; posterior: number };
+  garaje?: Pt[];
 }): { errors: RuleHit[]; warnings: RuleHit[] } {
   const errors: RuleHit[] = [];
   const warnings: RuleHit[] = [];
@@ -184,20 +186,49 @@ export function diagnoseHuella(params: {
     });
   }
 
-  if (program.garaje === '1' && w + EPS < RULE.garage1M) {
+  const spec = garageSpec(program);
+  if (spec && w + EPS < spec.w) {
     errors.push({
-      code: 'garaje1',
+      code: spec.vehiculos === 2 ? 'garaje2' : 'garaje1',
       level: 'error',
-      msg: `Frente de ${w.toFixed(1)} m insuficiente para 1 vehículo (mín. ${RULE.garage1M} m).`,
+      msg: `Frente de ${w.toFixed(1)} m insuficiente para ${spec.vehiculos} vehículo(s) (mín. ${spec.w} m).`,
       fields: ['ancho', 'garaje'],
     });
   }
-  if (program.garaje === '2' && w + EPS < RULE.garage2M) {
-    errors.push({
-      code: 'garaje2',
-      level: 'error',
-      msg: `Frente de ${w.toFixed(1)} m insuficiente para 2 vehículos (mín. ${RULE.garage2M} m).`,
-      fields: ['ancho', 'garaje'],
+  const bay = params.garaje ?? [];
+  if (spec && bay.length >= 3) {
+    const bayEdges = edgeLengthsM(bay);
+    const bayW = Math.max(...bayEdges, 0);
+    if (bayW + EPS < spec.w) {
+      errors.push({
+        code: 'garaje_modulo',
+        level: 'error',
+        msg: `Módulo de garaje ${bayW.toFixed(1)} m < ${spec.w} m (${spec.vehiculos} vehículo${spec.vehiculos === 2 ? 's' : ''}).`,
+        fields: ['garaje', 'ancho'],
+      });
+    }
+    if (xy.length >= 3 && !polyInside(bay, xy)) {
+      errors.push({
+        code: 'garaje_lote',
+        level: 'error',
+        msg: 'El garaje sale del lote.',
+        fields: ['garaje', 'huella'],
+      });
+    }
+    if (spec.cubierto && zona.length >= 3 && !polyInside(bay, zona)) {
+      errors.push({
+        code: 'garaje_zona',
+        level: 'error',
+        msg: 'Garaje cubierto invade retiros. Cámbielo a abierto o mueva la huella.',
+        fields: ['garaje', 'retiros'],
+      });
+    }
+  } else if (spec) {
+    warnings.push({
+      code: 'garaje_sin_modulo',
+      level: 'warn',
+      msg: 'Hay programa de garaje pero no hay módulo implantado en la silueta.',
+      fields: ['garaje'],
     });
   }
 

@@ -152,6 +152,28 @@ export default function LotePolygonSketch({
           }}
         />
       )}
+      {sketch.garaje.length > 2 && (
+        <>
+          <defs>
+            <pattern
+              id="garajeHatch"
+              width={sw * 4}
+              height={sw * 4}
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line x1="0" y1="0" x2="0" y2={sw * 4} stroke="#7dd3fc" strokeWidth={sw * 0.7} />
+            </pattern>
+          </defs>
+          <path
+            d={polyPath(sketch.garaje)}
+            fill="url(#garajeHatch)"
+            stroke="#38bdf8"
+            strokeWidth={sw * 0.9}
+            className="pointer-events-none"
+          />
+        </>
+      )}
       {sketch.huella.map((p, i) => {
         const j = (i + 1) % sketch.huella.length;
         const mx = (p.x + sketch.huella[j].x) / 2;
@@ -170,6 +192,18 @@ export default function LotePolygonSketch({
           </text>
         );
       })}
+      {sketch.garaje.length > 2 && (
+        <text
+          x={sketch.garaje.reduce((s, p) => s + p.x, 0) / sketch.garaje.length}
+          y={-(sketch.garaje.reduce((s, p) => s + p.y, 0) / sketch.garaje.length)}
+          textAnchor="middle"
+          fill="#7dd3fc"
+          fontSize={fs * 0.55}
+          className="pointer-events-none select-none"
+        >
+          garaje
+        </text>
+      )}
       {xy.map((p, i) => {
         const j = (i + 1) % xy.length;
         const mx = (p.x + xy[j].x) / 2;
@@ -259,6 +293,7 @@ export function MiniSilhouette({
   xy,
   zona,
   huella,
+  garaje,
   selected,
   label,
   onClick,
@@ -268,13 +303,14 @@ export function MiniSilhouette({
   xy: Pt[];
   zona: Pt[];
   huella: Pt[];
+  garaje?: Pt[];
   selected: boolean;
   label: string;
   onClick: () => void;
   invalid?: boolean;
   warn?: boolean;
 }) {
-  const all = [...xy, ...huella];
+  const all = [...xy, ...huella, ...(garaje ?? [])];
   const xs = all.map((p) => p.x);
   const ys = all.map((p) => p.y);
   const minX = Math.min(...xs);
@@ -309,6 +345,9 @@ export function MiniSilhouette({
           stroke={invalid ? '#ef4444' : '#fbbf24'}
           strokeWidth={0.4}
         />
+        {garaje && garaje.length > 2 && (
+          <path d={polyPath(garaje)} fill="rgba(56,189,248,0.4)" stroke="#38bdf8" strokeWidth={0.35} />
+        )}
       </svg>
       <span
         className={`mt-1 block text-xs ${
