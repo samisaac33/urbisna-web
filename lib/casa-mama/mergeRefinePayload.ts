@@ -78,6 +78,8 @@ export function mergeRefineIntoArchitecturalPayload(
       t.includes('vanos_eliminar')
     ) {
       ops.push({ tipo: 'quitar_hoja_puerta', ids });
+    } else if (t.includes('redistribu') || t.includes('pasillo') || t.includes('circula')) {
+      ops.push({ tipo: 'redistribuir_planta', ids });
     } else if (t.includes('fusionar') || t === 'ambientes_eliminar') {
       ops.push({
         tipo: 'fusionar_ambientes',
@@ -101,6 +103,14 @@ export function mergeRefineIntoArchitecturalPayload(
       tipo: 'cubrir_exteriores',
       ids: ['estacionamiento_suv', 'estacionamiento_compacto'],
     });
+  }
+  if (
+    blob.includes('pasillo') ||
+    blob.includes('circula') ||
+    blob.includes('no atravies') ||
+    blob.includes('redistribu')
+  ) {
+    ops.push({ tipo: 'redistribuir_planta' });
   }
   if (ops.length) out.operaciones = ops;
   return out;

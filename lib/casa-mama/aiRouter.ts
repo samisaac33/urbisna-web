@@ -343,7 +343,7 @@ export async function generateDisciplineJson(params: {
   if (params.refineContextJson) {
     blocks.push('REFINAMIENTO_PREVIO_JSON:', params.refineContextJson);
     blocks.push(
-      'OBLIGATORIO: copia acciones_sugeridas a `operaciones` (quitar_hoja_puerta, fusionar_ambientes, cubrir_exteriores). Si redistribuyes tabiques sin cambiar huella, devuelve vertices_local_m copiados del contexto con ajustes mínimos. vanos: solo ancho_m.',
+      'OBLIGATORIO: copia acciones_sugeridas a `operaciones`. Si hay redistribuir_planta / pasillo / circulación: `operaciones: [{tipo:"redistribuir_planta"}]` Y `ambientes` = planta completa (incluir id pasillo) con vertices_local_m que llenen [0,W]×[0,D]. No dejes ambientes vacío. No muevas la huella. Recuento de dormitorios y baños = kickoff_programa / ambientes del contexto.',
     );
   }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);

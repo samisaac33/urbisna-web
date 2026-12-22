@@ -15,6 +15,8 @@ export const SCHEMA_ARQUITECTONICO: Schema = {
         required: ['id', 'vertices_local_m'],
         properties: {
           id: { type: Type.STRING },
+          nombre: { type: Type.STRING },
+          tipo: { type: Type.STRING },
           vertices_local_m: {
             type: Type.ARRAY,
             items: {

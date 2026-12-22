@@ -996,8 +996,9 @@ def _build_vanos(
             )
         )
 
-    # Puertas interiores: cada cuarto no-social abre al vecino de mayor arista (prioriza sala)
+    # Puertas interiores: privado abre a pasillo; social/húmedo social a sala
     social_ids = {"sala_comedor", "sala", "cocina"}
+    circ_ids = {"pasillo", "circulacion", "hall", "vestibulo"}
     used_pairs: set[tuple[str, str]] = set()
     for spec, poly in packed:
         if spec.id in social_ids:
@@ -1006,6 +1007,9 @@ def _build_vanos(
         best_len = 0.7
         prefer = None
         prefer_len = 0.7
+        want = circ_ids if (spec.tipo == "habitacion" or spec.id.startswith("dormitorio")) else social_ids | circ_ids
+        if spec.id == "bano_social":
+            want = social_ids | circ_ids
         for other, op in packed:
             if other.id == spec.id:
                 continue
@@ -1014,7 +1018,7 @@ def _build_vanos(
             if ln > best_len:
                 best_len = ln
                 best = (other, op, shared)
-            if other.id in social_ids and ln > prefer_len:
+            if other.id in want and ln > prefer_len:
                 prefer_len = ln
                 prefer = (other, op, shared)
         chosen = prefer or best
