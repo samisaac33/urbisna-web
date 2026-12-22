@@ -831,6 +831,17 @@ def _draw_sidebar(fig, geom: ProjectGeometry, scale_den: int = 50) -> None:
     sb.plot([4, 90], [y_cur + 2.5, y_cur + 2.5], color="#0f172a", linewidth=0.7)
     y_cur -= 4.2
     sb.text(5.0, y_cur, f"COS (Ocupación): {geom.cos * 100:.1f} % ({geom.cos:.3f})", fontsize=6.9, fontweight="bold", color="#0369a1")
+    kp = getattr(geom.bundle.arquitectura, "kickoff_programa", None)
+    if kp and (kp.habitaciones or kp.banos):
+        y_cur -= 7.0
+        sb.text(
+            5.0,
+            y_cur,
+            f"Programa: {kp.habitaciones} dorm. / {kp.banos} baños → {kp.implantados_habitaciones} / {kp.implantados_banos}",
+            fontsize=6.3,
+            fontweight="bold",
+            color="#0369a1",
+        )
 
     # --- 3. RETIROS Y NORMATIVA ---
     sb.plot([0, 94], [200, 200], color="#0f172a", linewidth=0.9)
