@@ -19,6 +19,7 @@ export default function LotePolygonSketch({
   onSelectEdge,
   onHuellaDrag,
   draggable,
+  huellaInvalid,
 }: {
   xy: Pt[];
   frente: number | null;
@@ -27,6 +28,7 @@ export default function LotePolygonSketch({
   onSelectEdge: (i: number) => void;
   onHuellaDrag?: (dx: number, dy: number) => void;
   draggable?: boolean;
+  huellaInvalid?: boolean;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -137,8 +139,8 @@ export default function LotePolygonSketch({
       {sketch.huella.length > 2 && (
         <path
           d={polyPath(sketch.huella)}
-          fill="rgba(251,191,36,0.28)"
-          stroke="#fbbf24"
+          fill={huellaInvalid ? 'rgba(239,68,68,0.28)' : 'rgba(251,191,36,0.28)'}
+          stroke={huellaInvalid ? '#ef4444' : '#fbbf24'}
           strokeWidth={sw * 1.1}
           className={draggable ? 'cursor-grab' : undefined}
           onPointerDown={(e) => {
@@ -160,7 +162,7 @@ export default function LotePolygonSketch({
             x={mx}
             y={-my - fs * 0.08}
             textAnchor="middle"
-            fill="#fde68a"
+            fill={huellaInvalid ? '#fca5a5' : '#fde68a'}
             fontSize={fs * 0.52}
             className="pointer-events-none select-none"
           >
@@ -260,6 +262,8 @@ export function MiniSilhouette({
   selected,
   label,
   onClick,
+  invalid,
+  warn,
 }: {
   xy: Pt[];
   zona: Pt[];
@@ -267,6 +271,8 @@ export function MiniSilhouette({
   selected: boolean;
   label: string;
   onClick: () => void;
+  invalid?: boolean;
+  warn?: boolean;
 }) {
   const all = [...xy, ...huella];
   const xs = all.map((p) => p.x);
@@ -280,9 +286,16 @@ export function MiniSilhouette({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={invalid ? undefined : onClick}
+      disabled={invalid}
       className={`rounded-lg border p-2 text-left ${
-        selected ? 'border-amber-400 bg-slate-900' : 'border-slate-800 bg-slate-950 hover:border-slate-600'
+        invalid
+          ? 'cursor-not-allowed border-red-500 bg-red-950/40 opacity-80'
+          : selected
+            ? 'border-amber-400 bg-slate-900'
+            : warn
+              ? 'border-amber-500/80 bg-slate-950 hover:border-amber-400'
+              : 'border-slate-800 bg-slate-950 hover:border-slate-600'
       }`}
     >
       <svg viewBox={vb} className="h-24 w-full">
@@ -290,9 +303,20 @@ export function MiniSilhouette({
         {zona.length > 2 && (
           <path d={polyPath(zona)} fill="none" stroke="#22d3ee" strokeWidth={0.25} strokeDasharray="0.8 0.5" />
         )}
-        <path d={polyPath(huella)} fill="rgba(251,191,36,0.35)" stroke="#fbbf24" strokeWidth={0.4} />
+        <path
+          d={polyPath(huella)}
+          fill={invalid ? 'rgba(239,68,68,0.35)' : 'rgba(251,191,36,0.35)'}
+          stroke={invalid ? '#ef4444' : '#fbbf24'}
+          strokeWidth={0.4}
+        />
       </svg>
-      <span className={`mt-1 block text-xs ${selected ? 'text-amber-300' : 'text-slate-400'}`}>{label}</span>
+      <span
+        className={`mt-1 block text-xs ${
+          invalid ? 'text-red-300' : selected ? 'text-amber-300' : warn ? 'text-amber-200' : 'text-slate-400'
+        }`}
+      >
+        {label}
+      </span>
     </button>
   );
 }

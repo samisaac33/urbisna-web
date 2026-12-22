@@ -14,6 +14,7 @@ import { DEFAULT_PROGRAM, mergeProgram, type LoteProgram } from '@/lib/casa-mama
 import {
   buildProposals,
   buildSketch,
+  canonicalSilhouette,
   edgeCardinal,
   edgesAdjacent,
   lotOverlay,
@@ -25,6 +26,7 @@ import {
   type Pt,
   type SilhouetteId,
 } from '@/lib/casa-mama/loteSketch';
+import { diagnoseHuella, fieldHasError, fieldHasWarn, type RuleHit } from '@/lib/casa-mama/loteRules';
 import LotePolygonSketch, {
   MiniSilhouette,
   RetirosEfectivosLine,
@@ -84,7 +86,7 @@ export default function LoteKickoffPanel({
       const h = j.program?.huella;
       if (h?.vertices?.length) {
         setHuella(h.vertices);
-        if (h.tipo) setSilhouette(h.tipo);
+        if (h.tipo) setSilhouette(canonicalSilhouette(h.tipo));
         if (h.ancho_m) setAncho(h.ancho_m);
         if (h.fondo_m) setFondo(h.fondo_m);
       }
@@ -141,6 +143,57 @@ export default function LoteKickoffPanel({
       }),
     [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly, huella],
   );
+
+  const diagnosis = useMemo(() => {
+    if (huella.length < 3) return { errors: [] as RuleHit[], warnings: [] as RuleHit[] };
+    return diagnoseHuella({
+      xy,
+      zona: overlay.zona,
+      huella,
+      loteArea: area,
+      zonaArea: overlay.zonaArea,
+      anchoM: sketch.anchoM || ancho,
+      fondoM: sketch.fondoM || fondo,
+      tipo: silhouette,
+      program,
+      efectivos: sketch.efectivos,
+      minRetiros: { frontal, lateral, posterior },
+    });
+  }, [
+    xy,
+    overlay.zona,
+    overlay.zonaArea,
+    huella,
+    area,
+    sketch.anchoM,
+    sketch.fondoM,
+    sketch.efectivos,
+    ancho,
+    fondo,
+    silhouette,
+    program,
+    frontal,
+    lateral,
+    posterior,
+  ]);
+
+  const proposalHits = useMemo(() => {
+    return proposals.map((p) =>
+      diagnoseHuella({
+        xy,
+        zona: overlay.zona,
+        huella: p.points,
+        loteArea: area,
+        zonaArea: overlay.zonaArea,
+        anchoM: p.anchoM,
+        fondoM: p.fondoM,
+        tipo: p.id,
+        program,
+        efectivos: null,
+        minRetiros: { frontal, lateral, posterior },
+      }),
+    );
+  }, [proposals, xy, overlay.zona, overlay.zonaArea, area, program, frontal, lateral, posterior]);
 
   useEffect(() => {
     setHuella((prev) => {
@@ -202,7 +255,11 @@ export default function LoteKickoffPanel({
       return;
     }
     if (generateDraft && (!silhouette || huella.length < 3)) {
-      setErr('Elija una de las 3 siluetas (Compacta, En L o Patio).');
+      setErr('Elija una silueta (Compacta, L, Patio/U, C o Barra).');
+      return;
+    }
+    if (generateDraft && diagnosis.errors.length) {
+      setErr(diagnosis.errors[0].msg);
       return;
     }
     setBusy(true);
@@ -312,6 +369,7 @@ export default function LoteKickoffPanel({
               if (overlay.zona.length < 3) return;
               setHuella((prev) => translateClamped(prev, dx, dy, overlay.zona));
             }}
+            huellaInvalid={diagnosis.errors.length > 0}
           />
         ) : (
           <div className="flex h-80 items-center justify-center rounded-lg bg-slate-900 text-sm text-slate-500">
@@ -359,27 +417,48 @@ export default function LoteKickoffPanel({
             {frente != null && proposals.length > 0 && (
               <div className="mt-4">
                 <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
-                  3 siluetas — elija una, luego genere el borrador
+                  6 siluetas — elija una que cumpla las reglas, luego genere el borrador
                 </p>
                 <div className="grid grid-cols-3 gap-2">
-                  {proposals.map((p) => (
-                    <MiniSilhouette
-                      key={p.id}
-                      xy={xy}
-                      zona={overlay.zona}
-                      huella={p.points}
-                      selected={silhouette === p.id}
-                      label={`${p.label} · ${p.anchoM.toFixed(1)}×${p.fondoM.toFixed(1)} m`}
-                      onClick={() => {
-                        setSilhouette(p.id);
-                        setHuella(p.points);
-                        setAncho(+p.anchoM.toFixed(1));
-                        setFondo(+p.fondoM.toFixed(1));
-                      }}
-                    />
-                  ))}
+                  {proposals.map((p, i) => {
+                    const hits = proposalHits[i];
+                    const invalid = (hits?.errors.length ?? 0) > 0;
+                    return (
+                      <MiniSilhouette
+                        key={p.id}
+                        xy={xy}
+                        zona={overlay.zona}
+                        huella={p.points}
+                        selected={silhouette === p.id}
+                        invalid={invalid}
+                        warn={!invalid && (hits?.warnings.length ?? 0) > 0}
+                        label={`${p.label} · ${p.anchoM.toFixed(1)}×${p.fondoM.toFixed(1)} m`}
+                        onClick={() => {
+                          if (invalid) return;
+                          setSilhouette(p.id);
+                          setHuella(p.points);
+                          setAncho(+p.anchoM.toFixed(1));
+                          setFondo(+p.fondoM.toFixed(1));
+                        }}
+                      />
+                    );
+                  })}
                 </div>
               </div>
+            )}
+            {diagnosis.errors.length > 0 && (
+              <ul className="mt-3 space-y-1 text-xs text-red-300">
+                {diagnosis.errors.map((h) => (
+                  <li key={h.code}>⚠ {h.msg}</li>
+                ))}
+              </ul>
+            )}
+            {diagnosis.warnings.length > 0 && (
+              <ul className="mt-2 space-y-1 text-xs text-amber-300">
+                {diagnosis.warnings.map((h) => (
+                  <li key={h.code}>{h.msg}</li>
+                ))}
+              </ul>
             )}
           </>
         )}
@@ -420,11 +499,14 @@ export default function LoteKickoffPanel({
               label="m² construcción"
               value={program.areaConstruccionM2}
               min={30}
+              invalid={fieldHasError(diagnosis.errors, 'm2')}
+              warn={fieldHasWarn(diagnosis.warnings, 'm2')}
               onChange={(v) => setP('areaConstruccionM2', v)}
             />
             <Select
               label="Garaje"
               value={program.garaje}
+              invalid={fieldHasError(diagnosis.errors, 'garaje')}
               onChange={(v) => setP('garaje', v as LoteProgram['garaje'])}
               options={[
                 ['no', 'No'],
@@ -498,14 +580,34 @@ export default function LoteKickoffPanel({
                 onChange={(e) => setP('ciudad', e.target.value)}
               />
             </label>
-            <Num label="Retiro frontal mín. m" value={frontal} step={0.1} onChange={setFrontal} />
-            <Num label="Retiro lateral mín. m" value={lateral} step={0.1} onChange={setLateral} />
-            <Num label="Retiro posterior mín. m" value={posterior} step={0.1} onChange={setPosterior} />
+            <Num
+              label="Retiro frontal mín. m"
+              value={frontal}
+              step={0.1}
+              invalid={fieldHasError(diagnosis.errors, 'retiros')}
+              onChange={setFrontal}
+            />
+            <Num
+              label="Retiro lateral mín. m"
+              value={lateral}
+              step={0.1}
+              invalid={fieldHasError(diagnosis.errors, 'retiros')}
+              onChange={setLateral}
+            />
+            <Num
+              label="Retiro posterior mín. m"
+              value={posterior}
+              step={0.1}
+              invalid={fieldHasError(diagnosis.errors, 'retiros')}
+              onChange={setPosterior}
+            />
             <Num
               label="Ancho construcción m"
               value={ancho}
               step={0.1}
               min={4}
+              invalid={fieldHasError(diagnosis.errors, 'ancho')}
+              warn={fieldHasWarn(diagnosis.warnings, 'ancho')}
               onChange={(v) => applySize(v, fondo || v * 0.65)}
             />
             <Num
@@ -513,6 +615,8 @@ export default function LoteKickoffPanel({
               value={fondo}
               step={0.1}
               min={4}
+              invalid={fieldHasError(diagnosis.errors, 'fondo')}
+              warn={fieldHasWarn(diagnosis.warnings, 'fondo')}
               onChange={(v) => applySize(ancho || v * 1.55, v)}
             />
           </div>
@@ -717,13 +821,16 @@ export default function LoteKickoffPanel({
             <Button
               type="button"
               className="bg-cyan-700 hover:bg-cyan-600"
-              disabled={busy || frente == null || !silhouette || huella.length < 3}
+              disabled={busy || frente == null || !silhouette || huella.length < 3 || diagnosis.errors.length > 0}
               onClick={() => void save(true)}
             >
               {busy ? 'Generando…' : 'Generar primer borrador'}
             </Button>
             {frente != null && !silhouette && (
-              <p className="w-full text-xs text-amber-300">Elija Compacta, En L o Patio / U antes de generar.</p>
+              <p className="w-full text-xs text-amber-300">Elija una silueta válida antes de generar.</p>
+            )}
+            {diagnosis.errors.length > 0 && (
+              <p className="w-full text-xs text-red-300">Corrija los campos en rojo (o elija otra silueta) para generar.</p>
             )}
           </div>
           {err && <p className="mt-3 text-sm text-amber-300">{err}</p>}
@@ -739,17 +846,23 @@ function Select({
   value,
   onChange,
   options,
+  invalid,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: [string, string][] | string[][];
+  invalid?: boolean;
 }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block text-[11px] uppercase text-slate-500">{label}</span>
+      <span className={`mb-1 block text-[11px] uppercase ${invalid ? 'text-red-400' : 'text-slate-500'}`}>
+        {label}
+      </span>
       <select
-        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+        className={`w-full rounded-lg border px-3 py-2 ${
+          invalid ? 'border-red-500 bg-red-950/50 text-red-100' : 'border-slate-700 bg-slate-950'
+        }`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
@@ -769,21 +882,38 @@ function Num({
   onChange,
   min,
   step,
+  invalid,
+  warn,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   min?: number;
   step?: number;
+  invalid?: boolean;
+  warn?: boolean;
 }) {
   return (
     <label className="block text-sm">
-      <span className="mb-1 block text-[11px] uppercase text-slate-500">{label}</span>
+      <span
+        className={`mb-1 block text-[11px] uppercase ${
+          invalid ? 'text-red-400' : warn ? 'text-amber-400' : 'text-slate-500'
+        }`}
+      >
+        {label}
+      </span>
       <input
         type="number"
         min={min}
         step={step}
-        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+        className={`w-full rounded-lg border px-3 py-2 ${
+          invalid
+            ? 'border-red-500 bg-red-950/50 text-red-100'
+            : warn
+              ? 'border-amber-500 bg-amber-950/30'
+              : 'border-slate-700 bg-slate-950'
+        }`}
+        aria-invalid={invalid || undefined}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
       />

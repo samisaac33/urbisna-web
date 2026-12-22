@@ -3,12 +3,32 @@ import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 
 export type Pt = { x: number; y: number };
 
-export type SilhouetteId = 'compacta' | 'ele' | 'patio';
+export type SilhouetteId = 'compacta' | 'ele' | 'ele_izq' | 'ele_der' | 'patio' | 'ce' | 'barra';
+
+export const SILHOUETTE_IDS: SilhouetteId[] = [
+  'compacta',
+  'ele_izq',
+  'ele_der',
+  'patio',
+  'ce',
+  'barra',
+];
+
+export function canonicalSilhouette(id: SilhouetteId | string | null | undefined): SilhouetteId | null {
+  if (!id) return null;
+  if (id === 'ele') return 'ele_izq';
+  if (SILHOUETTE_IDS.includes(id as SilhouetteId)) return id as SilhouetteId;
+  return null;
+}
 
 export const SILHOUETTE_LABEL: Record<SilhouetteId, string> = {
   compacta: 'Compacta',
-  ele: 'En L',
+  ele: 'L izquierda',
+  ele_izq: 'L izquierda',
+  ele_der: 'L derecha',
   patio: 'Patio / U',
+  ce: 'En C',
+  barra: 'Barra',
 };
 
 export type Frame = {
@@ -262,11 +282,30 @@ export function makeFrame(xy: Pt[], zona: Pt[], frente: number): Frame | null {
   };
 }
 
-/** Contorno local (t,n) en [0,w]×[0,d]. No es un cuadrado. */
+const MIN_WING = 4;
+const MIN_COURT = 3;
+
+/** Parte (ala/barra) ≥ mín. si cabe; si no, se encoge y las reglas lo marcan. */
+function sizedPart(total: number, prefer: number, minPart: number, minRemain: number, parts: number): number {
+  const maxPart = Math.max(0.8, (total - minRemain) / parts);
+  return Math.min(Math.max(minPart, prefer), maxPart);
+}
+
+export function minFootprint(id: SilhouetteId): { w: number; d: number } {
+  const t = canonicalSilhouette(id) ?? id;
+  if (t === 'patio') return { w: MIN_WING * 2 + MIN_COURT, d: MIN_WING + MIN_COURT };
+  if (t === 'ce') return { w: MIN_WING + MIN_COURT, d: MIN_WING * 2 + MIN_COURT };
+  if (t === 'ele_izq' || t === 'ele_der') return { w: MIN_WING * 2, d: MIN_WING * 2 };
+  return { w: MIN_WING, d: MIN_WING };
+}
+
+/** Contorno local (t,n) en [0,w]×[0,d]. Alas ≥ 4 m y huecos ≥ 3 m cuando el tamaño lo permite. */
 export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: number; n: number }[] {
-  const W = Math.max(w, 4);
-  const D = Math.max(d, 4);
-  if (id === 'compacta') {
+  const W = Math.max(w, 2);
+  const D = Math.max(d, 2);
+  const t = canonicalSilhouette(id) ?? id;
+
+  if (t === 'compacta' || t === 'barra') {
     return [
       { t: 0, n: 0 },
       { t: W, n: 0 },
@@ -274,27 +313,54 @@ export function silhouetteLocal(id: SilhouetteId, w: number, d: number): { t: nu
       { t: 0, n: D },
     ];
   }
-  if (id === 'ele') {
-    const armW = W * 0.38;
-    const barD = D * 0.4;
+
+  if (t === 'ele_izq' || t === 'ele_der') {
+    const stem = sizedPart(W, W * 0.38, MIN_WING, MIN_WING, 1);
+    const bar = sizedPart(D, D * 0.4, MIN_WING, MIN_WING, 1);
+    if (t === 'ele_der') {
+      return [
+        { t: 0, n: 0 },
+        { t: W, n: 0 },
+        { t: W, n: D },
+        { t: W - stem, n: D },
+        { t: W - stem, n: bar },
+        { t: 0, n: bar },
+      ];
+    }
     return [
       { t: 0, n: 0 },
       { t: W, n: 0 },
-      { t: W, n: barD },
-      { t: armW, n: barD },
-      { t: armW, n: D },
+      { t: W, n: bar },
+      { t: stem, n: bar },
+      { t: stem, n: D },
       { t: 0, n: D },
     ];
   }
-  const wing = W * 0.28;
-  const courtN = D * 0.38;
+
+  if (t === 'ce') {
+    const stem = sizedPart(W, MIN_WING, MIN_WING, MIN_COURT, 1);
+    const bar = sizedPart(D, MIN_WING, MIN_WING, MIN_COURT, 2);
+    return [
+      { t: 0, n: 0 },
+      { t: W, n: 0 },
+      { t: W, n: bar },
+      { t: stem, n: bar },
+      { t: stem, n: D - bar },
+      { t: W, n: D - bar },
+      { t: W, n: D },
+      { t: 0, n: D },
+    ];
+  }
+
+  const wing = sizedPart(W, Math.max(MIN_WING, W * 0.28), MIN_WING, MIN_COURT, 2);
+  const bar = sizedPart(D, Math.max(MIN_WING, D * 0.38), MIN_WING, MIN_COURT, 1);
   return [
     { t: 0, n: 0 },
     { t: W, n: 0 },
     { t: W, n: D },
     { t: W - wing, n: D },
-    { t: W - wing, n: courtN },
-    { t: wing, n: courtN },
+    { t: W - wing, n: bar },
+    { t: wing, n: bar },
     { t: wing, n: D },
     { t: 0, n: D },
   ];
@@ -318,19 +384,38 @@ export function bboxOf(pts: Pt[], frame: Frame): { w: number; d: number; t0: num
   return { w: Math.max(...ts) - t0, d: Math.max(...ns) - n0, t0, n0 };
 }
 
+function fillOf(id: SilhouetteId): number {
+  const t = canonicalSilhouette(id) ?? id;
+  if (t === 'compacta' || t === 'barra') return 1;
+  if (t === 'ele_izq' || t === 'ele_der') return 0.64;
+  if (t === 'ce') return 0.72;
+  return 0.78;
+}
+
 function defaultSize(id: SilhouetteId, targetArea: number, frame: Frame): { w: number; d: number } {
-  const wAvail = Math.max(frame.tMax - frame.tMin, 6);
-  const dAvail = Math.max(frame.nMax - frame.nMin, 6);
-  const fill = id === 'compacta' ? 1 : id === 'ele' ? 0.64 : 0.78;
-  const area = Math.min(targetArea, (wAvail * 0.9 * dAvail * 0.9) * fill);
-  const aspect = id === 'compacta' ? 1.55 : id === 'ele' ? 1.7 : 1.45;
-  let w = Math.min(wAvail * 0.88, Math.max(7, Math.sqrt((area / fill) * aspect)));
+  const t = canonicalSilhouette(id) ?? id;
+  const min = minFootprint(t);
+  const wAvail = Math.max(frame.tMax - frame.tMin, min.w);
+  const dAvail = Math.max(frame.nMax - frame.nMin, min.d);
+  const fill = fillOf(t);
+  const area = Math.min(targetArea, Math.max(min.w * min.d * fill, wAvail * 0.92 * dAvail * 0.92 * fill));
+  const aspect = t === 'barra' ? 2.1 : t === 'compacta' ? 1.55 : t === 'ce' ? 1.35 : 1.55;
+  let w = Math.min(wAvail - 0.12, Math.max(min.w, Math.sqrt((area / fill) * aspect)));
   let d = area / fill / w;
-  if (d > dAvail * 0.88) {
-    d = dAvail * 0.88;
-    w = Math.min(area / fill / d, wAvail * 0.88);
+  if (t === 'barra') d = Math.min(8, Math.max(min.d, Math.min(d, 12)));
+  if (t === 'compacta') d = Math.min(d, 12);
+  w = Math.max(min.w, area / fill / d);
+  if (d > dAvail - 0.12) {
+    d = Math.max(min.d, dAvail - 0.12);
+    w = Math.min(area / fill / d, wAvail - 0.12);
   }
-  if (Math.abs(w - d) < 0.8) w = d * aspect;
+  if (w > wAvail - 0.12) {
+    w = Math.max(min.w, wAvail - 0.12);
+    d = Math.min(area / fill / w, dAvail - 0.12);
+  }
+  w = Math.max(2, Math.min(w, wAvail - 0.08));
+  d = Math.max(2, Math.min(d, dAvail - 0.08));
+  if (t !== 'barra' && t !== 'ce' && Math.abs(w - d) < 0.8) w = Math.min(d * aspect, wAvail - 0.08);
   return { w, d };
 }
 
@@ -359,7 +444,10 @@ export function placeSilhouette(
   const n0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04) + offset.dn;
   let pts = localToWorld(local, frame, t0, n0);
   if (polyInside(pts, zona)) return pts;
-  for (const s of [0.96, 0.9, 0.82, 0.74, 0.65, 0.55]) {
+  const min = minFootprint(id);
+  const minS = Math.min(1, Math.max(min.w / w, min.d / d, 0.55));
+  for (const s of [0.96, 0.9, 0.82, 0.74, minS]) {
+    if (s < minS - 1e-6) continue;
     const cand = localToWorld(silhouetteLocal(id, w * s, d * s), frame, t0 + (w * (1 - s)) / 2, n0);
     if (polyInside(cand, zona)) return cand;
   }
@@ -431,7 +519,7 @@ export function buildProposals(params: {
 }): SilhouetteProposal[] {
   const frame = makeFrame(params.xy, params.zona, params.frente);
   if (!frame) return [];
-  return (['compacta', 'ele', 'patio'] as SilhouetteId[]).map((id) => {
+  return SILHOUETTE_IDS.map((id) => {
     const { w, d } = defaultSize(id, params.targetArea, frame);
     const points = placeSilhouette(id, w, d, frame, params.zona);
     const box = bboxOf(points, frame);

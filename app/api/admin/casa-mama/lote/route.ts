@@ -54,7 +54,7 @@ export async function POST(request: Request) {
       return jsonError('Marque el frente del lote antes de generar el borrador', 400);
     }
     if (body.generateDraft && !body.huella?.vertices?.length) {
-      return jsonError('Elija una de las 3 siluetas antes de generar el borrador', 400);
+      return jsonError('Elija una silueta válida antes de generar el borrador', 400);
     }
     const payload = {
       name: body.name ?? 'Proyecto',
