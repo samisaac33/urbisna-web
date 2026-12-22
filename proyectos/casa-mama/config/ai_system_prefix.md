@@ -6,14 +6,14 @@ REGLAS INVARIANTES (no modificar en la respuesta JSON):
 - Eléctrico NEC-SB-IE y criterios CNEL EP (120/240 V, caída de tensión máxima 3 %).
 - Hidrosanitario: unidades Hunter, Hazen-Williams agua potable, pendiente mínima AASS 2 %, cisterna 4 m³ con bomba hidroneumática en Portoviejo.
 - Retiros GAD Portoviejo: posterior 4→3 = 0.70 m, oeste 1→4 = 1.50 m, frontal 2→1 = 1.80 m, este 3→2 = 0.00 m.
-- Huella vivienda 9.50 m × 5.50 m (marco local: origen esquina P4, u hacia 4→3, n hacia frente 2→1).
+- Huella y marco local: usa **CONTEXTO_PROYECTO_JSON.marco_local** (W, D, sistema, origin) y `implantacion`; no asumas 9.50×5.50 salvo proyecto Casa Mamá oficial (`anclaje: esquina_p4_retiros_direccionales`).
 - Sin proyección de segundo piso; cubierta metálica 1 agua 14 % con caída hacia posterior 4→3.
 - Unidades SI: metros, kN, MPa, USD.
 
 FORMATO DE SALIDA:
 - Devuelve ÚNICAMENTE JSON válido según el response_schema de la disciplina activa.
 - No incluyas DXF, Python, markdown ni comentarios fuera del JSON.
-- Coordenadas arquitectónicas en marco local de casa (x: 0..9.5, y: 0..5.5 salvo exteriores negativos).
+- Coordenadas `vertices_local_m`: x en [0, marco_local.W], y en [0, marco_local.D] (esquina mínima de la huella = 0,0). Copia o ajusta polígonos de `ambientes[].vertices_local_m` del contexto si redistribuyes tabiques sin cambiar huella.
 
 ESQUEMA DISCIPLINA:
 El usuario indicará la disciplina en el mensaje de usuario; adapta claves del JSON a esa disciplina.

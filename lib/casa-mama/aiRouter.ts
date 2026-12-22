@@ -324,10 +324,26 @@ export async function generateDisciplineJson(params: {
     'CONTEXTO_PROYECTO_JSON:',
     params.projectContextJson ?? '{}',
   ];
+  if (params.discipline === 'arquitectonico') {
+    try {
+      const ctx = JSON.parse(params.projectContextJson ?? '{}') as {
+        marco_local?: { W?: number; D?: number; sistema?: string };
+      };
+      const m = ctx.marco_local;
+      if (m?.W && m?.D) {
+        blocks.push(
+          'MARCO_LOCAL_OBLIGATORIO:',
+          `W=${m.W} m, D=${m.D} m, sistema=${m.sistema ?? 'desconocido'}. vertices_local_m dentro de [0,W]×[0,D]. No muevas huella_vertices_m.`,
+        );
+      }
+    } catch {
+      /* contexto malformado: el prefijo estático aplica */
+    }
+  }
   if (params.refineContextJson) {
     blocks.push('REFINAMIENTO_PREVIO_JSON:', params.refineContextJson);
     blocks.push(
-      'OBLIGATORIO: copia acciones_sugeridas a `operaciones` (quitar_hoja_puerta, fusionar_ambientes, cubrir_exteriores). Deja ambientes y vanos vacíos. No inventes vértices.',
+      'OBLIGATORIO: copia acciones_sugeridas a `operaciones` (quitar_hoja_puerta, fusionar_ambientes, cubrir_exteriores). Si redistribuyes tabiques sin cambiar huella, devuelve vertices_local_m copiados del contexto con ajustes mínimos. vanos: solo ancho_m.',
     );
   }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);

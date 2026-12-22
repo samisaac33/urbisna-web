@@ -13,7 +13,7 @@ import yaml
 from shapely.geometry import Point, Polygon
 from shapely.ops import unary_union
 
-from core.implantacion import house_local_frame
+from core.local_frame import local_to_global
 from core.schema import ProjectBundle
 
 OP_QUITAR_HOJA = {
@@ -30,13 +30,33 @@ OP_DESCUBRIR = {"descubrir_exteriores", "descubrir_exterior"}
 OP_ELIMINAR_AMB = {"eliminar_ambiente", "ambientes_eliminar"}
 
 
-def _local_to_global(bundle: ProjectBundle, ox: float, oy: float) -> tuple[float, float]:
-    fr = house_local_frame(bundle)
-    origin, u, n = fr["origin"], fr["u"], fr["n"]
-    return (
-        origin[0] + u[0] * ox + n[0] * oy,
-        origin[1] + u[1] * ox + n[1] * oy,
-    )
+def _huella_poly(arq: dict) -> Polygon | None:
+    ed = arq.get("edificacion") or {}
+    verts = ed.get("huella_vertices_m") or arq.get("huella_vertices_m")
+    if not verts:
+        return None
+    poly = Polygon(verts)
+    if poly.is_empty or not poly.is_valid:
+        poly = poly.buffer(0) if not poly.is_empty else None
+    return poly if poly is not None and not poly.is_empty else None
+
+
+def _clip_ambiente_a_huella(ring: list[tuple[float, float]], huella: Polygon, tol: float = 0.02) -> Polygon | None:
+    poly = Polygon(ring)
+    if poly.is_empty or not poly.is_valid:
+        poly = poly.buffer(0)
+    clipped = poly.intersection(huella.buffer(tol))
+    if clipped.is_empty:
+        return None
+    if clipped.geom_type == "MultiPolygon":
+        clipped = max(clipped.geoms, key=lambda g: g.area)
+    elif clipped.geom_type != "Polygon":
+        return None
+    if clipped.area < 0.5:
+        return None
+    if not clipped.within(huella.buffer(tol)):
+        return None
+    return clipped
 
 
 def _poly_of(amb: dict) -> Polygon:
@@ -154,20 +174,42 @@ def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> N
     ops = _operaciones_from_payload(payload)
     apply_operaciones(arq, ops)
 
-    has_ops = bool(ops)
-    # Vértices del modelo solo si no hay operaciones (evita romper el plan)
-    if not has_ops:
+    layout_ops = [
+        op
+        for op in ops
+        if str(op.get("tipo") or "").strip().lower().replace(" ", "_")
+        not in OP_QUITAR_HOJA | OP_CUBRIR | OP_DESCUBRIR
+    ]
+    has_layout_ops = bool(layout_ops)
+    huella = _huella_poly(arq)
+    amb_patches = list(payload.get("ambientes", []) or [])
+    if amb_patches and not has_layout_ops:
         amb_by_id = {a["id"]: a for a in arq.get("ambientes", [])}
-        for patch in payload.get("ambientes", []) or []:
+        skipped: list[str] = []
+        for patch in amb_patches:
             aid = patch.get("id")
             verts = patch.get("vertices_local_m")
             if aid not in amb_by_id or not verts:
                 continue
-            ring = [_local_to_global(bundle, float(p[0]), float(p[1])) for p in verts]
-            poly = Polygon(ring)
-            if not poly.is_valid or poly.area < 0.5:
-                continue
-            amb_by_id[aid]["vertices_m"] = [[round(x, 3), round(y, 3)] for x, y in ring]
+            ring = [local_to_global(bundle, float(p[0]), float(p[1])) for p in verts]
+            if huella is not None:
+                clipped = _clip_ambiente_a_huella(ring, huella)
+                if clipped is None:
+                    skipped.append(str(aid))
+                    continue
+                _set_ring(amb_by_id[aid], clipped)
+            else:
+                poly = Polygon(ring)
+                if not poly.is_valid or poly.area < 0.5:
+                    skipped.append(str(aid))
+                    continue
+                amb_by_id[aid]["vertices_m"] = [[round(x, 3), round(y, 3)] for x, y in ring]
+        if skipped:
+            note = payload.get("notas") or ""
+            payload_note = (
+                f"Parches omitidos (fuera de huella o inválidos): {', '.join(skipped)}."
+            )
+            arq["ia_notas"] = f"{note} {payload_note}".strip()
 
         vano_by_id = {v["id"]: v for v in arq.get("vanos", [])}
         for patch in payload.get("vanos", []) or []:

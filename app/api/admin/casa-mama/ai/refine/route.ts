@@ -10,10 +10,9 @@ import {
 } from '@/lib/casa-mama/costTracker';
 import { jsonError } from '@/lib/casa-mama/admin-auth';
 import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
-import { ensureCasaMamaRuntime, getPublicCasaMamaDir } from '@/lib/casa-mama/runtime';
+import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
-import fs from 'fs';
-import path from 'path';
+import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -44,17 +43,7 @@ export async function POST(request: Request) {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
 
-  let projectContextJson = '{}';
-  const ctxPath = path.join(getPublicCasaMamaDir(), 'project_data.json');
-  if (fs.existsSync(ctxPath)) {
-    projectContextJson = fs.readFileSync(ctxPath, 'utf-8');
-  } else {
-    const { isRemoteStudio, fetchRemoteArtifact } = await import('@/lib/casa-mama/studioRemote');
-    if (isRemoteStudio()) {
-      const res = await fetchRemoteArtifact('project_data.json');
-      if (res.ok) projectContextJson = await res.text();
-    }
-  }
+  const projectContextJson = await loadProjectContextJson();
 
   try {
     assertCanSpend(0);
