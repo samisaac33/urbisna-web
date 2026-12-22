@@ -99,6 +99,8 @@ class LoteBody(BaseModel):
     vertices: list[LoteVertex]
     retiros: dict = Field(default_factory=dict)
     program: dict | None = None
+    frente_edge: int | None = None
+    frente2_edge: int | None = None
 
 
 @app.get("/v1/lote", dependencies=[Depends(require_secret)])
@@ -107,14 +109,37 @@ def lote_get(paths: ProjectPaths = Depends(bind_project)) -> dict:
 
     terreno_path = paths.root / "config" / "terreno.yaml"
     gps: list[dict] = []
+    frente = None
+    retiros_out = None
     if terreno_path.is_file():
         data = yaml.safe_load(terreno_path.read_text(encoding="utf-8")) or {}
-        gps = (data.get("terreno") or {}).get("vertices_gps") or []
+        td = data.get("terreno") or {}
+        gps = td.get("vertices_gps") or []
+        if td.get("frente_desde_id"):
+            frente = {
+                "desde_id": td.get("frente_desde_id"),
+                "hasta_id": td.get("frente_hasta_id"),
+                "desde2_id": td.get("frente2_desde_id"),
+                "hasta2_id": td.get("frente2_hasta_id"),
+            }
+        raw_r = data.get("retiros") or {}
+        if raw_r:
+            retiros_out = {
+                "frontal_m": raw_r.get("sur_frente_m"),
+                "lateral_m": raw_r.get("oeste_frente_m"),
+                "posterior_m": raw_r.get("norte_posterior_m"),
+            }
     program = None
     prog_path = paths.data / "programa.json"
     if prog_path.is_file():
         program = json.loads(prog_path.read_text(encoding="utf-8"))
-    return {"vertices": gps, "program": program, "name": paths.name}
+    return {
+        "vertices": gps,
+        "program": program,
+        "name": paths.name,
+        "frente": frente,
+        "retiros": retiros_out,
+    }
 
 
 @app.post("/v1/lote", dependencies=[Depends(require_secret)])

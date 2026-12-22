@@ -11,6 +11,28 @@ export type LoteProgram = {
   acceso: 'una_calle' | 'esquinero';
   estilo: 'contemporaneo' | 'costa' | 'minimalista';
   notas: string;
+  pendiente: 'plano' | 'suave' | 'fuerte';
+  garajeTipo: 'cubierto' | 'abierto' | 'ninguno';
+  dormPrincipalEnsuite: boolean;
+  estudio: boolean;
+  salaComedorUnidos: boolean;
+  cocina: 'abierta' | 'cerrada';
+  lavanderia: boolean;
+  patioServicio: boolean;
+  terraza: boolean;
+  piscina: boolean;
+  escalera: 'recta' | 'L' | 'caracol' | 'na';
+  accesoSeparado: boolean;
+  dormitoriosOrientacion: 'E' | 'N' | 'indiferente';
+  ventilacionCruzada: boolean;
+  alturaLibreM: number;
+  cisterna: boolean;
+  tanqueElevado: boolean;
+  cosMaxPct: number | null;
+  cusMax: number | null;
+  alturaMaxPisos: number | null;
+  colindantes: string;
+  cerramientoFrente: 'muro' | 'reja' | 'mixto';
 };
 
 export const DEFAULT_PROGRAM: LoteProgram = {
@@ -26,36 +48,106 @@ export const DEFAULT_PROGRAM: LoteProgram = {
   acceso: 'una_calle',
   estilo: 'contemporaneo',
   notas: '',
+  pendiente: 'plano',
+  garajeTipo: 'cubierto',
+  dormPrincipalEnsuite: true,
+  estudio: false,
+  salaComedorUnidos: true,
+  cocina: 'abierta',
+  lavanderia: true,
+  patioServicio: true,
+  terraza: false,
+  piscina: false,
+  escalera: 'na',
+  accesoSeparado: false,
+  dormitoriosOrientacion: 'indiferente',
+  ventilacionCruzada: true,
+  alturaLibreM: 2.45,
+  cisterna: true,
+  tanqueElevado: false,
+  cosMaxPct: null,
+  cusMax: null,
+  alturaMaxPisos: null,
+  colindantes: '',
+  cerramientoFrente: 'reja',
 };
+
+export function mergeProgram(partial?: Partial<LoteProgram> | null): LoteProgram {
+  return { ...DEFAULT_PROGRAM, ...(partial ?? {}) };
+}
+
+export type LoteRetiros = { frontal_m: number; lateral_m: number; posterior_m: number };
 
 export function compileKickoffInstruction(params: {
   name: string;
   areaM2: number;
   n: number;
   program: LoteProgram;
-  retiros: { frontal_m: number; lateral_m: number; posterior_m: number };
+  retiros: LoteRetiros;
+  frente?: { desde: number; hasta: number; rumbo?: string } | null;
+  frente2?: { desde: number; hasta: number; rumbo?: string } | null;
+  cos?: number;
+  cus?: number;
 }): string {
   const p = params.program;
   const garaje =
     p.garaje === 'no'
       ? 'sin garaje'
-      : p.garaje === '1'
-        ? 'garaje para 1 vehículo'
-        : 'garaje para 2 vehículos';
+      : `${p.garajeTipo === 'abierto' ? 'estacionamiento abierto' : 'garaje cubierto'} para ${p.garaje} vehículo(s)`;
   const extra = p.notas.trim() ? `\nNotas del usuario: ${p.notas.trim()}` : '';
+  const frenteTxt = params.frente
+    ? `Frente a calle: arista ${params.frente.desde}→${params.frente.hasta}${params.frente.rumbo ? ` (rumbo ${params.frente.rumbo})` : ''}.`
+    : 'Frente a calle: no marcado.';
+  const frente2Txt = params.frente2
+    ? `Segundo frente (esquinero): arista ${params.frente2.desde}→${params.frente2.hasta}${params.frente2.rumbo ? ` (rumbo ${params.frente2.rumbo})` : ''}.`
+    : '';
+  const ratios =
+    params.cos != null && params.cus != null
+      ? `COS huella ≈ ${(params.cos * 100).toFixed(0)}%. CUS ≈ ${(params.cus * 100).toFixed(1)}%.`
+      : '';
   return [
     `Kickoff de proyecto nuevo «${params.name}».`,
     `Lote de ${params.areaM2.toFixed(1)} m² con ${params.n} vértices GPS ya grabados en terreno.yaml (sistema local X este / Y norte).`,
+    frenteTxt,
+    frente2Txt,
     `Uso: ${p.uso === 'vivienda' ? 'vivienda unifamiliar' : 'uso mixto'}. Ciudad: ${p.ciudad}.`,
-    `Acceso: ${p.acceso === 'esquinero' ? 'lote esquinero (dos frentes)' : 'un frente a calle'}.`,
+    `Acceso: ${p.acceso === 'esquinero' ? 'lote esquinero (dos frentes)' : 'un frente a calle'}. Pendiente: ${p.pendiente}.`,
     `Estructura: ${p.estructura === 'hormigon' ? 'hormigón armado (pórticos NEC-15)' : 'estructura metálica'}.`,
     `${p.pisos} piso(s). ${p.habitaciones} dormitorio(s). ${p.banos} baño(s). Área construida objetivo ≈ ${p.areaConstruccionM2} m².`,
-    `${garaje}. Cubierta ${p.cubierta}. Estilo ${p.estilo}.`,
+    ratios,
+    `${garaje}. Cubierta ${p.cubierta}. Estilo ${p.estilo}. Cerramiento al frente: ${p.cerramientoFrente}.`,
+    compileAdvanced(p),
     `Retiros: frontal ${params.retiros.frontal_m} m, laterales ${params.retiros.lateral_m} m, posterior ${params.retiros.posterior_m} m.`,
-    'Implantar la vivienda DENTRO de la zona edificable. Generar planta arquitectónica inicial (ambientes, vanos, huella) coherente con el lote.',
+    'Implantar la vivienda DENTRO de la zona edificable, alineada al FRENTE marcado. El acceso peatonal y vehicular sale a ese frente.',
     'No copies la distribución de Casa Mamá; diseña de cero según este programa.',
     extra,
   ]
     .filter(Boolean)
     .join(' ');
+}
+
+function compileAdvanced(p: LoteProgram): string {
+  const bits: string[] = [];
+  if (p.dormPrincipalEnsuite) bits.push('dormitorio principal con baño privado');
+  bits.push(p.salaComedorUnidos ? 'sala-comedor integrados' : 'sala y comedor separados');
+  bits.push(`cocina ${p.cocina}`);
+  if (p.estudio) bits.push('estudio/oficina');
+  if (p.lavanderia) bits.push('lavandería');
+  if (p.patioServicio) bits.push('patio de servicio');
+  if (p.terraza) bits.push('terraza');
+  if (p.piscina) bits.push('piscina');
+  if (p.pisos > 1 && p.escalera !== 'na') bits.push(`escalera ${p.escalera}`);
+  if (p.accesoSeparado) bits.push('accesos peatonal y vehicular separados');
+  if (p.dormitoriosOrientacion !== 'indiferente') {
+    bits.push(`dormitorios orientados al ${p.dormitoriosOrientacion === 'E' ? 'este' : 'norte'}`);
+  }
+  if (p.ventilacionCruzada) bits.push('ventilación cruzada');
+  bits.push(`altura libre ${p.alturaLibreM} m`);
+  if (p.cisterna) bits.push('cisterna');
+  if (p.tanqueElevado) bits.push('tanque elevado');
+  if (p.cosMaxPct != null) bits.push(`COS municipal máx. ${p.cosMaxPct}%`);
+  if (p.cusMax != null) bits.push(`CUS municipal máx. ${p.cusMax}`);
+  if (p.alturaMaxPisos != null) bits.push(`altura máx. ${p.alturaMaxPisos} pisos`);
+  if (p.colindantes.trim()) bits.push(`colindantes: ${p.colindantes.trim()}`);
+  return bits.length ? `Programa avanzado: ${bits.join('; ')}.` : '';
 }
