@@ -41,11 +41,18 @@ LAYERS = {
 
 _ROOM_FILL = {
     "dormitorio_master": "#f8fafc",
+    "dormitorio_2": "#f8fafc",
+    "dormitorio_3": "#f8fafc",
     "sala_comedor": "#ffffff",
+    "sala": "#ffffff",
+    "comedor": "#ffffff",
     "cocina": "#fefce8",
     "bano_master": "#eff6ff",
     "bano_social": "#eff6ff",
     "vestidor": "#faf5ff",
+    "estudio": "#faf5ff",
+    "lavanderia": "#e0f2fe",
+    "garaje": "#fef9c3",
 }
 
 _EXTERIOR_FILL = {
@@ -60,12 +67,24 @@ _EXTERIOR_FILL = {
 
 _ROOM_LABEL = {
     "dormitorio_master": "DORMITORIO MÁSTER",
+    "dormitorio_2": "DORMITORIO 2",
+    "dormitorio_3": "DORMITORIO 3",
     "vestidor": "VESTIDOR",
     "bano_master": "BAÑO MÁSTER",
     "sala_comedor": "SALA — COMEDOR",
+    "sala": "SALA",
+    "comedor": "COMEDOR",
     "cocina": "COCINA",
-    "bano_social": "MEDIO BAÑO\nSOCIAL",
+    "bano_social": "BAÑO SOCIAL",
+    "estudio": "ESTUDIO",
+    "lavanderia": "LAVANDERÍA",
+    "garaje": "GARAJE",
 }
+
+
+def _p4_layout(geom: ProjectGeometry) -> bool:
+    imp = geom.bundle.arquitectura.implantacion
+    return bool(imp and imp.anclaje == "esquina_p4_retiros_direccionales")
 
 _EXT_LABEL = {
     "estacionamiento_suv": "GARAJE SUV\n2.80 × 5.20 m",
@@ -538,14 +557,14 @@ def build_dxf(geom: ProjectGeometry, path: Path) -> None:
         # Puertas y ventanas
         _draw_doors_windows_dxf(msp, geom)
 
-        # Mobiliario y vehículos
-        f_polys, f_lines, f_circles = _build_furniture(fr)
-        for fp in f_polys:
-            _draw_polygon_dxf(msp, "MOBILIARIO", fp)
-        for a, b in f_lines:
-            msp.add_line(a, b, dxfattribs={"layer": "MOBILIARIO"})
-        for ctr, rad in f_circles:
-            msp.add_circle(ctr, rad, dxfattribs={"layer": "MOBILIARIO"})
+        if _p4_layout(geom):
+            f_polys, f_lines, f_circles = _build_furniture(fr)
+            for fp in f_polys:
+                _draw_polygon_dxf(msp, "MOBILIARIO", fp)
+            for a, b in f_lines:
+                msp.add_line(a, b, dxfattribs={"layer": "MOBILIARIO"})
+            for ctr, rad in f_circles:
+                msp.add_circle(ctr, rad, dxfattribs={"layer": "MOBILIARIO"})
 
         # Cisterna
         cx, cy = geom.bundle.arquitectura.cisterna.centro_m
@@ -555,13 +574,27 @@ def build_dxf(geom: ProjectGeometry, path: Path) -> None:
             dxfattribs={"layer": "TEXTO", "height": 0.12},
         ).set_placement((cx, cy), align=TextEntityAlignment.MIDDLE_CENTER)
 
-        # Cadenas de cotas exteriores
-        _draw_dim_chain_dxf(
-            msp, [mp(0, 0), mp(1.6, 0), mp(3.8, 0), mp(5.1, 0), mp(W, 0)], (-n[0], -n[1]), 1.15
-        )
-        _draw_dim_chain_dxf(msp, [mp(0, 0), mp(W, 0)], (-n[0], -n[1]), 1.75)
-        _draw_dim_chain_dxf(msp, [mp(0, 0), mp(0, 2.0), mp(0, D)], (-u[0], -u[1]), 1.95)
-        _draw_dim_chain_dxf(msp, [mp(0, 0), mp(0, D)], (-u[0], -u[1]), 2.55)
+        if _p4_layout(geom):
+            _draw_dim_chain_dxf(
+                msp, [mp(0, 0), mp(1.6, 0), mp(3.8, 0), mp(5.1, 0), mp(W, 0)], (-n[0], -n[1]), 1.15
+            )
+            _draw_dim_chain_dxf(msp, [mp(0, 0), mp(W, 0)], (-n[0], -n[1]), 1.75)
+            _draw_dim_chain_dxf(msp, [mp(0, 0), mp(0, 2.0), mp(0, D)], (-u[0], -u[1]), 1.95)
+            _draw_dim_chain_dxf(msp, [mp(0, 0), mp(0, D)], (-u[0], -u[1]), 2.55)
+        else:
+            hb = geom.huella.bounds
+            _draw_dim_chain_dxf(
+                msp,
+                [(hb[0], hb[1]), (hb[2], hb[1])],
+                (0.0, -1.0),
+                0.9,
+            )
+            _draw_dim_chain_dxf(
+                msp,
+                [(hb[0], hb[1]), (hb[0], hb[3])],
+                (-1.0, 0.0),
+                0.9,
+            )
 
     # Cuadro de áreas y membrete a la derecha del lote
     b = geom.lote.bounds
@@ -972,27 +1005,28 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                 )
             )
 
-        # 4. Ejes estructurales (líneas punteadas + burbujas numeradas fuera)
-        x_axes = [(0.0, "1"), (3.8, "2"), (7.1, "3"), (W, "4")]
-        y_axes = [(0.0, "A"), (2.0, "B"), (D, "C")]
-        for x_val, lbl in x_axes:
-            p_top = mp(x_val, -1.85)
-            p_bot = mp(x_val, D + 0.50)
-            ax.plot([p_top[0], p_bot[0]], [p_top[1], p_bot[1]], color="#94a3b8", linewidth=0.45, linestyle="-.", zorder=4)
-            bub = mp(x_val, -2.18)
-            ax.add_patch(Circle(bub, 0.28, facecolor="white", edgecolor="#334155", linewidth=0.75, zorder=14))
-            ax.text(bub[0], bub[1], lbl, fontsize=6.5, fontweight="bold", ha="center", va="center", color="#0f172a", zorder=15)
+        p4 = _p4_layout(geom)
+        if p4:
+            x_axes = [(0.0, "1"), (3.8, "2"), (7.1, "3"), (W, "4")]
+            y_axes = [(0.0, "A"), (2.0, "B"), (D, "C")]
+            for x_val, lbl in x_axes:
+                p_top = mp(x_val, -1.85)
+                p_bot = mp(x_val, D + 0.50)
+                ax.plot([p_top[0], p_bot[0]], [p_top[1], p_bot[1]], color="#94a3b8", linewidth=0.45, linestyle="-.", zorder=4)
+                bub = mp(x_val, -2.18)
+                ax.add_patch(Circle(bub, 0.28, facecolor="white", edgecolor="#334155", linewidth=0.75, zorder=14))
+                ax.text(bub[0], bub[1], lbl, fontsize=6.5, fontweight="bold", ha="center", va="center", color="#0f172a", zorder=15)
 
-        for y_val, lbl in y_axes:
-            p_left = mp(-3.00, y_val)
-            p_right = mp(W + 0.45, y_val)
-            ax.plot([p_left[0], p_right[0]], [p_left[1], p_right[1]], color="#94a3b8", linewidth=0.45, linestyle="-.", zorder=4)
-            bub = mp(-3.35, y_val)
-            ax.add_patch(Circle(bub, 0.28, facecolor="white", edgecolor="#334155", linewidth=0.75, zorder=14))
-            ax.text(bub[0], bub[1], lbl, fontsize=6.5, fontweight="bold", ha="center", va="center", color="#0f172a", zorder=15)
+            for y_val, lbl in y_axes:
+                p_left = mp(-3.00, y_val)
+                p_right = mp(W + 0.45, y_val)
+                ax.plot([p_left[0], p_right[0]], [p_left[1], p_right[1]], color="#94a3b8", linewidth=0.45, linestyle="-.", zorder=4)
+                bub = mp(-3.35, y_val)
+                ax.add_patch(Circle(bub, 0.28, facecolor="white", edgecolor="#334155", linewidth=0.75, zorder=14))
+                ax.text(bub[0], bub[1], lbl, fontsize=6.5, fontweight="bold", ha="center", va="center", color="#0f172a", zorder=15)
 
         # 5. Mobiliario, aparatos sanitarios, gradas y vehículos a escala real
-        f_polys, f_lines, f_circles = _build_furniture(fr)
+        f_polys, f_lines, f_circles = _build_furniture(fr) if p4 else ([], [], [])
         occupy = unary_union(
             [p for _, p in geom.ambientes_cubiertos] + [p for _, p in geom.areas_exteriores]
         ).buffer(0.1)
@@ -1090,7 +1124,10 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         if house_ang > 90 or house_ang < -90:
             house_ang += 180.0
         for amb, poly in geom.ambientes_cubiertos:
-            pos, dims_txt = room_label_pos.get(amb.id, (poly.representative_point().coords[0], ""))
+            if p4:
+                pos, dims_txt = room_label_pos.get(amb.id, (poly.representative_point().coords[0], ""))
+            else:
+                pos, dims_txt = poly.representative_point().coords[0], ""
             title = _ROOM_LABEL.get(amb.id, amb.nombre.upper())
             txt = f"{title}\n{poly.area:.1f} m² · {dims_txt}" if dims_txt else f"{title}\n{poly.area:.1f} m²"
             ax.text(
@@ -1116,7 +1153,7 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
             "acceso_peatonal": mp(5.00, D + 1.25),
         }
         for amb, poly in geom.areas_exteriores:
-            pos = ext_pos.get(amb.id, poly.representative_point().coords[0])
+            pos = ext_pos.get(amb.id, poly.representative_point().coords[0]) if p4 else poly.representative_point().coords[0]
             base = _EXT_LABEL.get(amb.id, amb.nombre)
             if getattr(amb, "cubierta", None) and amb.id.startswith("estacionamiento"):
                 base = f"{base}\nCUBIERTA METÁLICA"
@@ -1135,57 +1172,51 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
                 bbox=dict(boxstyle="round,pad=0.12", facecolor="white", edgecolor="none", alpha=0.85),
             )
 
-        # Indicadores de Nivel de Piso Terminado (NPT)
-        for pt, npt_txt in [
-            (mp(4.55, 3.35), "NPT +0.45"),
-            (pk(6.15, 1.15), "NPT ±0.00"),
-        ]:
-            ax.text(
-                pt[0],
-                pt[1],
-                npt_txt,
-                fontsize=4.9,
-                fontweight="bold",
-                ha="center",
-                va="center",
-                rotation=house_ang,
-                rotation_mode="anchor",
-                color="#0f766e",
-                zorder=13,
-                bbox=dict(boxstyle="square,pad=0.08", facecolor="#f0fdfa", edgecolor="#0f766e", linewidth=0.4),
+        if p4:
+            for pt, npt_txt in [
+                (mp(4.55, 3.35), "NPT +0.45"),
+                (pk(6.15, 1.15), "NPT ±0.00"),
+            ]:
+                ax.text(
+                    pt[0],
+                    pt[1],
+                    npt_txt,
+                    fontsize=4.9,
+                    fontweight="bold",
+                    ha="center",
+                    va="center",
+                    rotation=house_ang,
+                    rotation_mode="anchor",
+                    color="#0f766e",
+                    zorder=13,
+                    bbox=dict(boxstyle="square,pad=0.08", facecolor="#f0fdfa", edgecolor="#0f766e", linewidth=0.4),
+                )
+
+            _draw_dim_chain_mpl(
+                ax,
+                [mp(0.0, 0.0), mp(1.6, 0.0), mp(3.8, 0.0), mp(5.1, 0.0), mp(W, 0.0)],
+                (-n[0], -n[1]),
+                0.95,
             )
-
-        # 9. Cadenas de cotas exteriores ordenadas (CERO encimamientos)
-        # Posterior (fuera de 4→3): parciales + total 9.50
-        _draw_dim_chain_mpl(
-            ax,
-            [mp(0.0, 0.0), mp(1.6, 0.0), mp(3.8, 0.0), mp(5.1, 0.0), mp(W, 0.0)],
-            (-n[0], -n[1]),
-            0.95,
-        )
-        _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(W, 0.0)], (-n[0], -n[1]), 1.55)
-
-        # Oeste (fuera de 1→4): parciales 2.00 + 3.50 y total 5.50
-        _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(0.0, 2.0), mp(0.0, D)], (-u[0], -u[1]), 1.80)
-        _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(0.0, D)], (-u[0], -u[1]), 2.40)
-
-        # Cotas explícitas de los 3 retiros (en azul normativa)
-        # Retiro posterior 0.70 m
-        _draw_dim_chain_mpl(
-            ax, [mp(W, -fr["retiro_post"]), mp(W, 0.0)], (u[0], u[1]), 0.55, color="#1d4ed8", fontsize=5.6
-        )
-        # Retiro oeste 1.50 m
-        _draw_dim_chain_mpl(
-            ax, [mp(-1.50, 4.75), mp(0.0, 4.75)], (n[0], n[1]), 0.20, color="#1d4ed8", fontsize=5.4
-        )
-        # Retiro frontal 1.80 m
-        _draw_dim_chain_mpl(
-            ax, [mp(2.20, D), mp(2.20, D + fr["retiro_front"])], (u[0], u[1]), 0.25, color="#1d4ed8", fontsize=5.4
-        )
-        # Cotas del garaje junto a P2 (ancho Compacto 2.50 + SUV 2.80 + fondo 5.20)
-        _draw_dim_chain_mpl(
-            ax, [pk(0.30, 5.50), pk(2.80, 5.50), pk(5.60, 5.50)], n_21, 0.35, color="#854d0e", fontsize=5.5
-        )
+            _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(W, 0.0)], (-n[0], -n[1]), 1.55)
+            _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(0.0, 2.0), mp(0.0, D)], (-u[0], -u[1]), 1.80)
+            _draw_dim_chain_mpl(ax, [mp(0.0, 0.0), mp(0.0, D)], (-u[0], -u[1]), 2.40)
+            _draw_dim_chain_mpl(
+                ax, [mp(W, -fr["retiro_post"]), mp(W, 0.0)], (u[0], u[1]), 0.55, color="#1d4ed8", fontsize=5.6
+            )
+            _draw_dim_chain_mpl(
+                ax, [mp(-1.50, 4.75), mp(0.0, 4.75)], (n[0], n[1]), 0.20, color="#1d4ed8", fontsize=5.4
+            )
+            _draw_dim_chain_mpl(
+                ax, [mp(2.20, D), mp(2.20, D + fr["retiro_front"])], (u[0], u[1]), 0.25, color="#1d4ed8", fontsize=5.4
+            )
+            _draw_dim_chain_mpl(
+                ax, [pk(0.30, 5.50), pk(2.80, 5.50), pk(5.60, 5.50)], n_21, 0.35, color="#854d0e", fontsize=5.5
+            )
+        else:
+            hb = geom.huella.bounds
+            _draw_dim_chain_mpl(ax, [(hb[0], hb[1]), (hb[2], hb[1])], (0.0, -1.0), 0.85)
+            _draw_dim_chain_mpl(ax, [(hb[0], hb[1]), (hb[0], hb[3])], (-1.0, 0.0), 0.85)
 
     _draw_sidebar(fig, geom)
 

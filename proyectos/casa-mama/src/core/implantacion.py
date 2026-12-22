@@ -68,6 +68,50 @@ def _zona_edificable(bundle: ProjectBundle) -> Polygon:
     )
 
 
+def _frame_from_frente(
+    bundle: ProjectBundle,
+    *,
+    ancho_edificio_m: float = 9.5,
+    profundidad_edificio_m: float = 5.5,
+) -> dict:
+    """Marco genérico: T a lo largo del frente marcado, N hacia el interior."""
+    td = bundle.terreno.terreno
+    verts = list(td.vertices_m)
+    ids = [g.id for g in td.vertices_gps] or list(range(1, len(verts) + 1))
+    lote = build_lote_polygon(bundle)
+    r = bundle.terreno.retiros
+    fid = td.frente_desde_id or ids[0]
+    i = ids.index(fid) if fid in ids else 0
+    hid = td.frente_hasta_id
+    j = ids.index(hid) if hid in ids else (i + 1) % len(ids)
+    a, b = verts[i], verts[j]
+    tvec = _unit(b[0] - a[0], b[1] - a[1])
+    nvec = _inward_normal(a, b, lote)
+    origin = (
+        a[0] + nvec[0] * (r.sur_frente_m + 0.005),
+        a[1] + nvec[1] * (r.sur_frente_m + 0.005),
+    )
+    return {
+        "origin": origin,
+        "u": tvec,
+        "n": nvec,
+        "W": ancho_edificio_m,
+        "D": profundidad_edificio_m,
+        "v1": b,
+        "v2": a,
+        "v3": verts[(j + 1) % len(verts)],
+        "v4": verts[(i - 1) % len(verts)],
+        "t_21": tvec,
+        "n_21": nvec,
+        "n_14": nvec,
+        "lote": lote,
+        "retiro_post": r.norte_posterior_m,
+        "retiro_oeste": r.oeste_frente_m,
+        "retiro_front": r.sur_frente_m,
+        "retiro_este": r.este_colindancia_m,
+    }
+
+
 def house_local_frame(
     bundle: ProjectBundle,
     *,
@@ -75,6 +119,13 @@ def house_local_frame(
     profundidad_edificio_m: float = 5.5,
 ) -> dict:
     """Marco local (u a lo largo de 4→3, n hacia frente 2→1) con retiros exactos."""
+    ids = [g.id for g in bundle.terreno.terreno.vertices_gps]
+    if not all(v in ids for v in (1, 2, 3, 4)):
+        return _frame_from_frente(
+            bundle,
+            ancho_edificio_m=ancho_edificio_m,
+            profundidad_edificio_m=profundidad_edificio_m,
+        )
     v4 = _vertex_xy(bundle, 4)
     v3 = _vertex_xy(bundle, 3)
     v2 = _vertex_xy(bundle, 2)

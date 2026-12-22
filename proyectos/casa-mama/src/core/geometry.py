@@ -138,8 +138,21 @@ class ProjectGeometry:
             polys.append(p)
 
         ac = sum(p.area for p in polys)
-        if not (44.0 <= ac <= 72.0):
-            raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 44–72")
+        huella_a = self.huella.area
+        anclaje = ""
+        if arq.implantacion is not None:
+            anclaje = arq.implantacion.anclaje or ""
+        # Casa Mamá (~52 m²). Kickoff genérico: cualquier silueta.
+        if anclaje == "esquina_p4_retiros_direccionales":
+            if not (44.0 <= ac <= 72.0):
+                raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² fuera de rango 44–72")
+        else:
+            if ac < 8:
+                raise ValueError(f"Área cubierta por ambientes {ac:.2f} m² insuficiente")
+            if ac > huella_a * 1.08 + 0.5:
+                raise ValueError(
+                    f"Área cubierta {ac:.2f} m² excede la huella {huella_a:.2f} m²"
+                )
 
         for i, pi in enumerate(polys):
             for pj in polys[i + 1 :]:

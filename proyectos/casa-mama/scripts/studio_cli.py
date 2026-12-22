@@ -138,6 +138,22 @@ def cmd_lote(args: argparse.Namespace) -> int:
         frente2_edge=int(fe2) if fe2 is not None else None,
         huella=payload.get("huella"),
     )
+    if payload.get("implant_draft"):
+        from core.kickoff_implant import implant_kickoff_to_draft  # noqa: E402
+        from modules import draft_arquitectura  # noqa: E402
+
+        implant = implant_kickoff_to_draft()
+        built = draft_arquitectura.build_draft_a01()
+        ver = draft_arquitectura.verify_draft()
+        out["implant"] = implant
+        out["draft"] = {
+            "ok": True,
+            "files": built.get("files"),
+            "area_cubierta_m2": built.get("area_cubierta_m2"),
+            "alertas": ver.get("alertas") or [],
+            "draft": True,
+            "draftReady": True,
+        }
     print(json.dumps(out, ensure_ascii=False))
     return 0
 
