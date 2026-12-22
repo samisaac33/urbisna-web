@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from core.geometry import ProjectGeometry
-from core.implantacion import house_local_frame
+from core.local_frame import arquitectura_local_frame, global_ring_to_local
 
 
 def _ring(coords) -> list[list[float]]:
@@ -21,20 +21,21 @@ def generate(
     arq = geom.bundle.arquitectura
     t = geom.bundle.terreno
     h = arq.altura_entrepiso_m
-    fr = house_local_frame(geom.bundle)
+    fr = arquitectura_local_frame(geom.bundle)
     marco_local = {
         "origin": [round(float(fr["origin"][0]), 4), round(float(fr["origin"][1]), 4)],
         "u": [round(float(fr["u"][0]), 6), round(float(fr["u"][1]), 6)],
         "n": [round(float(fr["n"][0]), 6), round(float(fr["n"][1]), 6)],
         "W": float(fr["W"]),
         "D": float(fr["D"]),
-        "v1": [round(float(fr["v1"][0]), 4), round(float(fr["v1"][1]), 4)],
-        "v2": [round(float(fr["v2"][0]), 4), round(float(fr["v2"][1]), 4)],
-        "v3": [round(float(fr["v3"][0]), 4), round(float(fr["v3"][1]), 4)],
-        "v4": [round(float(fr["v4"][0]), 4), round(float(fr["v4"][1]), 4)],
-        "t_21": [round(float(fr["t_21"][0]), 6), round(float(fr["t_21"][1]), 6)],
-        "n_21": [round(float(fr["n_21"][0]), 6), round(float(fr["n_21"][1]), 6)],
+        "sistema": fr.get("sistema"),
+        "anclaje": fr.get("anclaje"),
+        "local_t0": fr.get("local_t0"),
+        "local_n0": fr.get("local_n0"),
     }
+    for key in ("v1", "v2", "v3", "v4", "t_21", "n_21"):
+        if key in fr:
+            marco_local[key] = [round(float(fr[key][0]), 4), round(float(fr[key][1]), 4)]
     data = {
         "version": 1,
         "proyecto": {
@@ -81,6 +82,9 @@ def generate(
                 "nombre": a.nombre,
                 "tipo": a.tipo,
                 "vertices": _ring(p.exterior.coords),
+                "vertices_local_m": global_ring_to_local(
+                    geom.bundle, list(p.exterior.coords)[:-1]
+                ),
                 "area_m2": round(p.area, 2),
                 "altura_m": h,
             }

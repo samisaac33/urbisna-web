@@ -14,6 +14,7 @@ from core.project_paths import config_dir, data_dir
 from core.schema import ProjectBundle
 from modules import arquitectura_cad
 from modules.ai_apply import apply_arquitectura_patch
+from modules import export_web
 
 
 def _draft_root() -> Path:
@@ -128,6 +129,7 @@ def build_draft_a01() -> dict:
     geom = ProjectGeometry(bundle)
     draft_out.mkdir(parents=True, exist_ok=True)
     arquitectura_cad.generate(geom, draft_out)
+    export_web.generate(geom, draft_out / "project_data.json")
     built = [f for f in A01_FILES if (draft_out / f).is_file()]
     _write_meta(buildA01=True, builtFiles=built, area_cubierta_m2=geom.area_cubierta_m2)
     return {"ok": True, "files": built, "area_cubierta_m2": geom.area_cubierta_m2}
