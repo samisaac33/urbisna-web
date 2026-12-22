@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     perfil?: UiProfileKey;
     forceNeonPrecision?: boolean;
     refinePayload?: InstructionRefinePayload | null;
-    planSheet?: PlanSheetId;
+    planSheets?: PlanSheetId[];
   };
 
   if (!VALID.includes(body.disciplina)) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       forceNeonPrecision: body.forceNeonPrecision,
       projectContextJson,
       refinePayload: body.refinePayload ?? null,
-      planSheet: body.planSheet,
+      planSheets: body.planSheets,
     });
     return Response.json(result);
   } catch (e) {

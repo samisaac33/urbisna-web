@@ -53,9 +53,25 @@ export default function EstudioIaPanel({
   const [refineAdvertencias, setRefineAdvertencias] = useState<string[]>([]);
   const [refinePeticiones, setRefinePeticiones] = useState<string[]>([]);
   const [refinePayload, setRefinePayload] = useState<InstructionRefinePayload | null>(null);
-  const [planSheet, setPlanSheet] = useState<PlanSheetId>(() =>
+  const [planSheets, setPlanSheets] = useState<PlanSheetId[]>(() => [
     defaultPlanSheetForDiscipline(disciplina),
-  );
+  ]);
+
+  const togglePlanSheet = (id: PlanSheetId, checked: boolean) => {
+    setPlanSheets((prev) => {
+      if (id === 'all') {
+        return checked ? ['all'] : [];
+      }
+      let next = prev.filter((x) => x !== 'all');
+      if (checked) {
+        if (!next.includes(id)) next = [...next, id];
+      } else {
+        next = next.filter((x) => x !== id);
+      }
+      if (!next.length) next = [defaultPlanSheetForDiscipline(disciplina)];
+      return next;
+    });
+  };
   const [appliedJson, setAppliedJson] = useState<string | null>(null);
   const [showJson, setShowJson] = useState(false);
 
@@ -67,7 +83,7 @@ export default function EstudioIaPanel({
   };
 
   useEffect(() => {
-    setPlanSheet(defaultPlanSheetForDiscipline(disciplina));
+    setPlanSheets([defaultPlanSheetForDiscipline(disciplina)]);
     clearRefine();
     setAppliedJson(null);
   }, [disciplina]);
@@ -140,7 +156,7 @@ export default function EstudioIaPanel({
           perfil,
           forceNeonPrecision: disciplina === 'estructural' && autoFix,
           refinePayload: refinePayload,
-          planSheet,
+          planSheets,
         }),
       });
       setLoading(false);
@@ -257,20 +273,27 @@ export default function EstudioIaPanel({
         </div>
       )}
 
-      <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
-        Plano a generar / regenerar
-      </label>
-      <select
-        className="mb-3 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm text-white"
-        value={planSheet}
-        onChange={(e) => setPlanSheet(e.target.value as PlanSheetId)}
-      >
-        {PLAN_SHEET_OPTIONS.map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.label}
-          </option>
-        ))}
-      </select>
+      <p className="mb-1 text-[11px] uppercase tracking-wide text-slate-500">
+        Planos a generar / regenerar
+      </p>
+      <ul className="mb-3 max-h-44 space-y-1 overflow-y-auto rounded-lg border border-slate-700 bg-slate-950 px-2 py-2 text-sm">
+        {PLAN_SHEET_OPTIONS.map((p) => {
+          const checked = planSheets.includes(p.id);
+          return (
+            <li key={p.id}>
+              <label className="flex cursor-pointer items-start gap-2 text-slate-200">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={checked}
+                  onChange={(e) => togglePlanSheet(p.id, e.target.checked)}
+                />
+                <span className="leading-snug">{p.label}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
 
       <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
         Perfil de modelo
