@@ -153,6 +153,14 @@ def _min_side(poly) -> float:
     return min(e0, e1)
 
 
+def _max_side(poly) -> float:
+    box = poly.minimum_rotated_rectangle
+    bx = list(box.exterior.coords)
+    e0 = ((bx[1][0] - bx[0][0]) ** 2 + (bx[1][1] - bx[0][1]) ** 2) ** 0.5
+    e1 = ((bx[2][0] - bx[1][0]) ** 2 + (bx[2][1] - bx[1][1]) ** 2) ** 0.5
+    return max(e0, e1)
+
+
 def test_map_compacta_fills_huella(tmp_path, monkeypatch):
     _seed_project(tmp_path, monkeypatch)
     bundle = ProjectBundle.load(tmp_path / "config")
@@ -257,11 +265,19 @@ def test_layout_typology_stem_master_largest():
     assert "dormitorio_master" in by
     assert "sala_comedor" in by
     assert "cocina" in by
+    assert "dormitorio_2" in by
     assert by["dormitorio_master"].area > by["dormitorio_2"].area
     assert by["dormitorio_master"].area >= 14
     assert by["cocina"].area >= 7
     assert _min_side(by["cocina"]) >= 2.2
     assert _min_side(by["dormitorio_master"]) >= 3.2
+    assert _max_side(by["dormitorio_master"]) / _min_side(by["dormitorio_master"]) <= 2.4
+    assert _max_side(by["cocina"]) <= 4.3
+    # Dormitorios en el tallo (n ≥ barra), no en la franja social
+    bar_n = 4.5
+    assert by["dormitorio_master"].centroid.y >= bar_n
+    assert by["dormitorio_2"].centroid.y >= bar_n
+    assert by["sala_comedor"].centroid.y < bar_n
     assert all(p.area >= 2.4 for p in by.values())
 
 
@@ -291,3 +307,27 @@ def test_implant_writes_draft_and_a01(tmp_path, monkeypatch):
     # Oficial sigue oculto hasta promote
     official = ProjectBundle.load(tmp_path / "config")
     assert official.arquitectura.plano.mostrar_edificacion is False
+
+
+def test_sheet_scale_fits_any_lote_bbox():
+    from shapely.geometry import Polygon
+
+    from modules.arquitectura_cad import DRAW_H_MM, DRAW_W_MM, _mm_per_m, sheet_scale_for_lote
+
+    small = Polygon([(0, 0), (12, 0), (12, 10), (0, 10)])
+    assert sheet_scale_for_lote(small) == 50
+
+    # Lote largo rotado: el AABB supera 23.5×19.8 m → escala más chica que 1:50
+    import math
+
+    ang = math.radians(40)
+    c, s = math.cos(ang), math.sin(ang)
+    w, d = 13.4, 21.0
+    corners = [(0, 0), (w, 0), (w, d), (0, d)]
+    rot = Polygon([(x * c - y * s, x * s + y * c) for x, y in corners])
+    den = sheet_scale_for_lote(rot)
+    assert den >= 75
+    mm = _mm_per_m(den)
+    minx, miny, maxx, maxy = rot.bounds
+    assert (maxx - minx) + 3.6 <= DRAW_W_MM / mm + 1e-6
+    assert (maxy - miny) + 3.6 <= DRAW_H_MM / mm + 1e-6

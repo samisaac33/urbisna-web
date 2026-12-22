@@ -198,20 +198,28 @@ def _inscribed_tn_box(poly: Polygon, origin, t, n) -> tuple[float, float, float,
 
 
 def _zones(poly: Polygon, origin, tvec, nvec, tipo: str) -> dict:
-    t0, t1, n0, n1 = _inscribed_tn_box(poly, origin, tvec, nvec)
+    t0, t1, n0, n1 = _bbox_tn(poly, origin, tvec, nvec)
     W, D = max(t1 - t0, 0.5), max(n1 - n0, 0.5)
     tipo = _canonical_tipo(tipo)
     front = _band_t_span(poly, origin, tvec, nvec, n0, n0 + min(0.5, D * 0.08), t0, t1)
     front_w = (front[1] - front[0]) if front else W
     bar_d = D
-    for k in range(3, 18):
-        n_cut = n0 + D * k / 20.0
-        sp = _band_t_span(poly, origin, tvec, nvec, n_cut, n_cut + 0.25, t0, t1)
+    for k in range(4, 48):
+        n_cut = n0 + D * k / 48.0
+        sp = _band_t_span(poly, origin, tvec, nvec, n_cut, n_cut + 0.18, t0, t1)
         if sp is None:
             bar_d = n_cut - n0
             break
         if (sp[1] - sp[0]) < 0.78 * front_w:
-            bar_d = n_cut - n0
+            lo, hi = n0, n_cut
+            for _ in range(14):
+                mid = (lo + hi) / 2
+                sm = _band_t_span(poly, origin, tvec, nvec, mid, mid + 0.12, t0, t1)
+                if sm is not None and (sm[1] - sm[0]) >= 0.78 * front_w:
+                    lo = mid
+                else:
+                    hi = mid
+            bar_d = hi - n0
             break
     if tipo in ("compacta", "barra"):
         bar_d = D
@@ -483,16 +491,6 @@ def _layout_compacta(
             out.append(placed)
 
     x = t0 + master_w
-    if n_extra_beds:
-        spec = _spec(rooms, "dormitorio_2")
-        if spec and spec.id not in {s.id for s, _ in out}:
-            bed_w = min(3.5, max(3.1, (W - master_w - kit_w) * 0.42))
-            if x + bed_w <= t0 + W - kit_w - 2.2:
-                placed = _place(spec, x, n0, bed_w, front_d, living, origin, t, n)
-                if placed:
-                    out.append(placed)
-                    x += bed_w
-
     est = _spec(rooms, "estudio")
     if est:
         est_w = min(3.1, t0 + W - kit_w - x)
@@ -537,51 +535,64 @@ def _layout_stem(
     n,
     used: set[str],
 ) -> list[tuple[RoomSpec, Polygon]]:
-    """Ala/tallo: núcleo húmedo junto a la barra, luego dormitorios (máster al fondo)."""
+    """Ala/tallo: pasillo en el nudo, húmedos, dormitorios; máster al fondo con proporción habitable."""
     t0, t1, n0, n1 = _bbox_tn(stem, origin, t, n)
     W, D = t1 - t0, n1 - n0
     if W < 1.6 or D < 1.6:
         return []
     out: list[tuple[RoomSpec, Polygon]] = []
-    wet_d = min(2.25, max(1.85, D * 0.28)) if D >= 5.5 else min(2.1, D * 0.45)
     wet_rooms = [r for r in rooms if r.wet and r.id not in used]
     beds = [r for r in rooms if r.tipo == "habitacion" and r.id not in used]
-    # Máster al fondo (mayor n)
-    if D >= 3.4 and beds:
-        master = next((r for r in beds if r.id == "dormitorio_master"), beds[0])
-        rest_beds = [r for r in beds if r.id != master.id]
-        avail = D - wet_d
-        if rest_beds:
-            master_d = max(3.4, avail * 0.55)
-            if avail - master_d < 3.15:
-                master_d = max(3.2, avail - 0.2)
-                rest_beds = []
-        else:
-            master_d = max(3.2, avail - 0.2)
-        placed = _place(master, t0, n1 - master_d, W, master_d, stem, origin, t, n)
-        if placed:
-            out.append(placed)
-            used.add(master.id)
-        n_mid1 = n1 - master_d
-        n_wet1 = n0 + wet_d
-        mid_d = n_mid1 - n_wet1
-        if rest_beds and mid_d >= 3.0:
-            bw = W / len(rest_beds)
-            for i, spec in enumerate(rest_beds):
-                if bw < 3.0 and i:
-                    break
-                placed = _place(spec, t0 + i * bw, n_wet1, bw, mid_d, stem, origin, t, n)
-                if placed and placed[1].area >= 8.5:
-                    out.append(placed)
-                    used.add(spec.id)
-        wet, _ = _layout_wet_strip(t0, n0, W, wet_d, wet_rooms, stem, origin, t, n)
-        out.extend(wet)
-        used.update(s.id for s, _ in wet)
-    else:
-        # Tallo corto: solo húmedos
+    if D < 3.4 or not beds:
         wet, _ = _layout_wet_strip(t0, n0, W, D, wet_rooms, stem, origin, t, n)
         out.extend(wet)
         used.update(s.id for s, _ in wet)
+        return out
+
+    master = next((r for r in beds if r.id == "dormitorio_master"), beds[0])
+    rest_beds = [r for r in beds if r.id != master.id]
+    min_master, min_wet = 3.30, 1.70
+    min_dorm2 = 2.60 if W >= 4.2 else 3.00
+    hall_d = 1.05 if D >= 9.2 else 0.0
+    wet_d = min(2.20, max(min_wet, D * 0.16))
+    remain = D - wet_d - hall_d
+    master_d = min(4.20, max(min_master, remain * 0.52))
+    dorm2_d = 0.0
+    if rest_beds and remain - master_d >= min_dorm2:
+        dorm2_d = remain - master_d
+        if master_d < dorm2_d + 0.2:
+            master_d = min(4.20, max(min_master, remain * 0.55))
+            dorm2_d = remain - master_d
+            if dorm2_d < min_dorm2:
+                dorm2_d = 0.0
+                rest_beds = []
+                master_d = min(4.20, remain)
+
+    cursor = n0
+    if hall_d >= 1.0:
+        # Franja de circulación: se absorbe a sala/máster; no es un ambiente propio
+        cursor += hall_d
+
+    wet, _ = _layout_wet_strip(t0, cursor, W, wet_d, wet_rooms, stem, origin, t, n)
+    out.extend(wet)
+    used.update(s.id for s, _ in wet)
+    cursor += wet_d
+
+    if rest_beds and dorm2_d >= min_dorm2:
+        bw = W / len(rest_beds)
+        for i, spec in enumerate(rest_beds):
+            if bw < 3.0 and i:
+                break
+            placed = _place(spec, t0 + i * bw, cursor, bw, dorm2_d, stem, origin, t, n)
+            if placed and placed[1].area >= 8.5:
+                out.append(placed)
+                used.add(spec.id)
+        cursor += dorm2_d
+
+    placed = _place(master, t0, n1 - master_d, W, master_d, stem, origin, t, n)
+    if placed:
+        out.append(placed)
+        used.add(master.id)
     return out
 
 
@@ -597,6 +608,7 @@ def _layout_bar_social(
     t0, t1, n0, n1 = _bbox_tn(bar, origin, t, n)
     W, D = t1 - t0, n1 - n0
     kit_w = min(2.75, max(2.35, W * 0.26))
+    kit_d = D if D <= 4.0 else min(3.60, max(3.20, D * 0.45))
     if cocina_side == "izq":
         kt0 = t0
         st0 = t0 + kit_w
@@ -606,7 +618,7 @@ def _layout_bar_social(
     out: list[tuple[RoomSpec, Polygon]] = []
     cocina = _spec(rooms, "cocina")
     if cocina:
-        placed = _place(cocina, kt0, n0, kit_w, D, bar, origin, t, n)
+        placed = _place(cocina, kt0, n0, kit_w, kit_d, bar, origin, t, n)
         if placed:
             out.append(placed)
             used.add(cocina.id)
@@ -634,6 +646,18 @@ def layout_typology(
     used: set[str] = set()
 
     if z["stem_side"] is None:
+        it0, it1, in0, in1 = _inscribed_tn_box(living, origin, t, n)
+        z = {
+            **z,
+            "t0": it0,
+            "t1": it1,
+            "n0": in0,
+            "n1": in1,
+            "W": it1 - it0,
+            "D": in1 - in0,
+            "bar_d": in1 - in0,
+            "stem_side": None,
+        }
         if z["D"] < 5.4:
             return _layout_linear(living, z, rooms, origin, t, n)
         return _layout_compacta(living, z, rooms, origin, t, n)
@@ -652,33 +676,14 @@ def layout_typology(
 
     cocina_side = "der" if z["stem_side"] == "der" else "izq"
     out = _layout_bar_social(bar, rooms, origin, t, n, cocina_side, used)
+    bar_end_n = z["n0"] + z["bar_d"]
     for wing in wings:
+        wc = wing.centroid
+        _, wn = _tn((wc.x, wc.y), origin, t, n)
+        if wn < bar_end_n - 0.25:
+            continue
         out.extend(_layout_stem(wing, rooms, origin, t, n, used))
 
-    leftover_beds = [r for r in rooms if r.tipo == "habitacion" and r.id not in used]
-    if leftover_beds and bar is not None:
-        t0, t1, n0, n1 = _bbox_tn(bar, origin, t, n)
-        bw, bd = t1 - t0, n1 - n0
-        kit_w = min(2.75, max(2.35, bw * 0.26))
-        bed_w = min(3.6, max(3.2, bw * 0.32))
-        bt0 = t0 if cocina_side == "der" else t1 - bed_w
-        placed_bed = _place(leftover_beds[0], bt0, n0, bed_w, bd, bar, origin, t, n)
-        if placed_bed and placed_bed[1].area >= 8.5:
-            out = [(s, p) for s, p in out if s.id not in ("sala_comedor", "sala")]
-            out.append(placed_bed)
-            used.add(leftover_beds[0].id)
-            sala = _spec(rooms, "sala_comedor") or _spec(rooms, "sala")
-            if cocina_side == "der":
-                st0 = t0 + bed_w
-                sw = (t1 - kit_w) - st0
-            else:
-                st0 = t0 + kit_w
-                sw = (t1 - bed_w) - st0
-            if sala and sw >= 2.4:
-                placed = _place(sala, st0, n0, sw, bd, bar, origin, t, n)
-                if placed:
-                    out.append(placed)
-                    used.add(sala.id)
     return out
 
 
@@ -1131,8 +1136,20 @@ def map_program_from_kickoff(
         avail_c = avail_c.difference(garage_poly.buffer(0.3))
     cp = _as_poly(avail_c)
     if cp is not None:
-        rp = cp.representative_point()
-        cisterna_pt = (rp.x, rp.y)
+        hc = huella_poly.centroid
+        far = max(
+            (Point(x, y) for x, y in cp.exterior.coords),
+            key=lambda p: p.distance(hc),
+        )
+        pulled = Point(
+            far.x + 0.4 * (cp.centroid.x - far.x),
+            far.y + 0.4 * (cp.centroid.y - far.y),
+        )
+        if cp.contains(pulled) or cp.covers(pulled):
+            cisterna_pt = (pulled.x, pulled.y)
+        else:
+            rp = cp.representative_point()
+            cisterna_pt = (rp.x, rp.y)
     if cisterna_pt is None:
         cisterna_pt = (lote.centroid.x, lote.centroid.y)
 
