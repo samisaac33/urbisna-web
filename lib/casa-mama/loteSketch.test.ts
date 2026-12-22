@@ -81,12 +81,24 @@ describe('edgesAdjacent', () => {
 });
 
 describe('siluetas', () => {
-  it('compacta no es cuadrado; L y patio tienen más de 4 vértices', () => {
+  it('compacta no es cuadrado; L, U y C tienen más de 4 vértices', () => {
     const c = silhouetteLocal('compacta', 12, 8);
     expect(c).toHaveLength(4);
     expect(c[1].t).not.toBeCloseTo(c[2].n, 0);
-    expect(silhouetteLocal('ele', 12, 8).length).toBeGreaterThan(4);
+    expect(silhouetteLocal('ele', 12, 8)).toEqual(silhouetteLocal('ele_izq', 12, 8));
+    expect(silhouetteLocal('ele_izq', 12, 8).length).toBeGreaterThan(4);
+    expect(silhouetteLocal('ele_der', 12, 8).length).toBeGreaterThan(4);
     expect(silhouetteLocal('patio', 12, 8).length).toBeGreaterThan(4);
+    expect(silhouetteLocal('ce', 12, 11).length).toBeGreaterThan(4);
+    expect(silhouetteLocal('barra', 14, 6)).toHaveLength(4);
+  });
+
+  it('patio 11×8: alas ≥ 4 m y hueco ≥ 3 m', () => {
+    const p = silhouetteLocal('patio', 11, 8);
+    const inner = p.filter((q) => q.t > 0.2 && q.t < 10.8).map((q) => q.t);
+    const wing = Math.min(...inner);
+    expect(wing).toBeGreaterThanOrEqual(3.99);
+    expect(11 - 2 * wing).toBeGreaterThanOrEqual(2.99);
   });
 });
 
@@ -106,9 +118,15 @@ describe('buildSketch / propuestas', () => {
     expect(s.zona).toHaveLength(0);
   });
 
-  it('tres siluetas distintas caben en la zona', () => {
+  it('seis siluetas distintas caben en un lote profundo', () => {
+    const deep = [
+      { x: 0, y: 0 },
+      { x: 22, y: 0 },
+      { x: 22, y: 20 },
+      { x: 0, y: 20 },
+    ];
     const overlay = lotOverlay({
-      xy: RECT,
+      xy: deep,
       frente: 0,
       frente2: null,
       frontal: 1.8,
@@ -116,12 +134,12 @@ describe('buildSketch / propuestas', () => {
       posterior: 3,
     });
     const props = buildProposals({
-      xy: RECT,
+      xy: deep,
       zona: overlay.zona,
       frente: 0,
       targetArea: 90,
     });
-    expect(props.map((p) => p.id)).toEqual(['compacta', 'ele', 'patio']);
+    expect(props.map((p) => p.id)).toEqual(['compacta', 'ele_izq', 'ele_der', 'patio', 'ce', 'barra']);
     const compact = props[0];
     expect(Math.abs(compact.anchoM - compact.fondoM)).toBeGreaterThan(1);
     for (const p of props) {

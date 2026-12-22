@@ -137,7 +137,9 @@ export function compileKickoffInstruction(params: {
 }
 
 function huellaTxt(h?: KickoffHuella | null): string {
-  if (!h?.vertices?.length) return 'Huella: el usuario no eligió silueta; no uses un rectángulo genérico, varía el contorno (L, patio o compacta alargada).';
+  if (!h?.vertices?.length) {
+    return 'Huella: el usuario no eligió silueta; no uses un rectángulo genérico, varía el contorno (compacta, L, U, C o barra).';
+  }
   const verts = h.vertices
     .map((p) => `(${p.x.toFixed(2)}, ${p.y.toFixed(2)})`)
     .join(', ');
