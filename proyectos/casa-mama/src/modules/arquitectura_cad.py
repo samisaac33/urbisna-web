@@ -1,4 +1,4 @@
-"""DXF arquitectónico A01 (1:1 m) + lámina profesional PDF/SVG a escala real 1:50 (A2)."""
+"""DXF arquitectónico A01 (1:1 m) + lámina profesional PDF/SVG (A2, escala al lote)."""
 
 from __future__ import annotations
 
@@ -18,11 +18,28 @@ from core.implantacion import house_local_frame
 
 DOC_NAME = "A01_planta_arquitectonica"
 
-# Lámina A2 apaisada (mm) — escala física 1:50 exacta (1 m = 20 mm)
+# Lámina A2 apaisada (mm). La escala 1:N se elige para que el lote quepa.
 A2_W_MM = 594.0
 A2_H_MM = 420.0
-SCALE_DENOM = 50.0
-MM_PER_M = 1000.0 / SCALE_DENOM  # 20.0 mm por metro
+DRAW_W_MM = 470.0
+DRAW_H_MM = 396.0
+SHEET_SCALES = (50, 75, 100, 125, 150, 200, 250, 300, 400, 500)
+
+
+def sheet_scale_for_lote(lote: Polygon, margin_m: float = 1.8) -> int:
+    """Menor 1:N de la serie que deja el bbox del lote (+margen) dentro del viewport A2."""
+    minx, miny, maxx, maxy = lote.bounds
+    need_x = max(maxx - minx, 1.0) + 2.0 * margin_m
+    need_y = max(maxy - miny, 1.0) + 2.0 * margin_m
+    for den in SHEET_SCALES:
+        mm_per_m = 1000.0 / den
+        if need_x <= DRAW_W_MM / mm_per_m and need_y <= DRAW_H_MM / mm_per_m:
+            return int(den)
+    return int(SHEET_SCALES[-1])
+
+
+def _mm_per_m(scale_den: int) -> float:
+    return 1000.0 / float(scale_den)
 
 LAYERS = {
     "LOTE": 3,
@@ -604,7 +621,7 @@ def build_dxf(geom: ProjectGeometry, path: Path) -> None:
         dxfattribs={"layer": "TEXTO", "height": 0.24},
     ).set_placement((x0, y0))
     msp.add_text(
-        f"ESC. 1:50 | LOTE: {geom.lote.area:.2f} m² | CUBIERTA: {geom.area_cubierta_m2:.2f} m² | COS: {geom.cos:.3f}",
+        f"ESC. 1:{sheet_scale_for_lote(geom.lote)} | LOTE: {geom.lote.area:.2f} m² | CUBIERTA: {geom.area_cubierta_m2:.2f} m² | COS: {geom.cos:.3f}",
         dxfattribs={"layer": "TEXTO", "height": 0.16},
     ).set_placement((x0, y0 - 0.5))
     for i, row in enumerate(geom.cuadro_areas):
@@ -725,8 +742,8 @@ def _draw_window_mpl(ax, geom: ProjectGeometry, vano) -> None:
     )
 
 
-def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
-    """Columna derecha de lámina A2: Norte, Escala gráfica 1:50, Cuadro de áreas y Membrete."""
+def _draw_sidebar(fig, geom: ProjectGeometry, scale_den: int = 50) -> None:
+    """Columna derecha de lámina A2: Norte, escala gráfica, cuadro de áreas y membrete."""
     sb = fig.add_axes([488.0 / A2_W_MM, 12.0 / A2_H_MM, 94.0 / A2_W_MM, 396.0 / A2_H_MM])
     sb.set_xlim(0.0, 94.0)
     sb.set_ylim(0.0, 396.0)
@@ -737,7 +754,7 @@ def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
         Rectangle((0.0, 0.0), 94.0, 396.0, fill=True, facecolor="#ffffff", edgecolor="#0f172a", linewidth=1.2)
     )
 
-    # --- 1. NORTE + ESCALA GRÁFICA REAL 1:50 (1 m = 20 mm) ---
+    # --- 1. NORTE + ESCALA GRÁFICA ---
     sb.plot([0, 94], [336, 336], color="#0f172a", linewidth=0.9)
     # Flecha Norte
     nx, ny = 22.0, 366.0
@@ -747,15 +764,48 @@ def _draw_sidebar(fig, geom: ProjectGeometry) -> None:
     sb.text(nx, ny + 15.5, "N", fontsize=9.5, fontweight="bold", ha="center", va="bottom", color="#0f172a")
     sb.text(nx, ny - 18.0, "NORTE", fontsize=6.0, ha="center", va="top", color="#475569")
 
-    # Barra de escala gráfica 1:50 (0–1–2 m en mm reales: 20 mm = 1 m!)
+    mm_m = _mm_per_m(scale_den)
+    # Barra ~40 mm: 2 m a 1:50, 5 m a 1:100, etc.
+    bar_m = 2.0
+    for cand in (2.0, 5.0, 10.0, 20.0, 50.0):
+        if cand * mm_m <= 44.0:
+            bar_m = cand
+        else:
+            break
     sx0, sy0 = 46.0, 358.0
-    sb.text(sx0 + 20.0, sy0 + 14.0, "ESCALA GRÁFICA 1:50", fontsize=6.3, fontweight="bold", ha="center", color="#0f172a")
-    sb.text(sx0 + 20.0, sy0 + 8.5, "(1 m = 20 mm en hoja A2)", fontsize=5.3, ha="center", color="#475569")
-    # 0 a 1 m dividido en 0.5 m (10 mm) + 1 a 2 m (20 mm) = 40 mm totales
-    for idx, (x_mm, w_mm, col) in enumerate([(0, 10, "#0f172a"), (10, 10, "#ffffff"), (20, 20, "#0f172a")]):
-        sb.add_patch(Rectangle((sx0 + x_mm, sy0), w_mm, 3.8, facecolor=col, edgecolor="#0f172a", linewidth=0.6))
-    for x_mm, lbl in [(0, "0"), (10, "0.5"), (20, "1"), (40, "2 m")]:
-        sb.text(sx0 + x_mm, sy0 - 4.2, lbl, fontsize=5.5, ha="center", color="#0f172a")
+    sb.text(
+        sx0 + 20.0,
+        sy0 + 14.0,
+        f"ESCALA GRÁFICA 1:{scale_den}",
+        fontsize=6.3,
+        fontweight="bold",
+        ha="center",
+        color="#0f172a",
+    )
+    sb.text(
+        sx0 + 20.0,
+        sy0 + 8.5,
+        f"(1 m = {mm_m:.0f} mm en hoja A2)",
+        fontsize=5.3,
+        ha="center",
+        color="#475569",
+    )
+    half = bar_m / 2.0
+    segs = [(0.0, half / 2.0), (half / 2.0, half / 2.0), (half, half)]
+    for i, (x0_m, w_m) in enumerate(segs):
+        col = "#0f172a" if i % 2 == 0 else "#ffffff"
+        sb.add_patch(
+            Rectangle(
+                (sx0 + x0_m * mm_m, sy0),
+                w_m * mm_m,
+                3.8,
+                facecolor=col,
+                edgecolor="#0f172a",
+                linewidth=0.6,
+            )
+        )
+    for x_m, lbl in [(0.0, "0"), (half, f"{half:g}"), (bar_m, f"{bar_m:g} m")]:
+        sb.text(sx0 + x_m * mm_m, sy0 - 4.2, lbl, fontsize=5.5, ha="center", color="#0f172a")
 
     # --- 2. CUADRO DE ÁREAS ---
     sb.text(47.0, 326.0, "CUADRO DE ÁREAS", fontsize=8.8, fontweight="bold", ha="center", color="#0f172a")
@@ -851,16 +901,17 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
         Rectangle((6.0, 6.0), A2_W_MM - 12.0, A2_H_MM - 12.0, fill=False, edgecolor="#0f172a", linewidth=1.4)
     )
 
-    # Viewport principal a escala física EXACTA 1:50 (470×396 mm → 23.50×19.80 m)
-    draw_w_mm, draw_h_mm = 470.0, 396.0
+    draw_w_mm, draw_h_mm = DRAW_W_MM, DRAW_H_MM
+    scale_den = sheet_scale_for_lote(geom.lote)
+    mm_m = _mm_per_m(scale_den)
     ax = fig.add_axes([12.0 / A2_W_MM, 12.0 / A2_H_MM, draw_w_mm / A2_W_MM, draw_h_mm / A2_H_MM])
     ax.set_aspect("equal", adjustable="box")
 
     b = geom.lote.bounds
-    cx = (b[0] + b[2]) / 2.0 - 0.15
-    cy = (b[1] + b[3]) / 2.0 + 0.10
-    span_x = draw_w_mm / MM_PER_M  # 23.50 m
-    span_y = draw_h_mm / MM_PER_M  # 19.80 m
+    cx = (b[0] + b[2]) / 2.0
+    cy = (b[1] + b[3]) / 2.0
+    span_x = draw_w_mm / mm_m
+    span_y = draw_h_mm / mm_m
     ax.set_xlim(cx - span_x / 2.0, cx + span_x / 2.0)
     ax.set_ylim(cy - span_y / 2.0, cy + span_y / 2.0)
     ax.axis("off")
@@ -1218,9 +1269,9 @@ def _render_matplotlib(geom: ProjectGeometry, out_base: Path) -> None:
             _draw_dim_chain_mpl(ax, [(hb[0], hb[1]), (hb[2], hb[1])], (0.0, -1.0), 0.85)
             _draw_dim_chain_mpl(ax, [(hb[0], hb[1]), (hb[0], hb[3])], (-1.0, 0.0), 0.85)
 
-    _draw_sidebar(fig, geom)
+    _draw_sidebar(fig, geom, scale_den)
 
-    # Guardar sin bbox_inches="tight" para preservar la escala física 1:50 exacta en A2
+    # Guardar sin bbox_inches="tight" para preservar la escala física en A2
     fig.savefig(out_base.with_suffix(".pdf"))
     fig.savefig(out_base.with_suffix(".svg"))
     fig.savefig(out_base.with_suffix(".png"), dpi=160)
