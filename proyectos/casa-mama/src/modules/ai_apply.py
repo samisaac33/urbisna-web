@@ -88,18 +88,27 @@ def _apply_fusionar(arq: dict, origen_id: str, destino_id: str) -> None:
         arq["vanos"] = [v for v in arq.get("vanos", []) if v.get("id") not in drop]
 
 
+def _implantacion_valida(imp: object) -> bool:
+    if not isinstance(imp, dict):
+        return False
+    return bool(imp.get("fachada_principal")) and "fachada_ancho_m" in imp and "profundidad_edificio_m" in imp
+
+
 def _apply_cubrir(arq: dict, ids: list[str], on: bool) -> None:
     wanted = set(ids)
     for a in arq.get("areas_exteriores", []):
         if a.get("id") in wanted:
             a["cubierta"] = "metalica_liviana" if on else False
     if on and wanted:
-        imp = arq.get("implantacion") or {}
-        imp["estacionamiento"] = (
+        est = (
             "2 vehículos en batería junto a P2, cubierta metálica liviana sobre "
             "estacionamiento_suv y estacionamiento_compacto"
         )
-        arq["implantacion"] = imp
+        imp = arq.get("implantacion")
+        if _implantacion_valida(imp):
+            merged = dict(imp)
+            merged["estacionamiento"] = est
+            arq["implantacion"] = merged
 
 
 def _operaciones_from_payload(payload: dict) -> list[dict]:

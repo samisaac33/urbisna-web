@@ -56,6 +56,7 @@ def test_fusionar_vestidor_en_master_sin_solape(tmp_path: Path) -> None:
 
 def test_cubrir_estacionamiento() -> None:
     arq = _load_arq()
+    assert arq.get("implantacion")
     apply_operaciones(
         arq,
         [
@@ -68,6 +69,16 @@ def test_cubrir_estacionamiento() -> None:
     by = {a["id"]: a for a in arq["areas_exteriores"]}
     assert by["estacionamiento_suv"]["cubierta"]
     assert by["estacionamiento_compacto"]["cubierta"]
+    assert arq["implantacion"]["fachada_ancho_m"] > 0
+
+
+def test_cubrir_actualiza_estacionamiento_texto() -> None:
+    arq = _load_arq()
+    apply_operaciones(
+        arq,
+        [{"tipo": "cubrir_exteriores", "ids": ["estacionamiento_suv", "estacionamiento_compacto"]}],
+    )
+    assert "cubierta" in arq["implantacion"]["estacionamiento"].lower()
 
 
 def test_tabiques_siguen_habitaciones() -> None:
