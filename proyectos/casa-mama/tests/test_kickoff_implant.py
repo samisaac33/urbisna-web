@@ -10,6 +10,7 @@ from core.geometry import ProjectGeometry  # noqa: E402
 from core.kickoff_implant import (  # noqa: E402
     apply_mapped_to_yaml,
     implant_kickoff_to_draft,
+    layout_typology,
     map_program_from_kickoff,
     rooms_from_program,
 )
@@ -76,8 +77,12 @@ def _huella_rect(bundle: ProjectBundle, w=12.0, d=8.0, *, open_garage=True) -> d
         )
         for p in zs
     ]
-    t0 = (min(p[0] for p in tn) + max(p[0] for p in tn) - w) / 2
-    n_zona = min(p[1] for p in tn) + 0.15
+    t_lo, t_hi = min(p[0] for p in tn), max(p[0] for p in tn)
+    n_lo, n_hi = min(p[1] for p in tn), max(p[1] for p in tn)
+    w = min(w, max(3.6, t_hi - t_lo - 0.4))
+    d = min(d, max(2.8, n_hi - n_lo - 0.25))
+    t0 = (t_lo + t_hi - w) / 2
+    n_zona = n_lo + 0.12
     n0 = n_zona
     corners = [(0, 0), (w, 0), (w, d), (0, d)]
     verts = [
@@ -122,14 +127,30 @@ def _huella_rect(bundle: ProjectBundle, w=12.0, d=8.0, *, open_garage=True) -> d
     }
 
 
-def test_rooms_from_program_scales():
+def test_rooms_from_program_minima():
     rooms = rooms_from_program(PROGRAM, 90)
-    ids = {r.id for r in rooms}
-    assert "dormitorio_master" in ids
-    assert "sala_comedor" in ids
-    assert "cocina" in ids
-    assert "bano_master" in ids
-    assert abs(sum(r.target for r in rooms) - 90) < 8
+    by = {r.id: r for r in rooms}
+    assert by["dormitorio_master"].target >= 14
+    assert by["dormitorio_2"].target >= 10
+    assert by["cocina"].target >= 8
+    assert "bano_master" in by
+    assert "estudio" not in by
+    # Áreas mínimas fijas, no treemap al usable
+    assert sum(r.target for r in rooms) < 80
+
+
+def _poly_of(verts) -> "Polygon":
+    from shapely.geometry import Polygon
+
+    return Polygon([(v[0], v[1]) for v in verts])
+
+
+def _min_side(poly) -> float:
+    box = poly.minimum_rotated_rectangle
+    bx = list(box.exterior.coords)
+    e0 = ((bx[1][0] - bx[0][0]) ** 2 + (bx[1][1] - bx[0][1]) ** 2) ** 0.5
+    e1 = ((bx[2][0] - bx[1][0]) ** 2 + (bx[2][1] - bx[1][1]) ** 2) ** 0.5
+    return min(e0, e1)
 
 
 def test_map_compacta_fills_huella(tmp_path, monkeypatch):
@@ -140,7 +161,7 @@ def test_map_compacta_fills_huella(tmp_path, monkeypatch):
     huella = _huella_rect(bundle, 9.5, 6.5)
     mapped = map_program_from_kickoff(bundle, program=PROGRAM, huella=huella)
     assert mapped["implantacion"]["anclaje"] == "kickoff_huella"
-    assert len(mapped["ambientes"]) >= 5
+    assert len(mapped["ambientes"]) >= 4
     ids = {a["id"] for a in mapped["ambientes"]}
     assert "dormitorio_master" in ids
     assert "sala_comedor" in ids
@@ -154,6 +175,12 @@ def test_map_compacta_fills_huella(tmp_path, monkeypatch):
     assert geom.mostrar_edificacion
     assert geom.area_cubierta_m2 > 20
     assert len(geom.ambientes_cubiertos) >= 4
+    by_a = {a["id"]: _poly_of(a["vertices_m"]) for a in mapped["ambientes"]}
+    assert by_a["dormitorio_master"].area >= 8
+    assert by_a["cocina"].area >= 5
+    if "dormitorio_2" in by_a:
+        assert by_a["dormitorio_master"].area > by_a["dormitorio_2"].area
+    assert all(p.area >= 2.2 for p in by_a.values())
 
 
 def test_map_ele_silhouette(tmp_path, monkeypatch):
@@ -165,7 +192,7 @@ def test_map_ele_silhouette(tmp_path, monkeypatch):
     fr = _sf(bundle)
     t, n = fr["T"], fr["N"]
     vs = rect["vertices"]
-    w, d = 9.0, 6.0
+    w, d = float(rect["ancho_m"]), float(rect["fondo_m"])
     p0 = vs[0]
     def pt(u, v):
         return {
@@ -173,21 +200,69 @@ def test_map_ele_silhouette(tmp_path, monkeypatch):
             "y": p0["y"] + t[1] * u + n[1] * v,
         }
 
+    bar = min(d, max(2.4, d * 0.7))
+    stem_w = min(5.0, w * 0.55)
     huella = {
         "tipo": "ele_der",
-        "vertices": [pt(0, 0), pt(w, 0), pt(w, d), pt(w - 5, d), pt(w - 5, 4), pt(0, 4)],
+        "vertices": (
+            [pt(0, 0), pt(w, 0), pt(w, d), pt(w - stem_w, d), pt(w - stem_w, bar), pt(0, bar)]
+            if d > bar + 1.2
+            else vs
+        ),
         "ancho_m": w,
         "fondo_m": d,
-        "area_m2": w * 4 + 5 * (d - 4),
+        "area_m2": w * bar + stem_w * max(0.0, d - bar) if d > bar + 1.2 else w * d,
         "garaje": None,
     }
     mapped = map_program_from_kickoff(bundle, program=PROGRAM, huella=huella)
-    assert len(mapped["ambientes"]) >= 5
+    assert len(mapped["ambientes"]) >= 4
+    by_a = {a["id"]: _poly_of(a["vertices_m"]) for a in mapped["ambientes"]}
+    assert "dormitorio_master" in by_a
+    assert by_a["dormitorio_master"].area >= 6
+    if "dormitorio_2" in by_a:
+        assert by_a["dormitorio_master"].area > by_a["dormitorio_2"].area
     apply_mapped_to_yaml(mapped, tmp_path / "config" / "arquitectura.yaml", PROGRAM)
     geom = ProjectGeometry(ProjectBundle.load(tmp_path / "config"))
     assert geom.mostrar_edificacion
     assert geom.area_cubierta_m2 > 18
     assert len(geom.ambientes_cubiertos) >= 4
+
+
+def test_layout_typology_compacta_casa_mama():
+    from shapely.geometry import Polygon
+
+    origin = (0.0, 0.0)
+    t_vec, n_vec = (1.0, 0.0), (0.0, 1.0)
+    living = Polygon([(0, 0), (9.5, 0), (9.5, 6.5), (0, 6.5)])
+    packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM, "compacta")
+    by = {s.id: p for s, p in packed}
+    assert "dormitorio_2" in by
+    assert by["dormitorio_master"].area > by["dormitorio_2"].area
+    assert by["dormitorio_master"].area >= 12
+    assert by["cocina"].area >= 7
+    assert _min_side(by["cocina"]) >= 2.2
+    assert _min_side(by["dormitorio_master"]) >= 3.0
+    assert all(p.area >= 2.4 for p in by.values())
+
+
+def test_layout_typology_stem_master_largest():
+    from shapely.geometry import Polygon
+
+    origin = (0.0, 0.0)
+    t_vec, n_vec = (1.0, 0.0), (0.0, 1.0)
+    # Barra 10×4.5 + tallo derecho 5×8
+    living = Polygon([(0, 0), (10, 0), (10, 12.5), (5, 12.5), (5, 4.5), (0, 4.5)])
+    packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM, "ele_der")
+    by = {s.id: p for s, p in packed}
+    assert "dormitorio_master" in by
+    assert "sala_comedor" in by
+    assert "cocina" in by
+    assert by["dormitorio_master"].area > by["dormitorio_2"].area
+    assert by["dormitorio_master"].area >= 14
+    assert by["cocina"].area >= 7
+    assert _min_side(by["cocina"]) >= 2.2
+    assert _min_side(by["dormitorio_master"]) >= 3.2
+    assert all(p.area >= 2.4 for p in by.values())
 
 
 def test_implant_writes_draft_and_a01(tmp_path, monkeypatch):
@@ -201,7 +276,7 @@ def test_implant_writes_draft_and_a01(tmp_path, monkeypatch):
     prog_path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     info = implant_kickoff_to_draft()
     assert info["ok"]
-    assert info["n_ambientes"] >= 5
+    assert info["n_ambientes"] >= 4
     from modules import draft_arquitectura
 
     built = draft_arquitectura.build_draft_a01()
