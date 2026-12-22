@@ -5,13 +5,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from core.geometry import ProjectGeometry  # noqa: E402
 from core.lote_kickoff import local_xy, ring_area, write_terreno_from_gps  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
 
 
 def test_template_yaml_loads():
-    from core.geometry import ProjectGeometry
-
     bundle = ProjectBundle.load(ROOT / "template")
     assert bundle.arquitectura.plano.mostrar_edificacion is False
     assert bundle.terreno.terreno.area_esperada_m2 == 240
@@ -36,12 +35,37 @@ def test_write_terreno(tmp_path, monkeypatch):
         points=pts,
         retiros={"frontal_m": 1.8, "lateral_m": 1.5, "posterior_m": 3.0},
         program={"ciudad": "Portoviejo"},
+        frente_edge=0,
+        frente2_edge=1,
     )
     assert out["n"] == 4
     assert out["area_m2"] > 100
     bundle = ProjectBundle.load(tmp_path / "config")
     assert bundle.terreno.proyecto.nombre == "Lote prueba"
     assert len(bundle.terreno.terreno.vertices_gps) == 4
+    assert bundle.terreno.terreno.frente_desde_id == 1
+    assert bundle.terreno.terreno.frente_hasta_id == 2
+    assert bundle.terreno.terreno.frente2_desde_id == 2
+    geom = ProjectGeometry(bundle)
+    assert geom.zona_edificable.area < geom.lote.area
+    assert geom.zona_edificable.within(geom.lote.buffer(1e-6))
+
+
+def test_setbacks_from_frente_rect():
+    from shapely.geometry import Polygon
+
+    from core.lote_geom import apply_edge_setbacks, setbacks_from_frente
+
+    verts = [(0.0, 0.0), (20.0, 0.0), (20.0, 12.0), (0.0, 12.0)]
+    ids = [1, 2, 3, 4]
+    lote = Polygon(verts)
+    edges = setbacks_from_frente(
+        verts, ids, 1, frontal_m=2.0, lateral_m=1.5, posterior_m=3.0
+    )
+    assert edges[0][2] == 2.0
+    assert edges[2][2] == 3.0
+    zona = apply_edge_setbacks(lote, verts, ids, edges)
+    assert abs(zona.area - 17 * 7) < 0.5
 
 
 def test_local_xy_origin():

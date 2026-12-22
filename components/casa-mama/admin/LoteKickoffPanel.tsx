@@ -10,8 +10,10 @@ import {
   polygonAreaM2,
   toLocalMeters,
 } from '@/lib/casa-mama/geoCoords';
-import { DEFAULT_PROGRAM, type LoteProgram } from '@/lib/casa-mama/loteProgram';
-import { MapPin, Plus, Trash2 } from 'lucide-react';
+import { DEFAULT_PROGRAM, mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
+import { buildSketch, edgeCardinal, edgesAdjacent } from '@/lib/casa-mama/loteSketch';
+import LotePolygonSketch from '@/components/casa-mama/admin/LotePolygonSketch';
+import { ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react';
 
 type Row = { raw: string };
 
@@ -27,6 +29,8 @@ export default function LoteKickoffPanel({
   const [frontal, setFrontal] = useState(1.8);
   const [lateral, setLateral] = useState(1.5);
   const [posterior, setPosterior] = useState(3);
+  const [frente, setFrente] = useState<number | null>(null);
+  const [frente2, setFrente2] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -36,12 +40,19 @@ export default function LoteKickoffPanel({
       if (!r.ok) return;
       const j = (await r.json()) as {
         vertices?: { lat: number; lon: number }[];
-        program?: { program?: LoteProgram };
+        program?: { program?: Partial<LoteProgram> } | null;
+        frente?: { desde_id?: number; hasta_id?: number; desde2_id?: number };
+        retiros?: { frontal_m?: number; lateral_m?: number; posterior_m?: number };
       };
       if (j.vertices?.length) {
         setRows(j.vertices.map((v) => ({ raw: `${v.lat.toFixed(7)}, ${v.lon.toFixed(7)}` })));
       }
-      if (j.program?.program) setProgram({ ...DEFAULT_PROGRAM, ...j.program.program });
+      if (j.program?.program) setProgram(mergeProgram(j.program.program));
+      if (j.frente?.desde_id) setFrente(j.frente.desde_id - 1);
+      if (j.frente?.desde2_id) setFrente2(j.frente.desde2_id - 1);
+      if (j.retiros?.frontal_m != null) setFrontal(j.retiros.frontal_m);
+      if (j.retiros?.lateral_m != null) setLateral(j.retiros.lateral_m);
+      if (j.retiros?.posterior_m != null) setPosterior(j.retiros.posterior_m);
     });
   }, []);
 
@@ -54,12 +65,52 @@ export default function LoteKickoffPanel({
   const edges = edgeLengthsM(xy);
   const okPoly = isValidPolygon(xy);
 
+  const frente2Eff = program.acceso === 'esquinero' ? frente2 : null;
+
+  const sketch = useMemo(
+    () =>
+      buildSketch({
+        xy,
+        frente: okPoly ? frente : null,
+        frente2: okPoly ? frente2Eff : null,
+        frontal,
+        lateral,
+        posterior,
+        program,
+        loteArea: area,
+      }),
+    [xy, frente, frente2Eff, frontal, lateral, posterior, program, area, okPoly],
+  );
+
   const setRow = (i: number, raw: string) => {
     setRows((prev) => prev.map((r, k) => (k === i ? { raw } : r)));
   };
 
+  const selectEdge = (i: number) => {
+    if (!okPoly) return;
+    if (frente === i) {
+      setFrente(null);
+      setFrente2(null);
+      return;
+    }
+    if (frente2 === i) {
+      setFrente2(null);
+      return;
+    }
+    if (program.acceso === 'esquinero' && frente != null && edgesAdjacent(xy.length, frente, i)) {
+      setFrente2(i);
+      return;
+    }
+    setFrente(i);
+    setFrente2(null);
+  };
+
   const save = async (generateDraft: boolean) => {
     if (!okPoly) return;
+    if (generateDraft && frente == null) {
+      setErr('Marque el frente del lote (clic en un lado del polígono).');
+      return;
+    }
     setBusy(true);
     setErr(null);
     setMsg(null);
@@ -70,6 +121,8 @@ export default function LoteKickoffPanel({
         vertices: parsed,
         retiros: { frontal_m: frontal, lateral_m: lateral, posterior_m: posterior },
         program,
+        frente_edge: frente,
+        frente2_edge: frente2Eff,
         generateDraft,
       }),
     });
@@ -83,17 +136,12 @@ export default function LoteKickoffPanel({
     if (generateDraft) onAfterGenerate();
   };
 
-  const pad = 12;
-  const xs = xy.map((p) => p.x);
-  const ys = xy.map((p) => p.y);
-  const minX = Math.min(...xs, 0);
-  const maxX = Math.max(...xs, 1);
-  const minY = Math.min(...ys, 0);
-  const maxY = Math.max(...ys, 1);
-  const w = Math.max(maxX - minX, 1);
-  const h = Math.max(maxY - minY, 1);
-  const vb = `${minX - pad} ${-(maxY + pad)} ${w + pad * 2} ${h + pad * 2}`;
-  const d = xy.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${-p.y}`).join(' ') + (xy.length > 2 ? ' Z' : '');
+  const setP = <K extends keyof LoteProgram>(k: K, v: LoteProgram[K]) =>
+    setProgram((p) => ({ ...p, [k]: v }));
+
+  const cosPct = sketch.cos * 100;
+  const cusPct = sketch.cus * 100;
+  const overCos = program.cosMaxPct != null && cosPct > program.cosMaxPct + 0.2;
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -146,31 +194,73 @@ export default function LoteKickoffPanel({
       </section>
 
       <section className="rounded-xl border border-slate-800 bg-slate-950 p-5">
-        <h3 className="mb-3 text-sm uppercase tracking-wide text-slate-500">Polígono</h3>
-        <svg viewBox={vb} className="h-64 w-full rounded-lg bg-slate-900" aria-label="Vista del lote">
-          {d && (
-            <path d={d} fill="rgba(34,211,238,0.15)" stroke="#22d3ee" strokeWidth={Math.max(w, h) / 80} />
-          )}
-        </svg>
+        <h3 className="mb-1 text-sm uppercase tracking-wide text-slate-500">Polígono y boceto</h3>
+        <p className="mb-3 text-xs text-slate-500">
+          Clic en un lado para marcar el <span className="text-cyan-400">frente</span>
+          {program.acceso === 'esquinero' ? ' (segundo clic en el lado contiguo = calle 2)' : ''}.
+        </p>
+        {okPoly ? (
+          <LotePolygonSketch
+            xy={xy}
+            frente={frente}
+            frente2={frente2Eff}
+            sketch={sketch}
+            onSelectEdge={selectEdge}
+          />
+        ) : (
+          <div className="flex h-80 items-center justify-center rounded-lg bg-slate-900 text-sm text-slate-500">
+            Ingrese al menos 3 vértices válidos
+          </div>
+        )}
         {okPoly && (
-          <ul className="mt-3 space-y-1 text-xs text-slate-400">
-            {edges.map((len, i) => (
-              <li key={i}>
-                Lado {i + 1}→{(i + 1) % edges.length + 1}: {len.toFixed(2)} m
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="mt-3 space-y-1 text-xs text-slate-400">
+              {edges.map((len, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="frente"
+                    checked={frente === i}
+                    onChange={() => {
+                      setFrente(i);
+                      setFrente2(null);
+                    }}
+                    aria-label={`Frente lado ${i + 1}`}
+                  />
+                  <span className={frente === i ? 'text-cyan-300' : frente2Eff === i ? 'text-sky-300' : ''}>
+                    Lado {i + 1}→{(i + 1) % edges.length + 1}: {len.toFixed(2)} m · {edgeCardinal(xy, i)}
+                    {frente === i ? ' · FRENTE' : frente2Eff === i ? ' · CALLE 2' : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {frente != null && (
+              <p className="mt-2 text-xs text-slate-400">
+                Zona edificable {sketch.zonaArea.toFixed(0)} m² · huella {sketch.huellaArea.toFixed(0)} m² · COS{' '}
+                {cosPct.toFixed(0)}% · CUS {cusPct.toFixed(1)}%
+                {!sketch.fits && sketch.huella.length > 0 ? (
+                  <span className="ml-1 text-amber-300">· la huella no cabe cómoda en retiros</span>
+                ) : null}
+                {overCos ? (
+                  <span className="ml-1 text-amber-300">· supera COS máx. {program.cosMaxPct}%</span>
+                ) : null}
+              </p>
+            )}
+            {frente == null && (
+              <p className="mt-2 text-xs text-amber-300">Marque el frente para ver retiros y el boceto.</p>
+            )}
+          </>
         )}
       </section>
 
       {okPoly && (
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-2">
-          <h2 className="mb-4 text-lg font-medium">Programa arquitectónico</h2>
+          <h2 className="mb-4 text-lg font-medium">Programa arquitectónico básico</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Select
               label="Estructura"
               value={program.estructura}
-              onChange={(v) => setProgram((p) => ({ ...p, estructura: v as LoteProgram['estructura'] }))}
+              onChange={(v) => setP('estructura', v as LoteProgram['estructura'])}
               options={[
                 ['hormigon', 'Hormigón armado'],
                 ['metalica', 'Metálica'],
@@ -179,37 +269,31 @@ export default function LoteKickoffPanel({
             <Select
               label="Pisos"
               value={String(program.pisos)}
-              onChange={(v) => setProgram((p) => ({ ...p, pisos: Number(v) }))}
+              onChange={(v) => setP('pisos', Number(v))}
               options={['1', '2', '3', '4'].map((n) => [n, n])}
             />
             <Select
               label="Habitaciones"
               value={String(program.habitaciones)}
-              onChange={(v) => setProgram((p) => ({ ...p, habitaciones: Number(v) }))}
+              onChange={(v) => setP('habitaciones', Number(v))}
               options={['1', '2', '3', '4', '5', '6'].map((n) => [n, n])}
             />
             <Select
               label="Baños"
               value={String(program.banos)}
-              onChange={(v) => setProgram((p) => ({ ...p, banos: Number(v) }))}
+              onChange={(v) => setP('banos', Number(v))}
               options={['1', '2', '3', '4'].map((n) => [n, n])}
             />
-            <label className="block text-sm">
-              <span className="mb-1 block text-[11px] uppercase text-slate-500">m² construcción</span>
-              <input
-                type="number"
-                min={30}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
-                value={program.areaConstruccionM2}
-                onChange={(e) =>
-                  setProgram((p) => ({ ...p, areaConstruccionM2: Number(e.target.value) || 0 }))
-                }
-              />
-            </label>
+            <Num
+              label="m² construcción"
+              value={program.areaConstruccionM2}
+              min={30}
+              onChange={(v) => setP('areaConstruccionM2', v)}
+            />
             <Select
               label="Garaje"
               value={program.garaje}
-              onChange={(v) => setProgram((p) => ({ ...p, garaje: v as LoteProgram['garaje'] }))}
+              onChange={(v) => setP('garaje', v as LoteProgram['garaje'])}
               options={[
                 ['no', 'No'],
                 ['1', '1 vehículo'],
@@ -217,9 +301,19 @@ export default function LoteKickoffPanel({
               ]}
             />
             <Select
+              label="Tipo de garaje"
+              value={program.garajeTipo}
+              onChange={(v) => setP('garajeTipo', v as LoteProgram['garajeTipo'])}
+              options={[
+                ['cubierto', 'Cubierto'],
+                ['abierto', 'Abierto'],
+                ['ninguno', 'Ninguno'],
+              ]}
+            />
+            <Select
               label="Cubierta"
               value={program.cubierta}
-              onChange={(v) => setProgram((p) => ({ ...p, cubierta: v as LoteProgram['cubierta'] }))}
+              onChange={(v) => setP('cubierta', v as LoteProgram['cubierta'])}
               options={[
                 ['metalica', 'Metálica'],
                 ['teja', 'Teja'],
@@ -229,7 +323,7 @@ export default function LoteKickoffPanel({
             <Select
               label="Uso"
               value={program.uso}
-              onChange={(v) => setProgram((p) => ({ ...p, uso: v as LoteProgram['uso'] }))}
+              onChange={(v) => setP('uso', v as LoteProgram['uso'])}
               options={[
                 ['vivienda', 'Vivienda unifamiliar'],
                 ['mixto', 'Mixto'],
@@ -238,16 +332,26 @@ export default function LoteKickoffPanel({
             <Select
               label="Acceso"
               value={program.acceso}
-              onChange={(v) => setProgram((p) => ({ ...p, acceso: v as LoteProgram['acceso'] }))}
+              onChange={(v) => setP('acceso', v as LoteProgram['acceso'])}
               options={[
                 ['una_calle', 'Un frente'],
                 ['esquinero', 'Esquinero'],
               ]}
             />
             <Select
+              label="Pendiente del terreno"
+              value={program.pendiente}
+              onChange={(v) => setP('pendiente', v as LoteProgram['pendiente'])}
+              options={[
+                ['plano', 'Plano'],
+                ['suave', 'Suave'],
+                ['fuerte', 'Fuerte'],
+              ]}
+            />
+            <Select
               label="Estilo"
               value={program.estilo}
-              onChange={(v) => setProgram((p) => ({ ...p, estilo: v as LoteProgram['estilo'] }))}
+              onChange={(v) => setP('estilo', v as LoteProgram['estilo'])}
               options={[
                 ['contemporaneo', 'Contemporáneo'],
                 ['costa', 'Costa / tropical'],
@@ -259,40 +363,196 @@ export default function LoteKickoffPanel({
               <input
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
                 value={program.ciudad}
-                onChange={(e) => setProgram((p) => ({ ...p, ciudad: e.target.value }))}
+                onChange={(e) => setP('ciudad', e.target.value)}
               />
             </label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-[11px] uppercase text-slate-500">Retiro frontal m</span>
-              <input
-                type="number"
-                step="0.1"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
-                value={frontal}
-                onChange={(e) => setFrontal(Number(e.target.value))}
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-[11px] uppercase text-slate-500">Retiro lateral m</span>
-              <input
-                type="number"
-                step="0.1"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
-                value={lateral}
-                onChange={(e) => setLateral(Number(e.target.value))}
-              />
-            </label>
-            <label className="block text-sm">
-              <span className="mb-1 block text-[11px] uppercase text-slate-500">Retiro posterior m</span>
-              <input
-                type="number"
-                step="0.1"
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
-                value={posterior}
-                onChange={(e) => setPosterior(Number(e.target.value))}
-              />
-            </label>
+            <Num label="Retiro frontal m" value={frontal} step={0.1} onChange={setFrontal} />
+            <Num label="Retiro lateral m" value={lateral} step={0.1} onChange={setLateral} />
+            <Num label="Retiro posterior m" value={posterior} step={0.1} onChange={setPosterior} />
           </div>
+
+          <details className="mt-6 rounded-lg border border-slate-800 bg-slate-950/60 p-4">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-slate-200">
+              <ChevronDown className="h-4 w-4 text-slate-500" />
+              Programa arquitectónico avanzado
+            </summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <Select
+                label="Cocina"
+                value={program.cocina}
+                onChange={(v) => setP('cocina', v as LoteProgram['cocina'])}
+                options={[
+                  ['abierta', 'Abierta'],
+                  ['cerrada', 'Cerrada'],
+                ]}
+              />
+              <Select
+                label="Sala / comedor"
+                value={program.salaComedorUnidos ? 'si' : 'no'}
+                onChange={(v) => setP('salaComedorUnidos', v === 'si')}
+                options={[
+                  ['si', 'Integrados'],
+                  ['no', 'Separados'],
+                ]}
+              />
+              <Select
+                label="Dorm. principal con baño"
+                value={program.dormPrincipalEnsuite ? 'si' : 'no'}
+                onChange={(v) => setP('dormPrincipalEnsuite', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Estudio / oficina"
+                value={program.estudio ? 'si' : 'no'}
+                onChange={(v) => setP('estudio', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Lavandería"
+                value={program.lavanderia ? 'si' : 'no'}
+                onChange={(v) => setP('lavanderia', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Patio de servicio"
+                value={program.patioServicio ? 'si' : 'no'}
+                onChange={(v) => setP('patioServicio', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Terraza"
+                value={program.terraza ? 'si' : 'no'}
+                onChange={(v) => setP('terraza', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Piscina"
+                value={program.piscina ? 'si' : 'no'}
+                onChange={(v) => setP('piscina', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Escalera"
+                value={program.escalera}
+                onChange={(v) => setP('escalera', v as LoteProgram['escalera'])}
+                options={[
+                  ['na', 'N/A (1 piso)'],
+                  ['recta', 'Recta'],
+                  ['L', 'En L'],
+                  ['caracol', 'Caracol'],
+                ]}
+              />
+              <Select
+                label="Accesos peatonales / vehiculares"
+                value={program.accesoSeparado ? 'si' : 'no'}
+                onChange={(v) => setP('accesoSeparado', v === 'si')}
+                options={[
+                  ['no', 'Compartido'],
+                  ['si', 'Separados'],
+                ]}
+              />
+              <Select
+                label="Orientación dormitorios"
+                value={program.dormitoriosOrientacion}
+                onChange={(v) => setP('dormitoriosOrientacion', v as LoteProgram['dormitoriosOrientacion'])}
+                options={[
+                  ['indiferente', 'Indiferente'],
+                  ['E', 'Este'],
+                  ['N', 'Norte'],
+                ]}
+              />
+              <Select
+                label="Ventilación cruzada"
+                value={program.ventilacionCruzada ? 'si' : 'no'}
+                onChange={(v) => setP('ventilacionCruzada', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Num
+                label="Altura libre m"
+                value={program.alturaLibreM}
+                step={0.05}
+                onChange={(v) => setP('alturaLibreM', v)}
+              />
+              <Select
+                label="Cisterna"
+                value={program.cisterna ? 'si' : 'no'}
+                onChange={(v) => setP('cisterna', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Tanque elevado"
+                value={program.tanqueElevado ? 'si' : 'no'}
+                onChange={(v) => setP('tanqueElevado', v === 'si')}
+                options={[
+                  ['si', 'Sí'],
+                  ['no', 'No'],
+                ]}
+              />
+              <Select
+                label="Cerramiento al frente"
+                value={program.cerramientoFrente}
+                onChange={(v) => setP('cerramientoFrente', v as LoteProgram['cerramientoFrente'])}
+                options={[
+                  ['reja', 'Reja'],
+                  ['muro', 'Muro'],
+                  ['mixto', 'Mixto'],
+                ]}
+              />
+              <Num
+                label="COS municipal máx. %"
+                value={program.cosMaxPct ?? 0}
+                min={0}
+                onChange={(v) => setP('cosMaxPct', v > 0 ? v : null)}
+              />
+              <Num
+                label="CUS municipal máx."
+                value={program.cusMax ?? 0}
+                min={0}
+                step={0.1}
+                onChange={(v) => setP('cusMax', v > 0 ? v : null)}
+              />
+              <Num
+                label="Altura máx. pisos"
+                value={program.alturaMaxPisos ?? 0}
+                min={0}
+                onChange={(v) => setP('alturaMaxPisos', v > 0 ? v : null)}
+              />
+              <label className="block text-sm sm:col-span-2 lg:col-span-3">
+                <span className="mb-1 block text-[11px] uppercase text-slate-500">Colindantes</span>
+                <input
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+                  placeholder="Ej. norte casa de 1 piso, este lote vacío, oeste vía…"
+                  value={program.colindantes}
+                  onChange={(e) => setP('colindantes', e.target.value)}
+                />
+              </label>
+            </div>
+          </details>
+
           <label className="mt-4 block text-sm">
             <span className="mb-1 block text-[11px] uppercase text-slate-500">
               Indicaciones extra (opcional)
@@ -301,7 +561,7 @@ export default function LoteKickoffPanel({
               className="h-24 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
               placeholder="Ej. patio posterior, cocina abierta, accesibilidad…"
               value={program.notas}
-              onChange={(e) => setProgram((p) => ({ ...p, notas: e.target.value }))}
+              onChange={(e) => setP('notas', e.target.value)}
             />
           </label>
           <div className="mt-4 flex flex-wrap gap-2">
@@ -311,7 +571,7 @@ export default function LoteKickoffPanel({
             <Button
               type="button"
               className="bg-cyan-700 hover:bg-cyan-600"
-              disabled={busy}
+              disabled={busy || frente == null}
               onClick={() => void save(true)}
             >
               {busy ? 'Generando…' : 'Generar primer borrador'}
@@ -350,6 +610,34 @@ function Select({
           </option>
         ))}
       </select>
+    </label>
+  );
+}
+
+function Num({
+  label,
+  value,
+  onChange,
+  min,
+  step,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  step?: number;
+}) {
+  return (
+    <label className="block text-sm">
+      <span className="mb-1 block text-[11px] uppercase text-slate-500">{label}</span>
+      <input
+        type="number"
+        min={min}
+        step={step}
+        className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
     </label>
   );
 }

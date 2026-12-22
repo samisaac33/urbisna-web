@@ -6,7 +6,12 @@ from dataclasses import dataclass, field
 
 from shapely.geometry import Polygon
 
-from core.lote_geom import compute_zona_edificable, fillet_polygon
+from core.lote_geom import (
+    apply_edge_setbacks,
+    compute_zona_edificable,
+    fillet_polygon,
+    setbacks_from_frente,
+)
 from core.schema import Ambiente, ProjectBundle
 
 
@@ -55,10 +60,22 @@ class ProjectGeometry:
                 f"Área de terreno {area_lote:.2f} m² ≠ esperada {expected:.2f} m² (±1 m²)"
             )
 
-        if len(ids) == 4:
+        td = t.terreno
+        if td.frente_desde_id and td.frente_desde_id in ids:
+            edges = setbacks_from_frente(
+                td.vertices_m,
+                ids,
+                td.frente_desde_id,
+                frontal_m=r.sur_frente_m,
+                lateral_m=r.oeste_frente_m,
+                posterior_m=r.norte_posterior_m,
+                frente2_desde_id=td.frente2_desde_id,
+            )
+            self.zona_edificable = apply_edge_setbacks(self.lote, td.vertices_m, ids, edges)
+        elif len(ids) == 4:
             self.zona_edificable = compute_zona_edificable(
                 self.lote,
-                t.terreno.vertices_m,
+                td.vertices_m,
                 ids,
                 posterior_4_3_m=r.norte_posterior_m,
                 este_3_2_m=r.este_colindancia_m,

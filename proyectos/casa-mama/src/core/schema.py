@@ -71,6 +71,10 @@ class TerrenoPoligono(BaseModel):
     area_medida_gps_m2: float | None = None
     area_escritura_m2: float | None = None
     chaflanes: list[ChaflanEsquina] = Field(default_factory=list)
+    frente_desde_id: int | None = None
+    frente_hasta_id: int | None = None
+    frente2_desde_id: int | None = None
+    frente2_hasta_id: int | None = None
 
     @field_validator("vertices_m", mode="before")
     @classmethod

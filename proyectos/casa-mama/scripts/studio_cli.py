@@ -127,11 +127,15 @@ def cmd_lote(args: argparse.Namespace) -> int:
     payload = json.loads(Path(args.json).read_text(encoding="utf-8"))
     verts = payload.get("vertices") or []
     points = [(float(p["lat"]), float(p["lon"])) for p in verts]
+    fe = payload.get("frente_edge")
+    fe2 = payload.get("frente2_edge")
     out = write_terreno_from_gps(
         name=str(payload.get("name") or "Proyecto"),
         points=points,
         retiros=payload.get("retiros") or {},
         program=payload.get("program"),
+        frente_edge=int(fe) if fe is not None else None,
+        frente2_edge=int(fe2) if fe2 is not None else None,
     )
     print(json.dumps(out, ensure_ascii=False))
     return 0

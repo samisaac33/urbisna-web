@@ -35,17 +35,24 @@ export async function POST(request: Request) {
       vertices?: { lat: number; lon: number }[];
       retiros?: { frontal_m: number; lateral_m: number; posterior_m: number };
       program?: LoteProgram;
+      frente_edge?: number | null;
+      frente2_edge?: number | null;
       generateDraft?: boolean;
     };
     const vertices = body.vertices ?? [];
     if (vertices.length < 3) {
       return jsonError('Mínimo 3 vértices con coordenadas válidas', 400);
     }
+    if (body.generateDraft && (body.frente_edge == null || body.frente_edge < 0)) {
+      return jsonError('Marque el frente del lote antes de generar el borrador', 400);
+    }
     const payload = {
       name: body.name ?? 'Proyecto',
       vertices,
       retiros: body.retiros ?? { frontal_m: 1.8, lateral_m: 1.5, posterior_m: 3 },
       program: body.program ?? null,
+      frente_edge: body.frente_edge ?? null,
+      frente2_edge: body.frente2_edge ?? null,
     };
 
     await ensureCasaMamaRuntime();
@@ -69,12 +76,23 @@ export async function POST(request: Request) {
         return Response.json({ ok: true, lote: loteResult, draft: null });
       }
 
+      const n = loteResult.n ?? vertices.length;
+      const fe = payload.frente_edge;
+      const fe2 = payload.frente2_edge;
       const instruction = compileKickoffInstruction({
         name: payload.name,
         areaM2: loteResult.area_m2 ?? 0,
-        n: loteResult.n ?? vertices.length,
+        n,
         program: body.program as LoteProgram,
         retiros: payload.retiros,
+        frente:
+          fe != null
+            ? { desde: fe + 1, hasta: (fe + 1) % n + 1 }
+            : null,
+        frente2:
+          fe2 != null
+            ? { desde: fe2 + 1, hasta: (fe2 + 1) % n + 1 }
+            : null,
       });
       const draft = await runStudioDiscipline({
         discipline: 'arquitectonico',

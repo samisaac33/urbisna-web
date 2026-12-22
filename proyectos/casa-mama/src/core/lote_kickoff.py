@@ -43,12 +43,34 @@ def _cardinal(dx: float, dy: float) -> str:
     return dirs[int((ang + 22.5) // 45) % 8]
 
 
+def _frente_fields(
+    n: int, frente_edge: int | None, frente2_edge: int | None
+) -> dict:
+    out: dict = {
+        "frente_desde_id": None,
+        "frente_hasta_id": None,
+        "frente2_desde_id": None,
+        "frente2_hasta_id": None,
+    }
+    if frente_edge is not None and 0 <= int(frente_edge) < n:
+        i = int(frente_edge)
+        out["frente_desde_id"] = i + 1
+        out["frente_hasta_id"] = (i + 1) % n + 1
+    if frente2_edge is not None and 0 <= int(frente2_edge) < n:
+        i = int(frente2_edge)
+        out["frente2_desde_id"] = i + 1
+        out["frente2_hasta_id"] = (i + 1) % n + 1
+    return out
+
+
 def write_terreno_from_gps(
     *,
     name: str,
     points: list[tuple[float, float]],
     retiros: dict,
     program: dict | None = None,
+    frente_edge: int | None = None,
+    frente2_edge: int | None = None,
 ) -> dict:
     if len(points) < 3:
         raise ValueError("Se necesitan al menos 3 vértices")
@@ -108,13 +130,14 @@ def write_terreno_from_gps(
                 xy[(i_long + 1) % n][0] - xy[i_long][0],
                 xy[(i_long + 1) % n][1] - xy[i_long][1],
             ),
+            **_frente_fields(n, frente_edge, frente2_edge),
         },
         "retiros": {
             "oeste_frente_m": r_lat,
             "sur_frente_m": r_front,
             "este_colindancia_m": r_lat,
             "norte_posterior_m": r_post,
-            "observacion": "Retiros definidos en kickoff de lote.",
+            "observacion": "Retiros definidos en kickoff de lote (frontal al lado marcado).",
         },
         "cerramiento": {
             "perimetro_ml": round(perim, 2),
@@ -140,6 +163,8 @@ def write_terreno_from_gps(
             "program": program,
             "vertexCount": n,
             "area_m2": round(area, 2),
+            "frente_edge": frente_edge,
+            "frente2_edge": frente2_edge,
         }
         (data / "programa.json").write_text(
             json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8"
