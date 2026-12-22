@@ -7,6 +7,8 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+import yaml
+
 from core.geometry import ProjectGeometry
 from core.project_paths import config_dir, data_dir
 from core.schema import ProjectBundle
@@ -76,6 +78,19 @@ def _write_meta(**extra: object) -> None:
     _meta_path().write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _draft_is_seeded(cfg: Path) -> bool:
+    """Hay un borrador con edificación (p. ej. kickoff), no solo plantilla oficial."""
+    arq_path = cfg / "arquitectura.yaml"
+    if not arq_path.is_file():
+        return False
+    with arq_path.open(encoding="utf-8") as f:
+        arq = yaml.safe_load(f) or {}
+    plano = arq.get("plano") or {}
+    if not plano.get("mostrar_edificacion"):
+        return False
+    return len(arq.get("ambientes") or []) >= 2
+
+
 def draft_status() -> dict:
     meta_path = _meta_path()
     draft_cfg = _draft_config()
@@ -93,9 +108,14 @@ def draft_status() -> dict:
 
 
 def apply_draft_payload(payload: dict) -> None:
-    """Cada aplicación parte del config oficial (original intacto hasta promote)."""
-    reset_draft()
-    apply_arquitectura_patch(payload, config_dir=_draft_config())
+    """Aplica IA sobre el borrador activo (kickoff); solo reinicia si no hay planta implantada."""
+    cfg = _draft_config()
+    if not _draft_is_seeded(cfg):
+        reset_draft()
+    else:
+        _draft_root().mkdir(parents=True, exist_ok=True)
+        _draft_out().mkdir(parents=True, exist_ok=True)
+    apply_arquitectura_patch(payload, config_dir=cfg)
     _write_meta(lastApplyOk=True, accion=payload.get("accion"))
 
 
