@@ -9,6 +9,7 @@ import type { PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
 import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
+import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -43,6 +44,8 @@ export async function POST(request: Request) {
   refreshPathConstants();
 
   const projectContextJson = await loadProjectContextJson();
+  const planImage =
+    body.disciplina === 'arquitectonico' ? await loadDraftA01Png() : null;
 
   try {
     const result = await runStudioDiscipline({
@@ -53,6 +56,7 @@ export async function POST(request: Request) {
       projectContextJson,
       refinePayload: body.refinePayload ?? null,
       planSheet: body.planSheet,
+      planImage,
     });
     return Response.json(result);
   } catch (e) {

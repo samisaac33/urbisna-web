@@ -13,6 +13,7 @@ import { withStudioRequest } from '@/lib/casa-mama/withStudioRequest';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
 import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
+import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -44,6 +45,8 @@ export async function POST(request: Request) {
   refreshPathConstants();
 
   const projectContextJson = await loadProjectContextJson();
+  const planImage =
+    body.disciplina === 'arquitectonico' ? await loadDraftA01Png() : null;
 
   try {
     assertCanSpend(0);
@@ -52,6 +55,7 @@ export async function POST(request: Request) {
       userInstruction: body.instruccion.trim(),
       projectContextJson,
       uiProfile: body.perfil,
+      planImage,
     });
     const costUsd = computeCostUsd(result.model, result.usageMetadata);
     assertCanSpend(costUsd);
