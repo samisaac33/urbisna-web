@@ -7,6 +7,7 @@ from pathlib import Path
 
 from core.geometry import ProjectGeometry
 from core.local_frame import arquitectura_local_frame, global_ring_to_local
+from core.project_paths import data_dir
 
 
 def _ring(coords) -> list[list[float]]:
@@ -36,6 +37,14 @@ def generate(
     for key in ("v1", "v2", "v3", "v4", "t_21", "n_21"):
         if key in fr:
             marco_local[key] = [round(float(fr[key][0]), 4), round(float(fr[key][1]), 4)]
+    huella_tipologia = "compacta"
+    meta_path = data_dir() / "programa.json"
+    if meta_path.is_file():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            huella_tipologia = str((meta.get("huella") or {}).get("tipo") or "compacta")
+        except (json.JSONDecodeError, OSError, TypeError):
+            pass
     data = {
         "version": 1,
         "proyecto": {
@@ -72,6 +81,7 @@ def generate(
             "area_cubierta_m2": round(geom.area_cubierta_m2, 2),
             "cos": round(geom.cos, 4),
             "espesor_muro_m": arq.espesor_muro_m,
+            "huella_tipologia": huella_tipologia,
         },
         "lote_aristas": [
             a.model_dump() for a in geom.bundle.terreno.terreno.aristas
