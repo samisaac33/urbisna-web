@@ -14,6 +14,7 @@ FORMATO DE SALIDA:
 - Devuelve ÚNICAMENTE JSON válido según el response_schema de la disciplina activa.
 - No incluyas DXF, Python, markdown ni comentarios fuera del JSON.
 - Coordenadas `vertices_local_m`: x en [0, marco_local.W], y en [0, marco_local.D] (esquina mínima de la huella = 0,0). Los polígonos de ambientes deben **llenar la huella** (unión ≈ área de marco W×D).
+- Si hay imagen A01 adjunta, úsala como verdad visual del borrador (tabiques, pasillo, vanos). No contradigas lo que ves salvo que la instrucción lo pida.
 
 ESQUEMA DISCIPLINA:
 El usuario indicará la disciplina en el mensaje de usuario; adapta claves del JSON a esa disciplina.

@@ -2,11 +2,17 @@ import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import type { DisciplineId, UsageMetadataLike } from '@/lib/casa-mama/costTracker';
+import type { Part } from '@google/genai';
 import {
+  FALLBACK_SUGGESTIONS,
   SCHEMA_INSTRUCTION_REFINE,
+  SCHEMA_INSTRUCTION_SUGGEST,
+  normalizeSuggestions,
   schemaForDiscipline,
   type InstructionRefinePayload,
+  type InstructionSuggestion,
 } from '@/lib/casa-mama/aiSchemas';
+import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
 import { getBundleRoot } from '@/lib/casa-mama/runtime';
 
 export type AiProfileId =
@@ -94,6 +100,7 @@ export function listUiProfiles(): { key: UiProfileKey; label: string }[] {
 
 let cachedPrefix: string | null = null;
 let cachedRefinePrefix: string | null = null;
+let cachedSuggestPrefix: string | null = null;
 
 /** Prefijo compilador de instrucciones (fase A). */
 export function getInstructionRefinePrefix(): string {
@@ -101,6 +108,23 @@ export function getInstructionRefinePrefix(): string {
   const p = path.join(getBundleRoot(), 'config', 'ai_instruction_refine_prefix.md');
   cachedRefinePrefix = fs.readFileSync(p, 'utf-8');
   return cachedRefinePrefix;
+}
+
+export function getInstructionSuggestPrefix(): string {
+  if (cachedSuggestPrefix) return cachedSuggestPrefix;
+  const p = path.join(getBundleRoot(), 'config', 'ai_instruction_suggest_prefix.md');
+  cachedSuggestPrefix = fs.readFileSync(p, 'utf-8');
+  return cachedSuggestPrefix;
+}
+
+function userParts(text: string, image?: DraftPlanImage | null): Part[] {
+  const parts: Part[] = [{ text }];
+  if (image?.data) {
+    parts.push({
+      inlineData: { mimeType: image.mimeType, data: image.data },
+    });
+  }
+  return parts;
 }
 
 /** Prefijo estático idéntico para maximizar caché implícita (95 % descuento). */
@@ -221,6 +245,7 @@ export async function refineUserInstruction(params: {
   userInstruction: string;
   projectContextJson?: string;
   uiProfile?: UiProfileKey;
+  planImage?: DraftPlanImage | null;
 }): Promise<RefineInstructionResult> {
   const useNeon =
     params.uiProfile === 'precision_neon_high' || params.uiProfile === 'tweak_neon_medium';
@@ -247,6 +272,9 @@ export async function refineUserInstruction(params: {
     `DISCIPLINA_ACTIVA: ${params.discipline}`,
     'CONTEXTO_PROYECTO_JSON:',
     params.projectContextJson ?? '{}',
+    params.planImage
+      ? 'A01_PLANTA: imagen PNG adjunta (borrador actual). Úsala para IDs y circulación visibles.'
+      : 'A01_PLANTA: no hay imagen; interpreta solo el JSON.',
     'TEXTO_ADMINISTRADOR:',
     params.userInstruction,
   ].join('\n\n');
@@ -256,7 +284,7 @@ export async function refineUserInstruction(params: {
     contents: [
       {
         role: 'user',
-        parts: [{ text: `${prefix}\n\n---\n\n${userBlock}` }],
+        parts: userParts(`${prefix}\n\n---\n\n${userBlock}`, params.planImage),
       },
     ],
     config: {
@@ -294,6 +322,7 @@ export async function generateDisciplineJson(params: {
   projectContextJson?: string;
   forceNeonPrecision?: boolean;
   refineContextJson?: string;
+  planImage?: DraftPlanImage | null;
 }): Promise<GenerateDisciplineResult> {
   const profile = resolveProfile(
     params.uiProfile,
@@ -346,6 +375,11 @@ export async function generateDisciplineJson(params: {
       'OBLIGATORIO: copia acciones_sugeridas a `operaciones`. Si hay redistribuir_planta / pasillo / circulación: `operaciones: [{tipo:"redistribuir_planta"}]` Y `ambientes` = planta completa (incluir id pasillo) con vertices_local_m que llenen [0,W]×[0,D]. No dejes ambientes vacío. No muevas la huella. Recuento de dormitorios y baños = kickoff_programa / ambientes del contexto.',
     );
   }
+  if (params.planImage) {
+    blocks.push(
+      'A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.',
+    );
+  }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);
   const userBlock = blocks.join('\n\n');
 
@@ -354,7 +388,7 @@ export async function generateDisciplineJson(params: {
     contents: [
       {
         role: 'user',
-        parts: [{ text: `${systemPrefix}\n\n---\n\n${userBlock}` }],
+        parts: userParts(`${systemPrefix}\n\n---\n\n${userBlock}`, params.planImage),
       },
     ],
     config: {
@@ -382,6 +416,70 @@ export async function generateDisciplineJson(params: {
     disciplina: params.discipline,
     json,
     usageMetadata,
+    mock: false,
+  };
+}
+
+export type SuggestInstructionsResult = {
+  model: string;
+  sugerencias: InstructionSuggestion[];
+  usageMetadata: UsageMetadataLike;
+  mock: boolean;
+};
+
+export async function suggestDraftInstructions(params: {
+  discipline: DisciplineId;
+  projectContextJson?: string;
+  planImage?: DraftPlanImage | null;
+}): Promise<SuggestInstructionsResult> {
+  const model = 'gemini-4-hydrogen';
+  if (isMockMode()) {
+    return {
+      model,
+      sugerencias: FALLBACK_SUGGESTIONS,
+      usageMetadata: mockUsage(),
+      mock: true,
+    };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const prefix = getInstructionSuggestPrefix();
+  const userBlock = [
+    `DISCIPLINA_ACTIVA: ${params.discipline}`,
+    'CONTEXTO_BORRADOR_JSON:',
+    params.projectContextJson ?? '{}',
+    params.planImage
+      ? 'A01_PLANTA: PNG adjunto. Prioriza problemas visibles (pasillo, enfiladas, vanos).'
+      : 'A01_PLANTA: sin imagen; usa solo el JSON de ambientes y vanos.',
+  ].join('\n\n');
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [
+      {
+        role: 'user',
+        parts: userParts(`${prefix}\n\n---\n\n${userBlock}`, params.planImage),
+      },
+    ],
+    config: {
+      thinkingConfig: { thinkingLevel: toSdkThinkingLevel('medium') },
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA_INSTRUCTION_SUGGEST,
+    },
+  });
+
+  const text = response.text;
+  if (!text) throw new Error('Gemini no devolvió sugerencias');
+  const parsed = JSON.parse(text) as { sugerencias?: InstructionSuggestion[] };
+  return {
+    model,
+    sugerencias: normalizeSuggestions(parsed.sugerencias),
+    usageMetadata: {
+      promptTokenCount: response.usageMetadata?.promptTokenCount,
+      cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
+      candidatesTokenCount: response.usageMetadata?.candidatesTokenCount,
+      thoughtsTokenCount: response.usageMetadata?.thoughtsTokenCount,
+    },
     mock: false,
   };
 }

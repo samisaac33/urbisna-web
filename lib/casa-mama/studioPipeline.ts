@@ -22,6 +22,7 @@ import {
 } from '@/lib/casa-mama/draftArquitectura';
 import { mergeRefineIntoArchitecturalPayload } from '@/lib/casa-mama/mergeRefinePayload';
 import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
+import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
 import { planSheetToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
@@ -48,6 +49,7 @@ export async function runStudioDiscipline(params: {
   projectContextJson?: string;
   refinePayload?: InstructionRefinePayload | null;
   planSheet?: PlanSheetId;
+  planImage?: DraftPlanImage | null;
 }): Promise<StudioRunResult> {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
@@ -64,6 +66,7 @@ export async function runStudioDiscipline(params: {
       forceNeonPrecision: params.forceNeonPrecision,
       projectContextJson: params.projectContextJson,
       refineContextJson: refineJson,
+      planImage: params.planImage,
   });
 
   const costUsd = computeCostUsd(gen.model, gen.usageMetadata);

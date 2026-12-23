@@ -293,6 +293,74 @@ export type InstructionRefinePayload = {
   acciones_sugeridas: Array<{ tipo: string; ids: string[]; nota?: string }>;
 };
 
+/** 3 instrucciones listas para editar el borrador (Estudio IA). */
+export const SCHEMA_INSTRUCTION_SUGGEST: Schema = {
+  type: Type.OBJECT,
+  required: ['sugerencias'],
+  properties: {
+    sugerencias: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['titulo', 'instruccion', 'enfoque'],
+        properties: {
+          titulo: { type: Type.STRING },
+          instruccion: { type: Type.STRING },
+          enfoque: { type: Type.STRING },
+        },
+      },
+    },
+  },
+};
+
+export type InstructionSuggestion = {
+  titulo: string;
+  instruccion: string;
+  enfoque: string;
+};
+
+export const FALLBACK_SUGGESTIONS: InstructionSuggestion[] = [
+  {
+    titulo: 'Pasillo de circulación',
+    instruccion:
+      'añade pasillo de circulación, no atravieses dormitorios, cocina junto a sala, baño social accesible desde el estar, no cambies la huella ni el recuento',
+    enfoque: 'circulacion',
+  },
+  {
+    titulo: 'Zonas social / privada',
+    instruccion:
+      'separa zona social (sala, cocina) de dormitorios; húmedos agrupados; no cambies la huella ni el recuento de recintos',
+    enfoque: 'programa',
+  },
+  {
+    titulo: 'Puertas al pasillo',
+    instruccion:
+      'puertas de dormitorios abren al pasillo, no a otros dormitorios; baño social desde el estar; no cambies la huella',
+    enfoque: 'vanos',
+  },
+];
+
+export function normalizeSuggestions(
+  raw: InstructionSuggestion[] | undefined | null,
+): InstructionSuggestion[] {
+  const cleaned = (raw ?? [])
+    .map((s) => ({
+      titulo: String(s.titulo ?? '').trim() || 'Sugerencia',
+      instruccion: String(s.instruccion ?? '').trim(),
+      enfoque: String(s.enfoque ?? 'programa').trim() || 'programa',
+    }))
+    .filter((s) => s.instruccion.length > 8)
+    .slice(0, 3);
+  const out = [...cleaned];
+  let i = 0;
+  while (out.length < 3 && i < FALLBACK_SUGGESTIONS.length) {
+    const fb = FALLBACK_SUGGESTIONS[i];
+    if (!out.some((s) => s.instruccion === fb.instruccion)) out.push(fb);
+    i += 1;
+  }
+  return out.slice(0, 3);
+}
+
 export function schemaForDiscipline(d: DisciplineId): Schema | null {
   switch (d) {
     case 'arquitectonico':

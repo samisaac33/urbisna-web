@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
 import type { DisciplineId } from '@/lib/casa-mama/costTracker';
-import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
+import type {
+  InstructionRefinePayload,
+  InstructionSuggestion,
+} from '@/lib/casa-mama/aiSchemas';
 import {
   PLAN_SHEET_OPTIONS,
   defaultPlanSheetForDiscipline,
@@ -58,6 +61,11 @@ export default function EstudioIaPanel({
   );
   const [appliedJson, setAppliedJson] = useState<string | null>(null);
   const [showJson, setShowJson] = useState(false);
+  const [sugerencias, setSugerencias] = useState<InstructionSuggestion[]>([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
+  const [omitSuggest, setOmitSuggest] = useState(false);
+  const [vistoA01, setVistoA01] = useState(false);
 
   const clearRefine = () => {
     setInstruccionCompilada(null);
@@ -66,11 +74,41 @@ export default function EstudioIaPanel({
     setRefinePayload(null);
   };
 
+  const loadSugerencias = useCallback(async () => {
+    if (disciplina !== 'arquitectonico') return;
+    setSuggestLoading(true);
+    setSuggestError(null);
+    try {
+      const r = await adminFetch('/api/admin/casa-mama/ai/suggest', {
+        method: 'POST',
+        body: JSON.stringify({ disciplina }),
+      });
+      const j = await r.json();
+      if (!r.ok) {
+        throw new Error(j.error ?? 'No se pudieron sugerir instrucciones');
+      }
+      setSugerencias((j.sugerencias as InstructionSuggestion[]) ?? []);
+      setVistoA01(Boolean(j.vistoA01));
+      setOmitSuggest(false);
+    } catch (e) {
+      setSuggestError(e instanceof Error ? e.message : 'Error al sugerir');
+    } finally {
+      setSuggestLoading(false);
+    }
+  }, [disciplina]);
+
   useEffect(() => {
     setPlanSheet(defaultPlanSheetForDiscipline(disciplina));
     clearRefine();
     setAppliedJson(null);
-  }, [disciplina]);
+    setSugerencias([]);
+    setOmitSuggest(false);
+    setVistoA01(false);
+    setSuggestError(null);
+    if (disciplina === 'arquitectonico') {
+      void loadSugerencias();
+    }
+  }, [disciplina, loadSugerencias]);
 
   const loadSnapshots = useCallback(async () => {
     const r = await adminFetch('/api/admin/casa-mama/snapshots');
@@ -162,6 +200,7 @@ export default function EstudioIaPanel({
       }
       clearRefine();
       loadSnapshots();
+      if (disciplina === 'arquitectonico') void loadSugerencias();
       onSuccess?.();
     } catch (e) {
       setLoading(false);
@@ -194,6 +233,81 @@ export default function EstudioIaPanel({
         <Bot className="h-4 w-4" />
         Estudio IA — {disciplina}
       </h3>
+
+      {disciplina === 'arquitectonico' && (
+        <div className="mb-3 rounded-lg border border-slate-800 bg-slate-950/50 p-2">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Sugerencias
+              {vistoA01 ? (
+                <span className="ml-1 font-normal normal-case text-cyan-400/80">
+                  · Gemini ve el A01
+                </span>
+              ) : (
+                <span className="ml-1 font-normal normal-case text-slate-600">
+                  · sin lámina A01
+                </span>
+              )}
+            </p>
+            <div className="flex shrink-0 gap-2">
+              <button
+                type="button"
+                className="text-[10px] text-cyan-400 hover:underline disabled:text-slate-600"
+                disabled={suggestLoading}
+                onClick={() => void loadSugerencias()}
+              >
+                Regenerar
+              </button>
+              <button
+                type="button"
+                className="text-[10px] text-slate-500 hover:underline"
+                onClick={() => setOmitSuggest(true)}
+              >
+                Omitir
+              </button>
+            </div>
+          </div>
+          {omitSuggest ? (
+            <p className="text-[11px] text-slate-500">
+              Escribí tu instrucción abajo.{' '}
+              <button
+                type="button"
+                className="text-cyan-400 hover:underline"
+                onClick={() => setOmitSuggest(false)}
+              >
+                Mostrar sugerencias
+              </button>
+            </p>
+          ) : suggestLoading && sugerencias.length === 0 ? (
+            <p className="flex items-center gap-1 text-[11px] text-slate-500">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Analizando borrador…
+            </p>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              {sugerencias.map((s) => (
+                <button
+                  key={s.enfoque + s.titulo}
+                  type="button"
+                  className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1.5 text-left text-xs text-slate-200 hover:border-cyan-700 hover:bg-slate-800"
+                  onClick={() => {
+                    setInstruccion(s.instruccion);
+                    clearRefine();
+                  }}
+                >
+                  <span className="block font-medium text-cyan-200">{s.titulo}</span>
+                  <span className="block text-[11px] leading-snug text-slate-400">
+                    {s.instruccion}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {suggestError && !omitSuggest && (
+            <p className="mt-1 text-[10px] text-amber-200/90">{suggestError}</p>
+          )}
+        </div>
+      )}
 
       <label className="mb-1 block text-[11px] uppercase tracking-wide text-slate-500">
         Instrucción (español)
