@@ -63,6 +63,35 @@ def _as_poly(geom) -> Polygon | None:
     return None
 
 
+def _poly_pieces(geom, min_area: float = 0.35) -> list[Polygon]:
+    if geom is None or geom.is_empty:
+        return []
+    if geom.geom_type == "Polygon":
+        return [geom] if geom.area >= min_area else []
+    out: list[Polygon] = []
+    for g in getattr(geom, "geoms", []):
+        out.extend(_poly_pieces(g, min_area))
+    return out
+
+
+def _merge_poly(a: Polygon, b: Polygon) -> Polygon | None:
+    """Une dos polígonos; si no se tocan, cierra el hueco con un buffer mínimo."""
+    u = unary_union([a, b])
+    if u.geom_type == "Polygon" and not u.is_empty and u.area > 0.4:
+        return u
+    joined = unary_union([a.buffer(0.05, join_style=2), b.buffer(0.05, join_style=2)])
+    joined = joined.buffer(-0.05, join_style=2)
+    got = _as_poly(joined)
+    if got is not None:
+        return got
+    return _as_poly(u)
+
+
+def _bed_cols(width_m: float) -> int:
+    """Columnas de dormitorio que caben de verdad (8.80 m → 2, no 3)."""
+    return max(1, int((float(width_m) + 1e-6) // MIN_BED))
+
+
 def _xy_of(verts: list) -> list[tuple[float, float]]:
     out: list[tuple[float, float]] = []
     for p in verts:
@@ -182,7 +211,7 @@ def _place(
     t,
     n,
 ) -> tuple[RoomSpec, Polygon] | None:
-    if tw < 1.35 or dn < 1.35:
+    if tw < 1.22 or dn < 1.22:
         return None
     raw = _rect_poly(t0, n0, tw, dn, origin, t, n).intersection(living)
     got = _as_poly(raw)
@@ -266,7 +295,9 @@ def _zones(poly: Polygon, origin, tvec, nvec, tipo: str) -> dict:
         bar_d = D
     else:
         stem_d = D - bar_d
-        if stem_d < 3.3 or bar_d < 3.0:
+        # Un ala corta sigue siendo L: no colapsar a compacta (eso deja el tallo vacío).
+        min_stem = 2.4 if tipo in ("ele_izq", "ele_der", "patio", "ce") else 3.3
+        if stem_d < min_stem or bar_d < 2.8:
             bar_d = D
 
     back = _band_t_span(poly, origin, tvec, nvec, n1 - 0.55, n1, t0, t1)
@@ -386,7 +417,11 @@ def _spread_row(items: list[tuple[RoomSpec, float]], W: float) -> list[tuple[Roo
         return items
     if total > W + 0.08:
         scale = W / total
-        return [(s, max(1.38, w * scale)) for s, w in items]
+        return [(s, w * scale) for s, w in items]
+    if len(items) == 1:
+        # Un solo húmedo no se estira a todo el frente; el residual va al pasillo.
+        spec, w = items[0]
+        return [(spec, min(W, max(w, 1.70)))]
     extra = (W - total) / len(items)
     return [(s, w + extra) for s, w in items]
 
@@ -411,6 +446,25 @@ def _wrap_wet(queue: list[RoomSpec], W: float) -> list[list[tuple[RoomSpec, floa
     return rows
 
 
+def _force_wet_rows(
+    queue: list[RoomSpec], W: float, n_rows: int
+) -> list[list[tuple[RoomSpec, float]]]:
+    """Reparte húmedos en N crujías aunque el ancho preferido pida más filas."""
+    if not queue:
+        return []
+    n_rows = max(1, min(int(n_rows), len(queue)))
+    base, extra = divmod(len(queue), n_rows)
+    rows: list[list[tuple[RoomSpec, float]]] = []
+    i = 0
+    for r in range(n_rows):
+        take = base + (1 if r < extra else 0)
+        chunk = queue[i : i + take]
+        i += take
+        items = [(s, min(W, WET_W.get(s.id, 1.55))) for s in chunk]
+        rows.append(_spread_row(items, W))
+    return rows
+
+
 def _layout_wet_block(
     t0: float,
     n0: float,
@@ -427,24 +481,22 @@ def _layout_wet_block(
     queue = _wet_queue(rooms)
     if not queue or W < 1.38:
         return [], 0.0
-    max_rows = 8
-    if max_d is not None:
-        max_rows = max(1, int((max_d + 0.05) / WET_ROW_D))
-    rows: list[list[tuple[RoomSpec, float]]] = []
-    for nkeep in range(len(queue), 0, -1):
-        cand = _wrap_wet(queue[:nkeep], W)
-        if len(cand) <= max_rows:
-            rows = cand
-            break
-    if not rows:
-        rows = _wrap_wet(queue[:1], W)[:max_rows]
+    min_w = 1.45
+    per = max(1, int((W + 1e-6) / min_w))
+    need_rows = math.ceil(len(queue) / per)
+    pref = _wrap_wet(queue, W)
+    pref_ok = bool(pref) and all(w + 1e-6 >= min_w for row in pref for _, w in row)
+    if pref_ok and (max_d is None or len(pref) * 1.55 <= max_d + 0.08):
+        rows = pref
+    else:
+        rows = _force_wet_rows(queue, W, need_rows)
     out: list[tuple[RoomSpec, Polygon]] = []
     cursor_n = n0
     row_d = WET_ROW_D
     if max_d is not None and rows:
-        row_d = min(WET_ROW_D, max(1.70, max_d / len(rows)))
+        row_d = min(WET_ROW_D, max(1.50, max_d / len(rows)))
     for row in rows:
-        if max_d is not None and cursor_n + 1.35 > n0 + max_d + 0.05:
+        if max_d is not None and cursor_n + 1.20 > n0 + max_d + 0.05:
             break
         cursor_t = t0
         for spec, w in row:
@@ -473,61 +525,45 @@ def _pack_private(
         return out
     master = next((r for r in beds if r.id == "dormitorio_master"), beds[0])
     extras = [r for r in beds if r.id != master.id]
-    cols = max(1, int((W + 0.05) // MIN_BED))
-    master_d = min(MAX_CRUJIA, max(MIN_MASTER, W / MAX_ASPECT))
-    extra_rows = math.ceil(len(extras) / cols) if extras else 0
-    need_ex = extra_rows * MIN_BED if extras else 0.0
-    if extras and master_d + need_ex > D:
-        master_d = max(2.90, D - need_ex)
-    remain = D - master_d if extras else 0.0
-    cursor = n0
-    placed_ids: set[str] = set()
-    if extras and remain >= 2.80:
-        n_ex = len(extras)
-        rows_n = math.ceil(n_ex / cols)
-        row_d = min(MAX_CRUJIA, max(2.80, remain / rows_n))
-        if row_d * rows_n > remain + 0.05:
-            row_d = remain / rows_n
-        idx = 0
-        for _ in range(rows_n):
-            left = n_ex - idx
-            n_in = min(cols, left)
-            while n_in > 1 and W / n_in < MIN_BED:
-                n_in -= 1
-            bw = W / max(n_in, 1)
-            for i in range(n_in):
-                spec = extras[idx]
-                placed = _place(spec, t0 + i * bw, cursor, bw, row_d, living, origin, t, n)
-                if placed and placed[1].area >= 7.2:
-                    out.append(placed)
-                    placed_ids.add(spec.id)
-                idx += 1
-            cursor += row_d
-            if idx >= n_ex:
-                break
-        master_n = cursor
-        master_d = n0 + D - cursor
-        if D >= MIN_MASTER and master_d < MIN_MASTER:
-            master_d = MIN_MASTER
-            master_n = n0 + D - master_d
-    else:
-        master_n = n0
-        master_d = D
+    cols = _bed_cols(W)
+    if not extras:
+        placed = _place(master, t0, n0, W, D, living, origin, t, n)
+        if placed:
+            out.append(placed)
+        return out
 
+    n_ex = len(extras)
+    n_rows = math.ceil(n_ex / cols)
+    want_row = 2.90 if D + 1e-6 >= MIN_MASTER + n_rows * 2.90 else 2.55
+    master_d = min(MAX_CRUJIA, max(3.25, D - n_rows * want_row))
+    if master_d > D - n_rows * 1.70:
+        master_d = max(2.60, D - n_rows * 1.70)
+    extra_d = max(0.0, D - master_d)
+    row_d = extra_d / n_rows if n_rows else 0.0
+    if row_d > 0 and master_d + 1e-6 < row_d + 0.15 and D >= 2.60 + n_rows * 1.70:
+        master_d = min(D - n_rows * 1.70, row_d + 0.20)
+        extra_d = max(0.0, D - master_d)
+        row_d = extra_d / n_rows if n_rows else 0.0
+    cursor = n0
+    idx = 0
+    for _ in range(n_rows):
+        left = n_ex - idx
+        n_in = min(cols, left)
+        while n_in > 1 and W / n_in < 2.70:
+            n_in -= 1
+        bw = W / max(n_in, 1)
+        for i in range(n_in):
+            spec = extras[idx]
+            placed = _place(spec, t0 + i * bw, cursor, bw, row_d, living, origin, t, n)
+            if placed:
+                out.append(placed)
+            idx += 1
+        cursor += row_d
+    master_n = cursor
+    master_d = max(0.0, n0 + D - cursor)
     mw = W
     if master_d >= 2.7 and mw / master_d > MAX_ASPECT:
         mw = min(W, MAX_ASPECT * master_d)
-    leftover_w = W - mw
-    unplaced = [e for e in extras if e.id not in placed_ids]
-    if unplaced and leftover_w >= MIN_BED and master_d >= 2.80:
-        spec = unplaced[0]
-        placed = _place(spec, t0 + mw, master_n, leftover_w, master_d, living, origin, t, n)
-        if placed and placed[1].area >= 7.2:
-            out.append(placed)
-        else:
-            mw = W
-    else:
-        mw = W
     placed = _place(master, t0, master_n, mw, max(master_d, 2.6), living, origin, t, n)
     if placed:
         out.append(placed)
@@ -670,32 +706,34 @@ def _layout_compacta(
     t0, n0, W, D = z["t0"], z["n0"], z["W"], z["D"]
     beds = _bed_specs(rooms)
     extras = [b for b in beds if b.id != "dormitorio_master"]
-    cols = max(1, int((W + 0.05) // MIN_BED))
+    cols = _bed_cols(W)
     extra_rows = math.ceil(len(extras) / cols) if extras else 0
-    priv_min = MIN_MASTER + extra_rows * MIN_BED
+    pas_need = PASILLO_WIDTH if len(beds) >= 2 else 0.0
+    priv_min = (MIN_MASTER if beds else 0.0) + extra_rows * 2.70
     social_d = min(4.40, max(3.20, D * 0.24))
-    wet_est = WET_ROW_D
-    deep = D + 0.2 >= social_d + wet_est + priv_min
-
+    wet_q = _wet_queue(rooms)
+    wet_rows = len(_wrap_wet(wet_q, W)) if wet_q else 0
+    wet_est = max(WET_ROW_D, wet_rows * 1.70) if wet_q else 0.0
+    deep = D + 0.15 >= 3.05 + (1.70 if wet_q else 0.0) + pas_need + priv_min
     if deep:
-        while social_d + wet_est + PASILLO_WIDTH + priv_min > D + 0.2 and social_d > 3.20:
-            social_d -= 0.12
+        while social_d > 3.05 and social_d + wet_est + pas_need + priv_min > D + 0.05:
+            social_d = max(3.05, social_d - 0.10)
+        max_wet = max(1.70, D - social_d - pas_need - priv_min) if wet_q else 0.0
         out = _layout_front_social(
             t0, n0, W, social_d, rooms, living, origin, t, n, include_master=False
         )
         cursor = n0 + social_d
-        max_wet = max(1.70, (n0 + D) - cursor - MIN_MASTER - PASILLO_WIDTH * 0.85)
         wet, wet_d = _layout_wet_block(
-            t0, cursor, W, rooms, living, origin, t, n, max_d=max_wet
+            t0, cursor, W, rooms, living, origin, t, n, max_d=max_wet or None
         )
         out.extend(wet)
         cursor += wet_d
         remain = n0 + D - cursor
         pasillo_d = 0.0
-        if remain >= priv_min + 0.88:
+        if len(beds) >= 2 and remain >= 0.85 + MIN_MASTER:
             pasillo_d = min(1.05, max(PASILLO_WIDTH, remain * 0.07))
             if remain - pasillo_d < priv_min:
-                pasillo_d = max(0.0, remain - priv_min)
+                pasillo_d = max(0.85, remain - priv_min)
         if pasillo_d >= 0.85:
             pas = _as_poly(
                 _rect_poly(t0, cursor, W, pasillo_d, origin, t, n).intersection(living)
@@ -768,20 +806,26 @@ def _layout_stem(
         return []
     wet_rooms = [r for r in rooms if r.wet and r.id not in used]
     beds = [r for r in rooms if r.tipo == "habitacion" and r.id not in used]
-    if D < 3.2 or not beds:
+    if D < 2.55 or not beds:
         wet, _ = _layout_wet_block(t0, n0, W, wet_rooms, stem, origin, t, n, max_d=D)
         used.update(s.id for s, _ in wet)
         return wet
 
     extras = [b for b in beds if b.id != "dormitorio_master"]
-    cols = max(1, int((W + 0.05) // MIN_BED))
+    cols = _bed_cols(W)
     extra_rows = math.ceil(len(extras) / cols) if extras else 0
-    priv_min = MIN_MASTER + extra_rows * MIN_BED
-    hall_d = (
-        min(1.05, max(PASILLO_WIDTH, W * 0.11))
-        if D >= 7.5 and D - priv_min - WET_ROW_D >= 2.2
-        else 0.0
-    )
+    priv_floor = 2.70 + extra_rows * 2.55
+    priv_min = MIN_MASTER + extra_rows * (2.90 if D >= 9.0 else 2.70)
+    per_wet = max(1, int((W + 1e-6) / 1.45))
+    wet_rows = math.ceil(len(wet_rooms) / per_wet) if wet_rooms else 0
+    wet_need = wet_rows * 1.60
+    hall_d = 0.0
+    if (
+        len(beds) >= 2
+        and D >= 6.0
+        and D - 0.90 - wet_need >= priv_min - 0.05
+    ):
+        hall_d = min(1.05, max(0.90, PASILLO_WIDTH))
     out: list[tuple[RoomSpec, Polygon]] = []
     cursor = n0
     if hall_d >= 0.85:
@@ -789,7 +833,10 @@ def _layout_stem(
         if pas is not None and pas.area >= 0.65:
             out.append((RoomSpec("pasillo", "Pasillo", "servicio", pas.area), pas))
             cursor = n0 + hall_d
-    max_wet = max(1.70, D - (cursor - n0) - priv_min)
+    remain_stem = D - (cursor - n0)
+    max_wet = max(wet_need, 1.55, remain_stem - priv_min)
+    if remain_stem - max_wet < priv_floor:
+        max_wet = max(1.55, remain_stem - priv_floor)
     wet, wet_d = _layout_wet_block(
         t0, cursor, W, wet_rooms, stem, origin, t, n, max_d=max_wet
     )
@@ -895,7 +942,11 @@ def layout_typology(
 
 
 def _absorb_leftover(
-    huella: Polygon, parts: list[tuple[RoomSpec, Polygon]]
+    huella: Polygon,
+    parts: list[tuple[RoomSpec, Polygon]],
+    origin: tuple[float, float] | None = None,
+    t: tuple[float, float] | None = None,
+    n: tuple[float, float] | None = None,
 ) -> list[tuple[RoomSpec, Polygon]]:
     if not parts:
         return parts
@@ -903,28 +954,40 @@ def _absorb_leftover(
     leftover = huella.difference(occupied.buffer(0.008)).buffer(0)
     if leftover.is_empty:
         return parts
-    pieces: list[Polygon] = []
-    if leftover.geom_type == "Polygon":
-        if leftover.area > 0.35:
-            pieces = [leftover]
-    else:
-        pieces = [g for g in leftover.geoms if g.geom_type == "Polygon" and g.area > 0.35]
+    pieces = _poly_pieces(leftover, 0.35)
     out = list(parts)
-    prefer = next(
-        (i for i, (s, _) in enumerate(out) if s.id.lower() in PASILLO_IDS),
-        None,
-    )
-    if prefer is None:
-        prefer = next(
-            (i for i, (s, _) in enumerate(out) if s.id in ("sala_comedor", "sala")),
-            0,
-        )
     for piece in pieces:
-        spec, poly = out[prefer]
-        merged = unary_union([poly, piece])
-        got = _as_poly(merged)
+        best_i = 0
+        best_score = -1e18
+        pn0 = pn1 = None
+        if origin is not None and t is not None and n is not None:
+            try:
+                _pt0, _pt1, pn0, pn1 = _bbox_tn(piece, origin, t, n)
+            except Exception:
+                pn0 = pn1 = None
+        for i, (spec, poly) in enumerate(out):
+            try:
+                contact = float(poly.boundary.intersection(piece.buffer(0.05)).length)
+            except Exception:
+                contact = 0.0
+            n_ov = 0.0
+            if pn0 is not None and origin is not None and t is not None and n is not None:
+                try:
+                    _rt0, _rt1, rn0, rn1 = _bbox_tn(poly, origin, t, n)
+                    n_ov = max(0.0, min(pn1, rn1) - max(pn0, rn0))
+                except Exception:
+                    n_ov = 0.0
+            sid = str(spec.id or "").lower()
+            score = contact * 8.0 + n_ov * 3.0 - poly.distance(piece)
+            if sid in PASILLO_IDS and n_ov < 0.35:
+                score -= 6.0
+            if score > best_score:
+                best_score = score
+                best_i = i
+        spec, poly = out[best_i]
+        got = _merge_poly(poly, piece)
         if got is not None:
-            out[prefer] = (spec, got)
+            out[best_i] = (spec, got)
     return out
 
 
@@ -992,7 +1055,13 @@ def carve_pasillo_lateral(
     n_beds = 0
     for spec, poly in packed:
         cut = _as_poly(poly.difference(corridor.buffer(0.012)))
-        min_a = 2.4 if str(spec.id or "").startswith("dormitorio") else 0.8
+        sid = str(spec.id or "")
+        if sid.startswith("dormitorio"):
+            min_a = 7.2
+        elif sid.startswith("bano") or sid in {"vestidor", "lavanderia"}:
+            min_a = 2.4
+        else:
+            min_a = 0.8
         if cut is None or cut.area < min_a:
             return None
         new_packed.append((spec, cut))
@@ -1000,6 +1069,56 @@ def carve_pasillo_lateral(
             n_beds += 1
     if n_beds < len(beds):
         return None
+    new_packed.append(
+        (RoomSpec("pasillo", "Pasillo", "servicio", corridor.area), corridor)
+    )
+    return new_packed
+
+
+def carve_pasillo_banda(
+    packed: list[tuple[RoomSpec, Polygon]],
+    huella: Polygon,
+    origin: tuple[float, float],
+    t: tuple[float, float],
+    n: tuple[float, float],
+) -> list[tuple[RoomSpec, Polygon]] | None:
+    """Franja horizontal delante de los dormitorios cuando el lateral no cabe."""
+    if _has_pasillo(packed) or len(packed) < 3:
+        return None
+    beds = [
+        p
+        for s, p in packed
+        if s.tipo == "habitacion" or str(s.id or "").startswith("dormitorio")
+    ]
+    if len(beds) < 2:
+        return None
+    ht0, ht1, hn0, hn1 = _bbox_tn(huella, origin, t, n)
+    bt0, bt1, bn0, bn1 = _bbox_tn(unary_union(beds), origin, t, n)
+    width = min(1.05, max(0.90, PASILLO_WIDTH))
+    n_hi = bn0
+    n_lo = n_hi - width
+    if n_lo < hn0 + 1.2:
+        return None
+    corridor = _as_poly(
+        _rect_poly(bt0, n_lo, max(bt1 - bt0, 1.2), width, origin, t, n).intersection(huella)
+    )
+    if corridor is None or corridor.area < 1.6:
+        return None
+    new_packed: list[tuple[RoomSpec, Polygon]] = []
+    for spec, poly in packed:
+        cut = _as_poly(poly.difference(corridor.buffer(0.012)))
+        sid = str(spec.id or "")
+        if cut is None:
+            if poly.intersection(corridor).area > 0.6 * poly.area:
+                continue
+            return None
+        if sid.startswith("dormitorio") and cut.area < 7.2:
+            return None
+        if (sid.startswith("bano") or sid in {"vestidor", "lavanderia"}) and cut.area < 2.4:
+            return None
+        if cut.area < 0.8:
+            return None
+        new_packed.append((spec, cut))
     new_packed.append(
         (RoomSpec("pasillo", "Pasillo", "servicio", corridor.area), corridor)
     )
@@ -1022,12 +1141,11 @@ def ensure_pasillo(
     )
     if n_beds < 2:
         return packed
-    _, _, hn0, hn1 = _bbox_tn(huella, origin, t, n)
-    depth = hn1 - hn0
-    if n_beds < 3 and depth < 9.0:
-        return packed
     carved = carve_pasillo_lateral(packed, huella, origin, t, n)
-    return carved if carved is not None else packed
+    if carved is not None:
+        return carved
+    banded = carve_pasillo_banda(packed, huella, origin, t, n)
+    return banded if banded is not None else packed
 
 
 def _vano(
@@ -1340,7 +1458,9 @@ def map_program_from_kickoff(
             t=t,
             n=n,
         )
-        packed = _absorb_leftover(huella_poly if cubierto else living, packed)
+        packed = _absorb_leftover(
+            huella_poly if cubierto else living, packed, origin, t, n
+        )
         packed = _subtract_overlaps(packed)
 
     ambientes = []
@@ -1358,6 +1478,19 @@ def map_program_from_kickoff(
     min_amb = 1 if packing == "shell" else 2
     if len(ambientes) < min_amb:
         raise ValueError("No se pudo partir la huella en ambientes")
+    if packing != "shell":
+        ids = {str(a["id"]) for a in ambientes}
+        need_hab = max(1, int(program.get("habitaciones") or 1))
+        need_ban = max(1, int(program.get("banos") or 1))
+        beds = [i for i in ids if i.startswith("dormitorio")]
+        baths = [i for i in ids if i.startswith("bano")]
+        if len(beds) < need_hab or len(baths) < need_ban:
+            raise ValueError(
+                f"El packing no implantó el programa: {len(beds)}/{need_hab} dorm. "
+                f"y {len(baths)}/{need_ban} baños."
+            )
+        if need_hab >= 2 and "pasillo" not in ids:
+            raise ValueError("El packing no implantó pasillo para ≥ 2 dormitorios.")
 
     areas_exteriores: list[dict] = []
     if garage_poly is not None and not cubierto:
@@ -1539,8 +1672,8 @@ def apply_mapped_to_yaml(mapped: dict, arq_path: Path, program: dict | None = No
 def implant_kickoff_to_draft(packing: str = "rooms") -> dict:
     """Copia config oficial → borrador y escribe el implante del kickoff.
 
-    packing=shell: huella vacía (un volumen) para que Neon dibuje tabiques.
-    packing=rooms: motor determinista (fallback).
+    packing=shell: huella vacía (solo para pruebas).
+    packing=rooms: planta base completa del programa (por defecto).
     """
     from core.project_paths import data_dir
     from modules import draft_arquitectura

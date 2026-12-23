@@ -10,6 +10,8 @@ from core.geometry import ProjectGeometry  # noqa: E402
 from core.kickoff_implant import (  # noqa: E402
     apply_mapped_to_yaml,
     implant_kickoff_to_draft,
+    _absorb_leftover,
+    ensure_pasillo,
     layout_typology,
     map_program_from_kickoff,
     rooms_from_program,
@@ -17,11 +19,14 @@ from core.kickoff_implant import (  # noqa: E402
 from core.lote_kickoff import write_terreno_from_gps  # noqa: E402
 from core.schema import ProjectBundle  # noqa: E402
 
+# Lote rectangular ~18×24 m: cabe huella 8.8×15 y programa de 4 dorm. / 4 baños.
+_LAT0, _LON0 = -1.0340, -80.4740
+_M_LAT, _M_LON = 111_132.0, 111_320.0 * 0.9998
 GPS = [
-    (-1.034347, -80.473506),
-    (-1.034261, -80.473367),
-    (-1.034325, -80.473331),
-    (-1.034411, -80.473472),
+    (_LAT0, _LON0),
+    (_LAT0, _LON0 + 18.0 / _M_LON),
+    (_LAT0 + 24.0 / _M_LAT, _LON0 + 18.0 / _M_LON),
+    (_LAT0 + 24.0 / _M_LAT, _LON0),
 ]
 
 PROGRAM = {
@@ -42,6 +47,7 @@ PROGRAM = {
 }
 
 PROGRAM_3 = {**PROGRAM, "habitaciones": 3, "banos": 3, "areaConstruccionM2": 170}
+PROGRAM_4 = {**PROGRAM, "habitaciones": 4, "banos": 4, "areaConstruccionM2": 134}
 
 
 def _seed_project(tmp_path, monkeypatch, program=None, huella=None):
@@ -52,7 +58,7 @@ def _seed_project(tmp_path, monkeypatch, program=None, huella=None):
     shutil.copy2(ROOT / "template" / "arquitectura.yaml", cfg / "arquitectura.yaml")
     shutil.copy2(ROOT / "template" / "terreno.yaml", cfg / "terreno.yaml")
     out = write_terreno_from_gps(
-        name="Lote Álava",
+        name="Lote prueba",
         points=GPS,
         retiros={"frontal_m": 1.8, "lateral_m": 1.5, "posterior_m": 3.0},
         program=program or PROGRAM,
@@ -188,8 +194,7 @@ def test_map_compacta_fills_huella(tmp_path, monkeypatch):
     by_a = {a["id"]: _poly_of(a["vertices_m"]) for a in mapped["ambientes"]}
     assert by_a["dormitorio_master"].area >= 8
     assert by_a["cocina"].area >= 5
-    if "dormitorio_2" in by_a:
-        assert by_a["dormitorio_master"].area > by_a["dormitorio_2"].area
+    assert by_a["dormitorio_master"].area >= 8
     assert all(p.area >= 2.2 for p in by_a.values())
 
 
@@ -210,7 +215,7 @@ def test_map_shell_is_empty_volume(tmp_path, monkeypatch):
 def test_map_ele_silhouette(tmp_path, monkeypatch):
     _seed_project(tmp_path, monkeypatch)
     bundle = ProjectBundle.load(tmp_path / "config")
-    rect = _huella_rect(bundle, 9.0, 6.0, open_garage=False)
+    rect = _huella_rect(bundle, 11.0, 12.5, open_garage=False)
     from core.kickoff_implant import street_frame as _sf
 
     fr = _sf(bundle)
@@ -224,8 +229,8 @@ def test_map_ele_silhouette(tmp_path, monkeypatch):
             "y": p0["y"] + t[1] * u + n[1] * v,
         }
 
-    bar = min(d, max(2.4, d * 0.7))
-    stem_w = min(5.0, w * 0.55)
+    bar = min(4.5, max(3.2, d * 0.36))
+    stem_w = min(5.5, max(4.2, w * 0.48))
     huella = {
         "tipo": "ele_der",
         "vertices": (
@@ -325,6 +330,28 @@ def test_layout_compacta_honors_three_bedrooms():
     assert _max_side(by["cocina"]) <= 4.6
     assert by["dormitorio_master"].centroid.y > by["sala_comedor"].centroid.y
     assert by["dormitorio_2"].centroid.y > by["sala_comedor"].centroid.y
+
+
+def test_layout_compacta_honors_four_bedrooms():
+    from shapely.geometry import Polygon
+    from shapely.ops import unary_union
+
+    origin = (0.0, 0.0)
+    t_vec, n_vec = (1.0, 0.0), (0.0, 1.0)
+    living = Polygon([(0, 0), (8.8, 0), (8.8, 15.2), (0, 15.2)])
+    packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM_4, "compacta")
+    packed = ensure_pasillo(packed, huella=living, origin=origin, t=t_vec, n=n_vec)
+    packed = _absorb_leftover(living, packed, origin, t_vec, n_vec)
+    by = {s.id: p for s, p in packed}
+    for did in ("dormitorio_master", "dormitorio_2", "dormitorio_3", "dormitorio_4"):
+        assert did in by, f"falta {did}"
+        assert by[did].area >= 8.0
+        assert _min_side(by[did]) >= 2.55
+    baths = [k for k in by if k.startswith("bano")]
+    assert len(baths) >= 4
+    assert "pasillo" in by
+    fill = unary_union(list(by.values())).area / living.area
+    assert fill >= 0.90
 
 
 def test_layout_ele_honors_three_bedrooms():

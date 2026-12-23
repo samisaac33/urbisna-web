@@ -13,6 +13,7 @@ from core.kickoff_implant import (
     PASILLO_IDS,
     RoomSpec,
     _as_poly,
+    _merge_poly,
     _build_vanos,
     _ring,
     carve_pasillo_lateral,
@@ -133,21 +134,31 @@ def planta_desde_payload(
         cleaned.append((spec, got))
         occupied = got if occupied is None else unary_union([occupied, got])
 
-    if occupied is None or occupied.area < huella.area * 0.45:
+    if occupied is None or occupied.area < huella.area * 0.88:
         return None
 
-    leftover = _as_poly(huella.difference(occupied.buffer(0.02)))
-    if leftover is not None and leftover.area >= 1.2:
+    leftover_geom = huella.difference(occupied.buffer(0.02))
+    pieces: list[Polygon] = []
+    if leftover_geom is not None and not leftover_geom.is_empty:
+        if leftover_geom.geom_type == "Polygon" and leftover_geom.area >= 0.8:
+            pieces = [leftover_geom]
+        elif hasattr(leftover_geom, "geoms"):
+            pieces = [
+                g
+                for g in leftover_geom.geoms
+                if g.geom_type == "Polygon" and g.area >= 0.8
+            ]
+    for leftover in pieces:
         pas = next((i for i, (s, _) in enumerate(cleaned) if s.id.lower() in PASILLO_IDS), None)
         if pas is None:
             cleaned.append(
                 (_spec_for("pasillo", "Pasillo", "servicio", leftover.area), leftover)
             )
-        else:
-            spec, poly = cleaned[pas]
-            merged = _as_poly(unary_union([poly, leftover]))
-            if merged is not None:
-                cleaned[pas] = (spec, merged)
+            continue
+        spec, poly = cleaned[pas]
+        got = _merge_poly(poly, leftover)
+        if got is not None:
+            cleaned[pas] = (spec, got)
 
     ambientes = []
     for spec, poly in cleaned:
