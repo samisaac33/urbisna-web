@@ -13,6 +13,10 @@ import {
   type InstructionSuggestion,
 } from '@/lib/casa-mama/aiSchemas';
 import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
+import {
+  huellaTipologiaId,
+  tipologiaPromptBlocks,
+} from '@/lib/casa-mama/huellaTipologia';
 import { getBundleRoot } from '@/lib/casa-mama/runtime';
 
 export type AiProfileId =
@@ -369,6 +373,7 @@ export async function generateDisciplineJson(params: {
     } catch {
       /* contexto malformado: el prefijo estático aplica */
     }
+    blocks.push(...tipologiaPromptBlocks(params.projectContextJson ?? '{}'));
   }
   if (params.refineContextJson) {
     blocks.push('REFINAMIENTO_PREVIO_JSON:', params.refineContextJson);
@@ -380,29 +385,19 @@ export async function generateDisciplineJson(params: {
     blocks.push(
       'MODO_PRIMER_BORRADOR: la imagen es la silueta VACÍA (lote + huella, sin tabiques). Debes devolver la planta completa (todos los ambientes + pasillo) con vertices_local_m. No dejes ambientes vacío. No muevas la huella.',
     );
-    try {
-      const ctx = JSON.parse(params.projectContextJson ?? '{}') as {
-        edificacion?: { huella_tipologia?: string };
-        arquitectura?: { edificacion?: { huella_tipologia?: string } };
-      };
-      const tipo =
-        ctx.edificacion?.huella_tipologia ??
-        ctx.arquitectura?.edificacion?.huella_tipologia;
-      if (tipo && tipo !== 'compacta') {
-        blocks.push(
-          'TIPOLOGIA_HUELLA:',
-          `${tipo}. Tabiques interiores solo dentro del polígono pintado; no sustituyas la forma por un rectángulo si la silueta es en L, U o C.`,
-        );
-      }
-    } catch {
-      /* sin tipología en contexto */
-    }
   }
   if (params.planImage) {
+    let a01Hint = '';
+    if (params.discipline === 'arquitectonico' && !params.firstDraft) {
+      const id = huellaTipologiaId(params.projectContextJson ?? '{}');
+      if (id && id !== 'compacta') {
+        a01Hint = ' Respeta el contorno exterior de la huella (no rectangularizar).';
+      }
+    }
     blocks.push(
       params.firstDraft
         ? 'A01_SILUETA_PNG: imagen adjunta. y=0 es el frente. Dibuja tabiques interiores dentro de la huella pintada.'
-        : 'A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.',
+        : `A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.${a01Hint}`,
     );
   }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);
