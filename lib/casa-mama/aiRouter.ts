@@ -323,6 +323,7 @@ export async function generateDisciplineJson(params: {
   forceNeonPrecision?: boolean;
   refineContextJson?: string;
   planImage?: DraftPlanImage | null;
+  firstDraft?: boolean;
 }): Promise<GenerateDisciplineResult> {
   const profile = resolveProfile(
     params.uiProfile,
@@ -375,9 +376,16 @@ export async function generateDisciplineJson(params: {
       'OBLIGATORIO: copia acciones_sugeridas a `operaciones`. Si hay redistribuir_planta / pasillo / circulación: `operaciones: [{tipo:"redistribuir_planta"}]` Y `ambientes` = planta completa (incluir id pasillo) con vertices_local_m que llenen [0,W]×[0,D]. No dejes ambientes vacío. No muevas la huella. Recuento de dormitorios y baños = kickoff_programa / ambientes del contexto.',
     );
   }
+  if (params.firstDraft) {
+    blocks.push(
+      'MODO_PRIMER_BORRADOR: la imagen es la silueta VACÍA (lote + huella, sin tabiques). Debes devolver la planta completa (todos los ambientes + pasillo) con vertices_local_m. No dejes ambientes vacío. No muevas la huella.',
+    );
+  }
   if (params.planImage) {
     blocks.push(
-      'A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.',
+      params.firstDraft
+        ? 'A01_SILUETA_PNG: imagen adjunta. y=0 es el frente. Dibuja tabiques interiores dentro de la huella pintada.'
+        : 'A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.',
     );
   }
   blocks.push('INSTRUCCION_ADMINISTRADOR:', params.userInstruction);

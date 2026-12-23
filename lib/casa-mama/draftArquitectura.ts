@@ -77,6 +77,14 @@ export async function verifyDraftArquitectura(): Promise<{
   };
 }
 
+export async function packKickoffRooms(): Promise<void> {
+  if (isRemoteStudio()) {
+    await remoteDraft('/v1/draft/arquitectura/pack', { method: 'POST', body: '{}' });
+    return;
+  }
+  await runStudioCli('draft-arch', ['pack']);
+}
+
 export async function promoteDraftArquitectura(): Promise<void> {
   if (isRemoteStudio()) {
     await remoteDraft('/v1/draft/arquitectura/promote', { method: 'POST', body: '{}' });

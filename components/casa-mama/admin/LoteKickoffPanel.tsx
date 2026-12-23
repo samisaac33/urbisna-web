@@ -322,12 +322,22 @@ export default function LoteKickoffPanel({
       }),
     });
     setBusy(false);
+    const j = (await r.json()) as { error?: string; draft?: { autor?: string } };
     if (!r.ok) {
-      const j = (await r.json()) as { error?: string };
       setErr(j.error ?? 'No se pudo guardar');
       return;
     }
-    setMsg(generateDraft ? 'Primer borrador en curso — revise Arquitectónico.' : 'Lote guardado.');
+    if (!generateDraft) {
+      setMsg('Lote guardado.');
+    } else if (j.draft?.autor === 'neon') {
+      setMsg('Primer borrador dibujado por Neon (visión de la silueta). Revise Arquitectónico.');
+    } else if (j.draft?.autor === 'python_fallback') {
+      setMsg(
+        'Neon no cerró la planta; se usó el motor Python. Revise Arquitectónico.',
+      );
+    } else {
+      setMsg('Primer borrador listo — revise Arquitectónico.');
+    }
     if (generateDraft) onAfterGenerate();
   };
 
@@ -862,7 +872,7 @@ export default function LoteKickoffPanel({
               disabled={busy || frente == null || !silhouette || huella.length < 3 || diagnosis.errors.length > 0}
               onClick={() => void save(true)}
             >
-              {busy ? 'Generando…' : 'Generar primer borrador'}
+              {busy ? 'Generando…' : 'Generar primer borrador (Neon)'}
             </Button>
             {frente != null && !silhouette && (
               <p className="w-full text-xs text-amber-300">Elija una silueta válida antes de generar.</p>

@@ -257,6 +257,14 @@ def draft_arch_verify(paths: ProjectPaths = Depends(bind_project)) -> dict:
     return _cli(paths, "draft-arch", "verify")
 
 
+@app.post("/v1/draft/arquitectura/pack", dependencies=[Depends(require_secret)])
+def draft_arch_pack(paths: ProjectPaths = Depends(bind_project)) -> dict:
+    result = _cli(paths, "draft-arch", "pack")
+    if result.get("ok") is False:
+        raise HTTPException(400, result.get("error", "No se pudo empaquetar el kickoff"))
+    return result
+
+
 @app.post("/v1/draft/arquitectura/promote", dependencies=[Depends(require_secret)])
 def draft_arch_promote(paths: ProjectPaths = Depends(bind_project)) -> dict:
     result = _cli(paths, "draft-arch", "promote")

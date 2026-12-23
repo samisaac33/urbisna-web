@@ -193,6 +193,20 @@ def test_map_compacta_fills_huella(tmp_path, monkeypatch):
     assert all(p.area >= 2.2 for p in by_a.values())
 
 
+def test_map_shell_is_empty_volume(tmp_path, monkeypatch):
+    _seed_project(tmp_path, monkeypatch)
+    bundle = ProjectBundle.load(tmp_path / "config")
+    huella = _huella_rect(bundle, 9.5, 6.5)
+    mapped = map_program_from_kickoff(
+        bundle, program=PROGRAM, huella=huella, packing="shell"
+    )
+    ids = {a["id"] for a in mapped["ambientes"]}
+    assert "volumen_silueta" in ids
+    assert "dormitorio_master" not in ids
+    vol = next(a for a in mapped["ambientes"] if a["id"] == "volumen_silueta")
+    assert _poly_of(vol["vertices_m"]).area >= 20
+
+
 def test_map_ele_silhouette(tmp_path, monkeypatch):
     _seed_project(tmp_path, monkeypatch)
     bundle = ProjectBundle.load(tmp_path / "config")

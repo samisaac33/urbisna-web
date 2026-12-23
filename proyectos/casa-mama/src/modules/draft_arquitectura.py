@@ -89,7 +89,10 @@ def _draft_is_seeded(cfg: Path) -> bool:
     plano = arq.get("plano") or {}
     if not plano.get("mostrar_edificacion"):
         return False
-    return len(arq.get("ambientes") or []) >= 2
+    if len(arq.get("ambientes") or []) >= 1:
+        return True
+    ed = arq.get("edificacion") or {}
+    return bool(ed.get("huella_vertices_m") or arq.get("huella_vertices_m"))
 
 
 def draft_status() -> dict:
