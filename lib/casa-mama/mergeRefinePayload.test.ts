@@ -38,4 +38,19 @@ describe('mergeRefineIntoArchitecturalPayload', () => {
     );
     expect(out.operaciones?.some((o) => o.tipo === 'cubrir_exteriores')).toBe(true);
   });
+
+  it('marca redistribuir_planta si piden pasillo', () => {
+    const out = mergeRefineIntoArchitecturalPayload(
+      { accion: 'x', ambientes: [], vanos: [], notas: '' },
+      {
+        peticiones: [],
+        traduccion_tecnica: 'pasillo de circulación, no atravesar dormitorios',
+        instruccion_compilada: 'añade pasillo de circulación, no atravieses dormitorios',
+        advertencias: [],
+        ids_referenciados: [],
+        acciones_sugeridas: [{ tipo: 'redistribuir_planta', ids: [] }],
+      },
+    );
+    expect(out.operaciones?.some((o) => o.tipo === 'redistribuir_planta')).toBe(true);
+  });
 });

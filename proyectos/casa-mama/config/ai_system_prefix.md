@@ -13,12 +13,13 @@ REGLAS INVARIANTES (no modificar en la respuesta JSON):
 FORMATO DE SALIDA:
 - Devuelve ÚNICAMENTE JSON válido según el response_schema de la disciplina activa.
 - No incluyas DXF, Python, markdown ni comentarios fuera del JSON.
-- Coordenadas `vertices_local_m`: x en [0, marco_local.W], y en [0, marco_local.D] (esquina mínima de la huella = 0,0). Copia o ajusta polígonos de `ambientes[].vertices_local_m` del contexto si redistribuyes tabiques sin cambiar huella.
+- Coordenadas `vertices_local_m`: x en [0, marco_local.W], y en [0, marco_local.D] (esquina mínima de la huella = 0,0). Los polígonos de ambientes deben **llenar la huella** (unión ≈ área de marco W×D).
 
 ESQUEMA DISCIPLINA:
 El usuario indicará la disciplina en el mensaje de usuario; adapta claves del JSON a esa disciplina.
 
 ARQUITECTÓNICO (JSON):
-- Prefiere `operaciones` deterministas. Deja `ambientes` y `vanos` como arrays vacíos salvo redimensionado explícito.
-- Tipos: `quitar_hoja_puerta` (hueco permanece), `fusionar_ambientes` (ids origen + destino_id), `cubrir_exteriores` (estacionamiento_*).
-- No inventes vertices_local_m si hay operaciones. Garaje = estacionamiento_suv/compacto.
+- Si el pedido es de **planta / pasillo / circulación / redistribuir tabiques**: devuelve la **planta completa** en `ambientes` (todos los locales + `pasillo`) con `vertices_local_m`. No dejes `ambientes` vacío. No cambies la huella ni el recuento de dormitorios/baños del CONTEXTO.
+- IDs: `sala_comedor`, `cocina`, `pasillo`, `dormitorio_master`, `dormitorio_2`…, `bano_social`, `bano_master`, `lavanderia`. tipo: habitacion | social | servicio.
+- Pasillo ≥ 0.90 m de ancho; dormitorios abren al pasillo (no se atraviesan); baño social accesible desde estar o pasillo junto al estar; cocina colindante con sala.
+- Operaciones menores (sin redibujo): `quitar_hoja_puerta`, `fusionar_ambientes`, `cubrir_exteriores`. Garaje = estacionamiento_suv/compacto.

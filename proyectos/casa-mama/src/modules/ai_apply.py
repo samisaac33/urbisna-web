@@ -1,7 +1,8 @@
 """Aplica parches JSON de Gemini sobre config YAML (arquitectura).
 
-Prefiere operaciones deterministas sobre vértices inventados por el modelo:
-el motor lee la geometría actual y ejecuta fusionar / quitar hoja / cubrir.
+Planta completa (ambientes + pasillo) reemplaza el packing del kickoff.
+Operaciones menores: fusionar / quitar hoja / cubrir. Si pedís pasillo y
+Neon no trae geometría, se talla un corredor al costado de la zona privada.
 """
 
 from __future__ import annotations
@@ -15,6 +16,15 @@ from shapely.ops import unary_union
 
 from core.local_frame import local_to_global
 from core.schema import ProjectBundle
+from modules.ia_layout import (
+    actualizar_programa,
+    carve_pasillo,
+    payload_es_planta_completa,
+    planta_desde_payload,
+    rebuild_vanos,
+)
+
+OP_REDISTRIBUIR = {"redistribuir_planta", "redistribuir", "planta_completa", "anadir_pasillo", "añadir_pasillo"}
 
 OP_QUITAR_HOJA = {
     "quitar_hoja_puerta",
@@ -172,7 +182,52 @@ def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> N
         arq = yaml.safe_load(f)
 
     ops = _operaciones_from_payload(payload)
+    full_layout = payload_es_planta_completa(payload)
+    want_pasillo = any(
+        str(op.get("tipo") or "").strip().lower().replace(" ", "_") in OP_REDISTRIBUIR
+        for op in ops
+    )
+    blob = f"{payload.get('accion') or ''} {payload.get('notas') or ''}".lower()
+    if any(x in blob for x in ("pasillo", "circula", "no atravies", "redistribu")):
+        want_pasillo = True
+    if full_layout or want_pasillo:
+        ops = [
+            op
+            for op in ops
+            if str(op.get("tipo") or "").strip().lower().replace(" ", "_")
+            in OP_CUBRIR | OP_DESCUBRIR | OP_QUITAR_HOJA
+        ]
     apply_operaciones(arq, ops)
+
+    huella = _huella_poly(arq)
+    applied_full = False
+    if full_layout and huella is not None:
+        laid = planta_desde_payload(payload, bundle=bundle, huella=huella)
+        if laid is not None:
+            ambientes, vanos_int = laid
+            exteriores = [
+                v
+                for v in (arq.get("vanos") or [])
+                if v.get("subtipo") in ("corredizo", "peatonal")
+                or str(v.get("id") or "").startswith("porton")
+            ]
+            arq["ambientes"] = ambientes
+            arq["vanos"] = exteriores + vanos_int
+            actualizar_programa(arq)
+            arq["ia_notas"] = (payload.get("notas") or "Planta redistribuida por Estudio IA.").strip()
+            applied_full = True
+        else:
+            arq["ia_notas"] = (
+                "Planta IA incompleta o fuera de huella; se conservó el borrador kickoff."
+            )
+
+    if not applied_full and want_pasillo and huella is not None:
+        if carve_pasillo(arq, huella, bundle):
+            rebuild_vanos(arq, bundle, huella)
+            actualizar_programa(arq)
+            prev = arq.get("ia_notas") or ""
+            arq["ia_notas"] = f"{prev} Pasillo de circulación tallado sobre el kickoff.".strip()
+            applied_full = True
 
     layout_ops = [
         op
@@ -181,9 +236,8 @@ def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> N
         not in OP_QUITAR_HOJA | OP_CUBRIR | OP_DESCUBRIR
     ]
     has_layout_ops = bool(layout_ops)
-    huella = _huella_poly(arq)
     amb_patches = list(payload.get("ambientes", []) or [])
-    if amb_patches and not has_layout_ops:
+    if amb_patches and not has_layout_ops and not applied_full and not full_layout:
         amb_by_id = {a["id"]: a for a in arq.get("ambientes", [])}
         skipped: list[str] = []
         for patch in amb_patches:
