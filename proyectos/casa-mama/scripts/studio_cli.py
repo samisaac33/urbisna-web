@@ -46,6 +46,9 @@ def cmd_verify(_: argparse.Namespace) -> int:
     alerts.extend(mep.verify_electrico(geom))
     alerts.extend(mep.verify_hidrosanitario(geom))
     alerts.extend(coordinacion.verify(geom))
+    from modules.planta_gate import verify as verify_planta  # noqa: WPS433
+
+    alerts.extend(verify_planta(geom))
     geom_ok = True
     try:
         geom.retiros_cumplidos()
@@ -157,7 +160,7 @@ def cmd_lote(args: argparse.Namespace) -> int:
         from core.kickoff_implant import implant_kickoff_to_draft  # noqa: E402
         from modules import draft_arquitectura  # noqa: E402
 
-        implant = implant_kickoff_to_draft(packing="shell")
+        implant = implant_kickoff_to_draft(packing="rooms")
         built = draft_arquitectura.build_draft_a01()
         ver = draft_arquitectura.verify_draft()
         out["implant"] = implant

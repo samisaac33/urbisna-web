@@ -221,4 +221,30 @@ describe('diagnoseHuella', () => {
     });
     expect(errors.some((e) => e.code === 'aspecto')).toBe(true);
   });
+
+  it('m² objetivo lejos de huella × pisos es error', () => {
+    const overlay = lotOverlay({
+      xy: DEEP,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const huella = worldHuella('compacta', 8.8, 11);
+    const { errors } = diagnoseHuella({
+      xy: DEEP,
+      zona: overlay.zona,
+      huella,
+      loteArea: 440,
+      zonaArea: overlay.zonaArea,
+      anchoM: 8.8,
+      fondoM: 11,
+      tipo: 'compacta',
+      program: { ...DEFAULT_PROGRAM, areaConstruccionM2: 200, pisos: 1, garaje: 'no' },
+      efectivos: null,
+      minRetiros: { frontal: 1.8, lateral: 1.5, posterior: 3 },
+    });
+    expect(errors.some((e) => e.code === 'm2_desvio')).toBe(true);
+  });
 });

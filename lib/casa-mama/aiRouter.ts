@@ -383,7 +383,7 @@ export async function generateDisciplineJson(params: {
   }
   if (params.firstDraft) {
     blocks.push(
-      'MODO_PRIMER_BORRADOR: la imagen es la silueta VACÍA (lote + huella, sin tabiques). Debes devolver la planta completa (todos los ambientes + pasillo) con vertices_local_m. No dejes ambientes vacío. No muevas la huella.',
+      'MODO_PRIMER_BORRADOR: la imagen es la planta BASE ya tabicada por Python. Retoca proporciones sin quitar recintos ni dejar huecos. Devuelve la planta completa (todos los ambientes + pasillo) con vertices_local_m. No dejes ambientes vacío. No muevas la huella.',
     );
   }
   if (params.planImage) {
@@ -396,7 +396,7 @@ export async function generateDisciplineJson(params: {
     }
     blocks.push(
       params.firstDraft
-        ? 'A01_SILUETA_PNG: imagen adjunta. y=0 es el frente. Dibuja tabiques interiores dentro de la huella pintada.'
+        ? 'A01_PLANTA_PNG: imagen adjunta de la planta base. y=0 es el frente. Conserva recintos y pasillo; no vacíes la huella.'
         : `A01_PLANTA_PNG: imagen adjunta del borrador. Analiza tabiques, pasillo y vanos visibles. No muevas la huella.${a01Hint}`,
     );
   }
