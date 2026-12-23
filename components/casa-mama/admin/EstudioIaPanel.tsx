@@ -52,6 +52,7 @@ export default function EstudioIaPanel({
   const [lastSnapshot, setLastSnapshot] = useState<string | null>(null);
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [refineBeforeGenerate, setRefineBeforeGenerate] = useState(true);
+  const [autoFixAlertas, setAutoFixAlertas] = useState(true);
   const [instruccionCompilada, setInstruccionCompilada] = useState<string | null>(null);
   const [refineAdvertencias, setRefineAdvertencias] = useState<string[]>([]);
   const [refinePeticiones, setRefinePeticiones] = useState<string[]>([]);
@@ -179,6 +180,7 @@ export default function EstudioIaPanel({
           forceNeonPrecision: disciplina === 'estructural' && autoFix,
           refinePayload: refinePayload,
           planSheet,
+          autoFixAlertas: disciplina === 'arquitectonico' ? autoFixAlertas : false,
         }),
       });
       setLoading(false);
@@ -189,11 +191,16 @@ export default function EstudioIaPanel({
       }
       setIaAlertas(j.alertas ?? []);
       setLastSnapshot(j.snapshotId ? String(j.snapshotId) : null);
-      setDraftNote(
-        j.draft && j.draftReady
-          ? 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.'
-          : null,
-      );
+      const fixN = Number(j.autoAlertFixIntentos) || 0;
+      if (j.draft && j.draftReady) {
+        setDraftNote(
+          fixN > 0
+            ? `Borrador A01 generado tras ${fixN} corrección automática por alertas. Revise antes de aplicar al oficial.`
+            : 'Borrador A01 generado. El plano oficial no cambió hasta que pulses «Aplicar borrador» en la vista de planos.',
+        );
+      } else {
+        setDraftNote(null);
+      }
       if (j.json) {
         setAppliedJson(JSON.stringify(j.json, null, 2));
         setShowJson(true);
@@ -336,6 +343,20 @@ export default function EstudioIaPanel({
           Refinar instrucción antes de generar (Hydrogen interpreta garaje, vestidor, IDs YAML)
         </span>
       </label>
+
+      {disciplina === 'arquitectonico' && (
+        <label className="mb-3 flex cursor-pointer items-start gap-2 text-xs text-slate-400">
+          <input
+            type="checkbox"
+            className="mt-0.5"
+            checked={autoFixAlertas}
+            onChange={(e) => setAutoFixAlertas(e.target.checked)}
+          />
+          <span>
+            Si verify devuelve errores, un reintento automático con Neon usando las alertas
+          </span>
+        </label>
+      )}
 
       {instruccionCompilada && (
         <div className="mb-3 rounded-lg border border-violet-800/50 bg-violet-950/20 p-2">

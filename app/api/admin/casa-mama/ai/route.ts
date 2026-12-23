@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     forceNeonPrecision?: boolean;
     refinePayload?: InstructionRefinePayload | null;
     planSheet?: PlanSheetId;
+    autoFixAlertas?: boolean;
   };
 
   if (!VALID.includes(body.disciplina)) {
@@ -57,6 +58,7 @@ export async function POST(request: Request) {
       refinePayload: body.refinePayload ?? null,
       planSheet: body.planSheet,
       planImage,
+      autoFixAlertas: body.autoFixAlertas,
     });
     return Response.json(result);
   } catch (e) {

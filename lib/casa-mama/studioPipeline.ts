@@ -31,6 +31,11 @@ import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
 import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
 import { firstDraftInstruction, neonLayoutAccepted } from '@/lib/casa-mama/neonFirstDraft';
+import {
+  alertasError,
+  instructionParaCorregirAlertas,
+  type StudioAlerta,
+} from '@/lib/casa-mama/autoAlertFix';
 
 export type StudioRunResult = {
   disciplina: DisciplineId;
@@ -44,6 +49,7 @@ export type StudioRunResult = {
   buildOk: boolean;
   draft?: boolean;
   draftReady?: boolean;
+  autoAlertFixIntentos?: number;
 };
 
 export async function runStudioDiscipline(params: {
@@ -55,6 +61,8 @@ export async function runStudioDiscipline(params: {
   refinePayload?: InstructionRefinePayload | null;
   planSheet?: PlanSheetId;
   planImage?: DraftPlanImage | null;
+  /** Arquitectónico: un reintento Neon si verify devuelve errores (default true). */
+  autoFixAlertas?: boolean;
 }): Promise<StudioRunResult> {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
@@ -105,21 +113,76 @@ export async function runStudioDiscipline(params: {
   );
 
   if (params.discipline === 'arquitectonico') {
-    await applyDraftArquitectura(appliedJson);
-    await buildDraftArquitecturaA01();
-    const ver = await verifyDraftArquitectura();
+    let applied = appliedJson;
+    let mock = gen.mock;
+    let totalCost = costUsd;
+    let alertas: StudioAlerta[] = [];
+    let autoAlertFixIntentos = 0;
+
+    const applyBuildVerify = async () => {
+      await applyDraftArquitectura(applied);
+      await buildDraftArquitecturaA01();
+      const ver = await verifyDraftArquitectura();
+      alertas = (ver.alertas ?? []) as StudioAlerta[];
+    };
+
+    await applyBuildVerify();
+
+    const mayAutoFix = params.autoFixAlertas !== false;
+    if (mayAutoFix && alertasError(alertas).length > 0) {
+      try {
+        autoAlertFixIntentos = 1;
+        const ctxFix = await loadProjectContextJson();
+        const imgFix = await loadDraftA01Png();
+        const genFix = await generateDisciplineJson({
+          discipline: 'arquitectonico',
+          userInstruction: instructionParaCorregirAlertas(alertas),
+          uiProfile: params.uiProfile,
+          forceNeonPrecision: params.forceNeonPrecision,
+          projectContextJson: ctxFix,
+          planImage: imgFix,
+        });
+        const costFix = computeCostUsd(genFix.model, genFix.usageMetadata);
+        assertCanSpend(costFix);
+        appendLedgerEntry(
+          {
+            disciplina: 'arquitectonico',
+            modelo: `${genFix.model}:auto_alertas`,
+            thinking_level: genFix.thinkingLevel,
+            promptTokenCount: genFix.usageMetadata.promptTokenCount ?? 0,
+            cachedContentTokenCount: genFix.usageMetadata.cachedContentTokenCount ?? 0,
+            candidatesTokenCount: genFix.usageMetadata.candidatesTokenCount ?? 0,
+            thoughtsTokenCount: genFix.usageMetadata.thoughtsTokenCount ?? 0,
+            mock: genFix.mock,
+            costUsd: costFix,
+          },
+          genFix.usageMetadata,
+        );
+        mock = genFix.mock;
+        totalCost += costFix;
+        applied =
+          typeof genFix.json === 'object' && genFix.json
+            ? { ...(genFix.json as Record<string, unknown>), accion: 'corregir_alertas' }
+            : genFix.json;
+        await applyBuildVerify();
+      } catch {
+        autoAlertFixIntentos = 0;
+      }
+    }
+
     return {
       disciplina: params.discipline,
-      json: appliedJson,
-      mock: gen.mock,
-      lastCostUsd: costUsd,
+      json: applied,
+      mock,
+      lastCostUsd: totalCost,
       accumulatedUsd: accumulatedUsd(),
       capUsd: loadBudget().capUsd,
-      alertas: ver.alertas ?? [],
+      alertas,
       snapshotId: '',
       buildOk: true,
       draft: true,
       draftReady: true,
+      autoAlertFixIntentos,
     };
   }
 
