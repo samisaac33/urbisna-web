@@ -141,12 +141,14 @@ def build_draft_a01() -> dict:
 def verify_draft() -> dict:
     bundle = ProjectBundle.load(_draft_config())
     geom = ProjectGeometry(bundle)
-    from modules import estructura, mep  # noqa: WPS433
+    from modules import coordinacion, estructura, mep  # noqa: WPS433
 
     alerts: list[dict] = []
+
     alerts.extend(estructura.verify(geom))
     alerts.extend(mep.verify_electrico(geom))
     alerts.extend(mep.verify_hidrosanitario(geom))
+    alerts.extend(coordinacion.verify(geom))
     errs = [a for a in alerts if a.get("nivel") == "error"]
     return {"ok": len(errs) == 0, "alertas": alerts}
 

@@ -119,6 +119,47 @@ def _bbox_tn(poly: Polygon, origin, t, n) -> tuple[float, float, float, float]:
     return min(ts), max(ts), min(ns), max(ns)
 
 
+def _cisterna_al_frente(
+    lote: Polygon,
+    huella: Polygon,
+    garage: Polygon | None,
+    origin,
+    t,
+    n,
+) -> tuple[float, float]:
+    """Cisterna en el tercio del lote hacia la vía (acometida / medidor)."""
+    avail = lote.difference(huella.buffer(0.5))
+    if garage is not None and not garage.is_empty:
+        avail = avail.difference(garage.buffer(0.3))
+    poly = _as_poly(avail)
+    if poly is None:
+        c = lote.centroid
+        return (c.x, c.y)
+    t0, t1, n0, n1 = _bbox_tn(lote, origin, t, n)
+    depth = max(n1 - n0, 0.8)
+    band = _rect_poly(t0 - 2.0, n0, (t1 - t0) + 4.0, depth * 0.38, origin, t, n)
+    cand = _as_poly(poly.intersection(band))
+    use = cand if cand is not None and cand.area >= 0.4 else poly
+    best: tuple[float, float] | None = None
+    best_n = 1e9
+    samples = [use.representative_point(), use.centroid]
+    coords = list(use.exterior.coords)
+    step = max(1, len(coords) // 10)
+    for xy in coords[::step]:
+        samples.append(Point(xy))
+    for p in samples:
+        if not (use.contains(p) or use.covers(p)):
+            continue
+        _, nv = _tn((p.x, p.y), origin, t, n)
+        if nv < best_n:
+            best_n = nv
+            best = (p.x, p.y)
+    if best is None:
+        rp = use.representative_point()
+        return (rp.x, rp.y)
+    return best
+
+
 def _rect_poly(t0: float, n0: float, tw: float, dn: float, origin, t, n) -> Polygon:
     return Polygon(
         [
@@ -1415,28 +1456,9 @@ def map_program_from_kickoff(
         vehiculos=vehiculos,
     )
 
-    cisterna_pt = None
-    avail_c = lote.difference(huella_poly.buffer(0.6))
-    if garage_poly is not None:
-        avail_c = avail_c.difference(garage_poly.buffer(0.3))
-    cp = _as_poly(avail_c)
-    if cp is not None:
-        hc = huella_poly.centroid
-        far = max(
-            (Point(x, y) for x, y in cp.exterior.coords),
-            key=lambda p: p.distance(hc),
-        )
-        pulled = Point(
-            far.x + 0.4 * (cp.centroid.x - far.x),
-            far.y + 0.4 * (cp.centroid.y - far.y),
-        )
-        if cp.contains(pulled) or cp.covers(pulled):
-            cisterna_pt = (pulled.x, pulled.y)
-        else:
-            rp = cp.representative_point()
-            cisterna_pt = (rp.x, rp.y)
-    if cisterna_pt is None:
-        cisterna_pt = (lote.centroid.x, lote.centroid.y)
+    cisterna_pt = _cisterna_al_frente(
+        lote, huella_poly, garage_poly, origin, t, n
+    )
 
     box = huella_poly.minimum_rotated_rectangle
     bx = list(box.exterior.coords)

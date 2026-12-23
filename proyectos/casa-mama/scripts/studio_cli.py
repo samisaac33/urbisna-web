@@ -40,9 +40,12 @@ def cmd_verify(_: argparse.Namespace) -> int:
     bundle = ProjectBundle.load()
     geom = ProjectGeometry(bundle)
     alerts: list[dict] = []
+    from modules import coordinacion  # noqa: WPS433
+
     alerts.extend(estructura.verify(geom))
     alerts.extend(mep.verify_electrico(geom))
     alerts.extend(mep.verify_hidrosanitario(geom))
+    alerts.extend(coordinacion.verify(geom))
     geom_ok = True
     try:
         geom.retiros_cumplidos()

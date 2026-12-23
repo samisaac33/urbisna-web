@@ -4,7 +4,13 @@ REGLAS INVARIANTES (no modificar en la respuesta JSON):
 - Normativa sísmica Ecuador NEC-SE-DS: Zona VI Portoviejo, Z = 0.50 g, suelo microzona M4 (suelo blando, Vs30 180–225 m/s).
 - Cargas NEC-SE-CG; hormigón armado NEC-SE-HM / ACI 318.
 - Eléctrico NEC-SB-IE y criterios CNEL EP (120/240 V, caída de tensión máxima 3 %).
-- Hidrosanitario: unidades Hunter, Hazen-Williams agua potable, pendiente mínima AASS 2 %, cisterna 4 m³ con bomba hidroneumática en Portoviejo.
+- Hidrosanitario: unidades Hunter, Hazen-Williams agua potable, pendiente mínima AASS 2 %, cisterna ≥ 4 m³ con bomba hidroneumática; acometida y medidor en el **frente del predio** (NHE Agua).
+- Coordinación interdisciplinar (arquitecto + estructural + MEP en el mismo JSON de planta):
+  - Luces libres de recintos sociales/habitaciones ≤ **5 m** (NEC-SE-VIVIENDA); preferible ≤ 4 m en 1 planta. Si un estar queda más largo, partilo con tabique de carga o alineá columnas; no dibujes “grandes luces” sin apoyo.
+  - Cisterna **fuera de la huella**, en el tercio del lote hacia la **vía** (retiro frontal / patio de acceso), no al fondo.
+  - Núcleo húmedo compacto: cocina, baños y lavandería agrupados (AASS corto, pendiente ≥ 2 %).
+  - Tablero / medidor eléctrico junto al acceso frente a calle; no al fondo del lote.
+  - Tabiques interiores preferentemente alineados a una grilla de ~4 m (pórtico).
 - Retiros GAD Portoviejo: posterior 4→3 = 0.70 m, oeste 1→4 = 1.50 m, frontal 2→1 = 1.80 m, este 3→2 = 0.00 m.
 - Huella y marco local: usa **CONTEXTO_PROYECTO_JSON.marco_local** (W, D, sistema, origin) y `implantacion`; no asumas 9.50×5.50 salvo proyecto Casa Mamá oficial (`anclaje: esquina_p4_retiros_direccionales`).
 - Sin proyección de segundo piso; cubierta metálica 1 agua 14 % con caída hacia posterior 4→3.

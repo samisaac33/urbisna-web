@@ -27,6 +27,8 @@ describe('firstDraftInstruction', () => {
     expect(t).toContain('3 dormitorios');
     expect(t).toContain('dormitorio_3');
     expect(t).toContain('primer_borrador');
+    expect(t).toContain('COORDINACIÓN');
+    expect(t).toContain('5 m');
   });
 
   it('menciona tipología no compacta', () => {
