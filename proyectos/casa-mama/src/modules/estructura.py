@@ -55,10 +55,19 @@ def apply_ai_json(payload: dict) -> None:
         yaml.dump(data, f, allow_unicode=True, sort_keys=False)
 
 
+def _ejes(length_m: float, luz_max_m: float = 4.0) -> list[float]:
+    """Ejes 0…L con luces ≤ luz_max (NEC-SE-VIVIENDA guía 1 piso)."""
+    import math
+
+    L = max(float(length_m), 0.5)
+    n_spans = max(1, math.ceil((L - 1e-6) / luz_max_m))
+    return [round(i * L / n_spans, 3) for i in range(n_spans + 1)]
+
+
 def _default_columns(fr: dict) -> list[dict[str, Any]]:
-    """Grilla 4×3 columnas en ejes locales (0, 3.8, 7.1, 9.5) × (0, 2.0, 5.5)."""
-    xs = [0.0, 3.8, 7.1, 9.5]
-    ys = [0.0, 2.0, 5.5]
+    """Grilla de columnas según W×D de la huella (no el 9.50×5.50 de Casa Mamá)."""
+    xs = _ejes(float(fr["W"]))
+    ys = _ejes(float(fr["D"]))
     cols = []
     i = 1
     for x in xs:

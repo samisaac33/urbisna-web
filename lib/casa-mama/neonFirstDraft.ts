@@ -65,6 +65,7 @@ export function firstDraftInstruction(projectContextJson: string): string {
   }
   parts.push(
     `Dibuja planta completa en vertices_local_m que llenen [0,W]×[0,D]: ${nHab} dormitorios (${beds}); ${nBan} baños (bano_social, bano_master, …); sala_comedor; cocina junto a sala; pasillo ≥ 0.90 m (dormitorios no enfilados, puertas al pasillo); baño social desde el estar o el pasillo junto al estar.`,
+    'COORDINACIÓN: ningún recinto social/dormitorio con luz libre > 5 m (NEC-SE-VIVIENDA; preferible ≤ 4 m). Núcleo húmedo agrupado. No muevas la cisterna al fondo: va al frente (vía).',
     'NO cambies la huella ni el recuento. accion: primer_borrador. operaciones: [{tipo:"redistribuir_planta"}]. No dejes ambientes vacío.',
   );
   return parts.join(' ');
