@@ -10,18 +10,16 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from core.kickoff_implant import (
+    PASILLO_IDS,
     RoomSpec,
     _as_poly,
-    _bbox_tn,
     _build_vanos,
-    _rect_poly,
     _ring,
+    carve_pasillo_lateral,
     street_frame,
 )
 from core.local_frame import local_to_global
 from core.schema import ProjectBundle
-
-PASILLO_IDS = frozenset({"pasillo", "circulacion", "circulación", "hall", "vestibulo", "vestíbulo"})
 WET_PREFIX = ("bano", "baño", "lavadero", "lavanderia", "lavandería")
 BED_PREFIX = ("dormitorio", "habitacion", "habitación")
 
@@ -185,66 +183,39 @@ def _amb_poly(a: dict) -> Polygon | None:
 
 def carve_pasillo(arq: dict, huella: Polygon, bundle: ProjectBundle) -> bool:
     """Franja de circulación al costado de la zona privada (fallback si Neon no redibuja)."""
-    ambs = list(arq.get("ambientes") or [])
-    by: list[tuple[dict, Polygon]] = []
-    for a in ambs:
+    packed: list[tuple[RoomSpec, Polygon]] = []
+    for a in arq.get("ambientes") or []:
         p = _amb_poly(a)
-        if p is not None:
-            by.append((a, p))
-    if len(by) < 3:
+        if p is None:
+            continue
+        packed.append(
+            (
+                RoomSpec(
+                    str(a.get("id") or ""),
+                    str(a.get("nombre") or a.get("id") or ""),
+                    str(a.get("tipo") or "servicio"),
+                    p.area,
+                ),
+                p,
+            )
+        )
+    if len(packed) < 3:
         return False
-    if any(str(a.get("id") or "").lower() in PASILLO_IDS for a, _ in by):
-        return False
-
-    social = [p for a, p in by if a.get("tipo") == "social" or str(a.get("id")) in ("sala_comedor", "sala")]
-    beds = [p for a, p in by if a.get("tipo") == "habitacion" or str(a.get("id") or "").startswith("dormitorio")]
-    if not social or not beds:
-        return False
-
     fr = street_frame(bundle)
     origin, t, n = fr["origin"], fr["T"], fr["N"]
-    def _box(g):
-        p = _as_poly(g) or g.convex_hull
-        return _bbox_tn(p, origin, t, n)
-
-    ht0, ht1, hn0, hn1 = _box(huella)
-    bt0, bt1, bn0, bn1 = _box(unary_union(beds))
-    st0, st1, sn0, sn1 = _box(unary_union(social))
-    width = min(1.05, max(0.9, (ht1 - ht0) * 0.12))
-    if (bt0 - ht0) <= (ht1 - bt1):
-        c0, c1 = ht0, ht0 + width
-    else:
-        c0, c1 = ht1 - width, ht1
-    n_lo = min(sn1 - 0.05, bn0 - 0.15)
-    n_hi = hn1
-    if n_hi - n_lo < 2.4:
+    carved = carve_pasillo_lateral(packed, huella, origin, t, n)
+    if carved is None:
         return False
-    corridor = _as_poly(_rect_poly(c0, n_lo, c1 - c0, n_hi - n_lo, origin, t, n).intersection(huella))
-    if corridor is None or corridor.area < 1.8:
-        return False
-
     new_ambs: list[dict] = []
-    n_beds = 0
-    for a, poly in by:
-        cut = _as_poly(poly.difference(corridor.buffer(0.012)))
-        min_a = 2.4 if str(a.get("id") or "").startswith("dormitorio") else 0.8
-        if cut is None or cut.area < min_a:
-            return False
-        rec = dict(a)
-        rec["vertices_m"] = _ring(cut)
-        new_ambs.append(rec)
-        if str(a.get("id") or "").startswith("dormitorio"):
-            n_beds += 1
-    if n_beds < len(beds) or len(new_ambs) < 3:
-        return False
-    new_ambs.append(
-        {
-            "id": "pasillo",
-            "nombre": "Pasillo",
-            "tipo": "servicio",
-            "vertices_m": _ring(corridor),
-        }
-    )
+    for spec, poly in carved:
+        new_ambs.append(
+            {
+                "id": spec.id,
+                "nombre": spec.nombre,
+                "tipo": spec.tipo,
+                "vertices_m": _ring(poly),
+            }
+        )
     arq["ambientes"] = new_ambs
     return True
 

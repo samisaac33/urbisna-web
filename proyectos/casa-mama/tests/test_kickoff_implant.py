@@ -299,6 +299,8 @@ def test_layout_compacta_honors_three_bedrooms():
     living = Polygon([(0, 0), (8.8, 0), (8.8, 15.2), (0, 15.2)])
     packed = layout_typology(living, origin, t_vec, n_vec, PROGRAM_3, "compacta")
     by = {s.id: p for s, p in packed}
+    assert "pasillo" in by
+    assert by["pasillo"].area >= 5.0
     _assert_habitable_beds(by, ("dormitorio_master", "dormitorio_2", "dormitorio_3"))
     baths = [k for k in by if k.startswith("bano")]
     assert len(baths) >= 2
@@ -365,6 +367,18 @@ def test_map_compacta_three_bedrooms_writes_programa(tmp_path, monkeypatch):
     mapped = map_program_from_kickoff(bundle, program=PROGRAM_3, huella=huella)
     ids = {a["id"] for a in mapped["ambientes"]}
     assert {"dormitorio_master", "dormitorio_2", "dormitorio_3"} <= ids
+    assert "pasillo" in ids
+    pas = _poly_of(next(a for a in mapped["ambientes"] if a["id"] == "pasillo")["vertices_m"])
+    for vid in mapped["vanos"]:
+        if not str(vid.get("id", "")).startswith("puerta_dormitorio"):
+            continue
+        from shapely.geometry import Point
+
+        door = (
+            (vid["posicion_m"][0] + vid["hasta_m"][0]) / 2,
+            (vid["posicion_m"][1] + vid["hasta_m"][1]) / 2,
+        )
+        assert pas.boundary.distance(Point(door)) < 0.25, vid["id"]
     apply_mapped_to_yaml(mapped, tmp_path / "config" / "arquitectura.yaml", PROGRAM_3)
     loaded = ProjectBundle.load(tmp_path / "config")
     kp = loaded.arquitectura.kickoff_programa

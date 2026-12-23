@@ -307,6 +307,11 @@ def _spec(rooms: list[RoomSpec], rid: str) -> RoomSpec | None:
     return next((r for r in rooms if r.id == rid), None)
 
 
+PASILLO_IDS = frozenset(
+    {"pasillo", "circulacion", "circulación", "hall", "vestibulo", "vestíbulo"}
+)
+PASILLO_WIDTH = 0.95
+
 WET_W = {
     "vestidor": 1.50,
     "bano_master": 2.00,
@@ -632,22 +637,34 @@ def _layout_compacta(
     deep = D + 0.2 >= social_d + wet_est + priv_min
 
     if deep:
-        hall_d = 1.00 if D >= social_d + wet_est + priv_min + 1.0 else 0.0
-        while social_d + hall_d + wet_est + priv_min > D + 0.2 and social_d > 3.20:
+        while social_d + wet_est + PASILLO_WIDTH + priv_min > D + 0.2 and social_d > 3.20:
             social_d -= 0.12
-        if hall_d and social_d + hall_d + wet_est + priv_min > D + 0.2:
-            hall_d = 0.0
         out = _layout_front_social(
             t0, n0, W, social_d, rooms, living, origin, t, n, include_master=False
         )
-        cursor = n0 + social_d + hall_d
-        max_wet = max(1.70, (n0 + D) - cursor - MIN_MASTER)
+        cursor = n0 + social_d
+        max_wet = max(1.70, (n0 + D) - cursor - MIN_MASTER - PASILLO_WIDTH * 0.85)
         wet, wet_d = _layout_wet_block(
             t0, cursor, W, rooms, living, origin, t, n, max_d=max_wet
         )
         out.extend(wet)
         cursor += wet_d
         remain = n0 + D - cursor
+        pasillo_d = 0.0
+        if remain >= priv_min + 0.88:
+            pasillo_d = min(1.05, max(PASILLO_WIDTH, remain * 0.07))
+            if remain - pasillo_d < priv_min:
+                pasillo_d = max(0.0, remain - priv_min)
+        if pasillo_d >= 0.85:
+            pas = _as_poly(
+                _rect_poly(t0, cursor, W, pasillo_d, origin, t, n).intersection(living)
+            )
+            if pas is not None and pas.area >= 0.7:
+                out.append(
+                    (RoomSpec("pasillo", "Pasillo", "servicio", pas.area), pas)
+                )
+                cursor += pasillo_d
+                remain = n0 + D - cursor
         out.extend(_pack_private(t0, cursor, W, remain, beds, living, origin, t, n))
         return out
 
@@ -719,13 +736,23 @@ def _layout_stem(
     cols = max(1, int((W + 0.05) // MIN_BED))
     extra_rows = math.ceil(len(extras) / cols) if extras else 0
     priv_min = MIN_MASTER + extra_rows * MIN_BED
-    hall_d = 1.05 if D >= 9.0 and D - priv_min - WET_ROW_D >= 1.0 else 0.0
-    cursor = n0 + hall_d
-    max_wet = max(1.70, D - hall_d - priv_min)
+    hall_d = (
+        min(1.05, max(PASILLO_WIDTH, W * 0.11))
+        if D >= 7.5 and D - priv_min - WET_ROW_D >= 2.2
+        else 0.0
+    )
+    out: list[tuple[RoomSpec, Polygon]] = []
+    cursor = n0
+    if hall_d >= 0.85:
+        pas = _as_poly(_rect_poly(t0, n0, W, hall_d, origin, t, n).intersection(stem))
+        if pas is not None and pas.area >= 0.65:
+            out.append((RoomSpec("pasillo", "Pasillo", "servicio", pas.area), pas))
+            cursor = n0 + hall_d
+    max_wet = max(1.70, D - (cursor - n0) - priv_min)
     wet, wet_d = _layout_wet_block(
         t0, cursor, W, wet_rooms, stem, origin, t, n, max_d=max_wet
     )
-    out = list(wet)
+    out.extend(wet)
     used.update(s.id for s, _ in wet)
     cursor += wet_d
     remain = n1 - cursor
@@ -843,9 +870,14 @@ def _absorb_leftover(
         pieces = [g for g in leftover.geoms if g.geom_type == "Polygon" and g.area > 0.35]
     out = list(parts)
     prefer = next(
-        (i for i, (s, _) in enumerate(out) if s.id in ("sala_comedor", "sala")),
-        0,
+        (i for i, (s, _) in enumerate(out) if s.id.lower() in PASILLO_IDS),
+        None,
     )
+    if prefer is None:
+        prefer = next(
+            (i for i, (s, _) in enumerate(out) if s.id in ("sala_comedor", "sala")),
+            0,
+        )
     for piece in pieces:
         spec, poly = out[prefer]
         merged = unary_union([poly, piece])
@@ -868,6 +900,93 @@ def _subtract_overlaps(parts: list[tuple[RoomSpec, Polygon]]) -> list[tuple[Room
         cleaned.append((spec, got))
         occupied = got if occupied is None else unary_union([occupied, got])
     return cleaned
+
+
+def _has_pasillo(parts: list[tuple[RoomSpec, Polygon]]) -> bool:
+    return any(str(s.id or "").lower() in PASILLO_IDS for s, _ in parts)
+
+
+def carve_pasillo_lateral(
+    packed: list[tuple[RoomSpec, Polygon]],
+    huella: Polygon,
+    origin: tuple[float, float],
+    t: tuple[float, float],
+    n: tuple[float, float],
+) -> list[tuple[RoomSpec, Polygon]] | None:
+    """Franja de circulación lateral entre zona social y dormitorios (sin cruzar recintos)."""
+    if _has_pasillo(packed) or len(packed) < 3:
+        return None
+    social = [
+        p
+        for s, p in packed
+        if s.tipo == "social" or s.id in ("sala_comedor", "sala")
+    ]
+    beds = [
+        p
+        for s, p in packed
+        if s.tipo == "habitacion" or str(s.id or "").startswith("dormitorio")
+    ]
+    if not social or not beds:
+        return None
+
+    ht0, ht1, hn0, hn1 = _bbox_tn(huella, origin, t, n)
+    bt0, bt1, bn0, bn1 = _bbox_tn(unary_union(beds), origin, t, n)
+    st0, st1, sn0, sn1 = _bbox_tn(unary_union(social), origin, t, n)
+    width = min(1.05, max(PASILLO_WIDTH, (ht1 - ht0) * 0.11))
+    if (bt0 - ht0) <= (ht1 - bt1):
+        c0, c1 = ht0, ht0 + width
+    else:
+        c0, c1 = ht1 - width, ht1
+    n_lo = min(sn1 - 0.05, bn0 - 0.15)
+    n_hi = hn1
+    if n_hi - n_lo < 2.4:
+        return None
+    corridor = _as_poly(
+        _rect_poly(c0, n_lo, c1 - c0, n_hi - n_lo, origin, t, n).intersection(huella)
+    )
+    if corridor is None or corridor.area < 1.8:
+        return None
+
+    new_packed: list[tuple[RoomSpec, Polygon]] = []
+    n_beds = 0
+    for spec, poly in packed:
+        cut = _as_poly(poly.difference(corridor.buffer(0.012)))
+        min_a = 2.4 if str(spec.id or "").startswith("dormitorio") else 0.8
+        if cut is None or cut.area < min_a:
+            return None
+        new_packed.append((spec, cut))
+        if str(spec.id or "").startswith("dormitorio"):
+            n_beds += 1
+    if n_beds < len(beds):
+        return None
+    new_packed.append(
+        (RoomSpec("pasillo", "Pasillo", "servicio", corridor.area), corridor)
+    )
+    return new_packed
+
+
+def ensure_pasillo(
+    packed: list[tuple[RoomSpec, Polygon]],
+    *,
+    huella: Polygon,
+    origin: tuple[float, float],
+    t: tuple[float, float],
+    n: tuple[float, float],
+) -> list[tuple[RoomSpec, Polygon]]:
+    """Garantiza un recinto de circulación cuando hay varios dormitorios."""
+    if _has_pasillo(packed):
+        return packed
+    n_beds = sum(
+        1 for s, _ in packed if str(s.id or "").startswith("dormitorio")
+    )
+    if n_beds < 2:
+        return packed
+    _, _, hn0, hn1 = _bbox_tn(huella, origin, t, n)
+    depth = hn1 - hn0
+    if n_beds < 3 and depth < 9.0:
+        return packed
+    carved = carve_pasillo_lateral(packed, huella, origin, t, n)
+    return carved if carved is not None else packed
 
 
 def _vano(
@@ -1158,6 +1277,13 @@ def map_program_from_kickoff(
 
     tipo = str(huella.get("tipo") or "compacta")
     packed.extend(layout_typology(living, origin, t, n, program, tipo))
+    packed = ensure_pasillo(
+        packed,
+        huella=huella_poly,
+        origin=origin,
+        t=t,
+        n=n,
+    )
     packed = _absorb_leftover(huella_poly if cubierto else living, packed)
     packed = _subtract_overlaps(packed)
 

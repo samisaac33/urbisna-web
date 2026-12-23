@@ -135,7 +135,6 @@ def test_redistribuir_talla_pasillo_si_neon_vacio(tmp_path, monkeypatch):
     _write_kickoff_arq(cfg, mapped)
     before = {a["id"] for a in mapped["ambientes"]}
     n_beds = sum(1 for i in before if i.startswith("dormitorio"))
-    assert "pasillo" not in before
     apply_arquitectura_patch(
         {
             "accion": "añade pasillo de circulación",
