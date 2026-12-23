@@ -107,6 +107,8 @@ def generate(
         "cubierta": arq.cubierta.model_dump(),
         "acabados": arq.acabados.model_dump(),
         "vanos": [v.model_dump() for v in arq.vanos],
+        "kickoff_programa": arq.kickoff_programa.model_dump() if arq.kickoff_programa else None,
+        "ia_notas": getattr(arq, "ia_notas", None),
         "cuadro_areas": [
             {"id": r.id, "nombre": r.nombre, "tipo": r.tipo, "area_m2": r.area_m2}
             for r in geom.cuadro_areas

@@ -11,6 +11,7 @@ import {
 } from '@/lib/casa-mama/costTracker';
 import {
   generateDisciplineJson,
+  isMockMode,
   type UiProfileKey,
 } from '@/lib/casa-mama/aiRouter';
 import { runStudioCli } from '@/lib/casa-mama/runPython';
@@ -18,6 +19,7 @@ import { createSnapshot } from '@/lib/casa-mama/snapshots';
 import {
   applyDraftArquitectura,
   buildDraftArquitecturaA01,
+  packKickoffRooms,
   verifyDraftArquitectura,
 } from '@/lib/casa-mama/draftArquitectura';
 import { mergeRefineIntoArchitecturalPayload } from '@/lib/casa-mama/mergeRefinePayload';
@@ -26,6 +28,9 @@ import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
 import { planSheetToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
+import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
+import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
+import { firstDraftInstruction, neonLayoutAccepted } from '@/lib/casa-mama/neonFirstDraft';
 
 export type StudioRunResult = {
   disciplina: DisciplineId;
@@ -183,4 +188,124 @@ export async function runRenderPipeline(params: {
     costUsd: flat,
     mock: img.mock,
   };
+}
+
+export type NeonFirstDraftResult = {
+  autor: 'neon' | 'python_fallback';
+  intentos: number;
+  lastCostUsd: number;
+  accumulatedUsd: number;
+  capUsd: number;
+  alertas: Array<Record<string, unknown>>;
+  mock: boolean;
+  draft: true;
+  draftReady: true;
+};
+
+async function fallbackPythonPack(
+  intentos: number,
+  lastCostUsd: number,
+  mock: boolean,
+): Promise<NeonFirstDraftResult> {
+  await packKickoffRooms();
+  const ver = await verifyDraftArquitectura();
+  return {
+    autor: 'python_fallback',
+    intentos,
+    lastCostUsd,
+    accumulatedUsd: accumulatedUsd(),
+    capUsd: loadBudget().capUsd,
+    alertas: ver.alertas ?? [],
+    mock,
+    draft: true,
+    draftReady: true,
+  };
+}
+
+/** Neon dibuja el primer tabicado sobre la silueta; Python recorta y valida. */
+export async function runNeonFirstDraft(): Promise<NeonFirstDraftResult> {
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
+  assertCanSpend(0);
+
+  if (isMockMode()) {
+    return fallbackPythonPack(0, 0, true);
+  }
+
+  let lastCost = 0;
+  let mock = false;
+  const maxTries = 2;
+
+  try {
+  for (let intento = 1; intento <= maxTries; intento++) {
+    const ctx = await loadProjectContextJson();
+    const img = await loadDraftA01Png();
+    let instruction = firstDraftInstruction(ctx);
+    if (intento > 1) {
+      instruction +=
+        ' La pasada anterior no llenó la huella o faltaron recintos. Redibuja la planta completa (todos los ambientes + pasillo) dentro de [0,W]×[0,D].';
+    }
+
+    let gen;
+    try {
+      gen = await generateDisciplineJson({
+        discipline: 'arquitectonico',
+        userInstruction: instruction,
+        uiProfile: 'precision_neon_high',
+        projectContextJson: ctx,
+        planImage: img,
+        firstDraft: true,
+      });
+    } catch {
+      continue;
+    }
+    mock = gen.mock;
+    lastCost = computeCostUsd(gen.model, gen.usageMetadata);
+    assertCanSpend(lastCost);
+    appendLedgerEntry(
+      {
+        disciplina: 'arquitectonico',
+        modelo: `${gen.model}:primer_borrador`,
+        thinking_level: gen.thinkingLevel,
+        promptTokenCount: gen.usageMetadata.promptTokenCount ?? 0,
+        cachedContentTokenCount: gen.usageMetadata.cachedContentTokenCount ?? 0,
+        candidatesTokenCount: gen.usageMetadata.candidatesTokenCount ?? 0,
+        thoughtsTokenCount: gen.usageMetadata.thoughtsTokenCount ?? 0,
+        mock: gen.mock,
+        costUsd: lastCost,
+      },
+      gen.usageMetadata,
+    );
+
+    const payload =
+      typeof gen.json === 'object' && gen.json
+        ? { ...(gen.json as Record<string, unknown>), accion: 'primer_borrador' }
+        : gen.json;
+    try {
+      await applyDraftArquitectura(payload);
+      await buildDraftArquitecturaA01();
+    } catch {
+      continue;
+    }
+    const after = await loadProjectContextJson();
+    if (neonLayoutAccepted(after)) {
+      const ver = await verifyDraftArquitectura();
+      return {
+        autor: 'neon',
+        intentos: intento,
+        lastCostUsd: lastCost,
+        accumulatedUsd: accumulatedUsd(),
+        capUsd: loadBudget().capUsd,
+        alertas: ver.alertas ?? [],
+        mock,
+        draft: true,
+        draftReady: true,
+      };
+    }
+  }
+
+  return fallbackPythonPack(maxTries, lastCost, mock);
+  } catch {
+    return fallbackPythonPack(maxTries, lastCost, mock);
+  }
 }

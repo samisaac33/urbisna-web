@@ -188,8 +188,11 @@ def apply_arquitectura_patch(payload: dict, config_dir: Path | None = None) -> N
         for op in ops
     )
     blob = f"{payload.get('accion') or ''} {payload.get('notas') or ''}".lower()
-    if any(x in blob for x in ("pasillo", "circula", "no atravies", "redistribu")):
+    if any(x in blob for x in ("pasillo", "circula", "no atravies", "redistribu", "primer_borrador")):
         want_pasillo = True
+    ids_now = {str(a.get("id") or "") for a in arq.get("ambientes") or []}
+    if "volumen_silueta" in ids_now:
+        want_pasillo = False
     if full_layout or want_pasillo:
         ops = [
             op

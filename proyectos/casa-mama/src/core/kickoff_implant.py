@@ -1224,6 +1224,7 @@ def map_program_from_kickoff(
     *,
     program: dict | None,
     huella: dict,
+    packing: str = "rooms",
 ) -> dict:
     fr = street_frame(bundle)
     lote: Polygon = fr["lote"]
@@ -1276,16 +1277,30 @@ def map_program_from_kickoff(
             living = _as_poly(rest) or huella_poly
 
     tipo = str(huella.get("tipo") or "compacta")
-    packed.extend(layout_typology(living, origin, t, n, program, tipo))
-    packed = ensure_pasillo(
-        packed,
-        huella=huella_poly,
-        origin=origin,
-        t=t,
-        n=n,
-    )
-    packed = _absorb_leftover(huella_poly if cubierto else living, packed)
-    packed = _subtract_overlaps(packed)
+    if packing == "shell":
+        packed.append(
+            (
+                RoomSpec(
+                    "volumen_silueta",
+                    "Volumen (silueta vacía)",
+                    "social",
+                    living.area,
+                    front=True,
+                ),
+                living,
+            )
+        )
+    else:
+        packed.extend(layout_typology(living, origin, t, n, program, tipo))
+        packed = ensure_pasillo(
+            packed,
+            huella=huella_poly,
+            origin=origin,
+            t=t,
+            n=n,
+        )
+        packed = _absorb_leftover(huella_poly if cubierto else living, packed)
+        packed = _subtract_overlaps(packed)
 
     ambientes = []
     for spec, poly in packed:
@@ -1299,7 +1314,8 @@ def map_program_from_kickoff(
                 "vertices_m": _ring(poly),
             }
         )
-    if len(ambientes) < 2:
+    min_amb = 1 if packing == "shell" else 2
+    if len(ambientes) < min_amb:
         raise ValueError("No se pudo partir la huella en ambientes")
 
     areas_exteriores: list[dict] = []
@@ -1498,11 +1514,16 @@ def apply_mapped_to_yaml(mapped: dict, arq_path: Path, program: dict | None = No
         yaml.dump(arq, f, allow_unicode=True, sort_keys=False, default_flow_style=None, width=100)
 
 
-def implant_kickoff_to_draft() -> dict:
-    """Copia config oficial → borrador y escribe el implante del kickoff."""
+def implant_kickoff_to_draft(packing: str = "rooms") -> dict:
+    """Copia config oficial → borrador y escribe el implante del kickoff.
+
+    packing=shell: huella vacía (un volumen) para que Neon dibuje tabiques.
+    packing=rooms: motor determinista (fallback).
+    """
     from core.project_paths import data_dir
     from modules import draft_arquitectura
 
+    mode = packing if packing in ("shell", "rooms") else "rooms"
     meta_path = data_dir() / "programa.json"
     if not meta_path.is_file():
         raise FileNotFoundError("No hay programa.json del kickoff")
@@ -1514,15 +1535,16 @@ def implant_kickoff_to_draft() -> dict:
     cfg = draft_arquitectura._draft_config()
     bundle = ProjectBundle.load(cfg)
     mapped = map_program_from_kickoff(
-        bundle, program=meta.get("program") or {}, huella=huella
+        bundle, program=meta.get("program") or {}, huella=huella, packing=mode
     )
     apply_mapped_to_yaml(mapped, cfg / "arquitectura.yaml", meta.get("program"))
     draft_arquitectura._write_meta(
-        implant="kickoff",
+        implant="kickoff_shell" if mode == "shell" else "kickoff",
         nAmbientes=len(mapped["ambientes"]),
         area_cubierta_m2=mapped["area_cubierta_m2"],
         lastApplyOk=True,
-        accion="kickoff_implant",
+        accion="kickoff_silueta" if mode == "shell" else "kickoff_implant",
+        packing=mode,
     )
     return {
         "ok": True,
@@ -1530,4 +1552,5 @@ def implant_kickoff_to_draft() -> dict:
         "n_vanos": len(mapped["vanos"]),
         "area_cubierta_m2": mapped["area_cubierta_m2"],
         "anclaje": "kickoff_huella",
+        "packing": mode,
     }

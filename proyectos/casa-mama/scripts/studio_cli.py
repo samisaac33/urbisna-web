@@ -117,6 +117,18 @@ def cmd_draft_arch(args: argparse.Namespace) -> int:
         draft_arquitectura.promote_draft_to_official()
         print(json.dumps({"ok": True, "action": "promote"}, ensure_ascii=False))
         return 0
+    if action == "pack":
+        from core.kickoff_implant import implant_kickoff_to_draft  # noqa: E402
+
+        implant = implant_kickoff_to_draft(packing="rooms")
+        built = draft_arquitectura.build_draft_a01()
+        print(
+            json.dumps(
+                {"ok": True, "action": "pack", "implant": implant, "files": built.get("files")},
+                ensure_ascii=False,
+            )
+        )
+        return 0
     print(json.dumps({"ok": False, "error": "acción draft desconocida"}, ensure_ascii=False))
     return 1
 
@@ -142,7 +154,7 @@ def cmd_lote(args: argparse.Namespace) -> int:
         from core.kickoff_implant import implant_kickoff_to_draft  # noqa: E402
         from modules import draft_arquitectura  # noqa: E402
 
-        implant = implant_kickoff_to_draft()
+        implant = implant_kickoff_to_draft(packing="shell")
         built = draft_arquitectura.build_draft_a01()
         ver = draft_arquitectura.verify_draft()
         out["implant"] = implant
@@ -309,7 +321,7 @@ def main() -> int:
     dp = sub.add_parser("draft-arch")
     dp.add_argument(
         "draft_action",
-        choices=("reset", "apply", "build", "verify", "promote", "discard", "status"),
+        choices=("reset", "apply", "build", "verify", "promote", "discard", "status", "pack"),
     )
     dp.add_argument("--json", default="")
     lp = sub.add_parser("lote")
