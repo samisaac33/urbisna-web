@@ -262,8 +262,20 @@ export function pointInPoly(p: Pt, poly: Pt[]): boolean {
   return inside;
 }
 
+function onPolyBoundary(p: Pt, poly: Pt[], tol = 0.12): boolean {
+  const n = poly.length;
+  for (let i = 0; i < n; i++) {
+    if (distToSegment(p, poly[i], poly[(i + 1) % n]) <= tol) return true;
+  }
+  return false;
+}
+
+export function pointInsideOrOnEdge(p: Pt, poly: Pt[]): boolean {
+  return pointInPoly(p, poly) || onPolyBoundary(p, poly);
+}
+
 export function polyInside(pts: Pt[], zona: Pt[]): boolean {
-  return pts.length >= 3 && pts.every((p) => pointInPoly(p, zona));
+  return pts.length >= 3 && pts.every((p) => pointInsideOrOnEdge(p, zona));
 }
 
 export function fromTN(t: number, n: number, origin: Pt, T: Pt, N: Pt): Pt {
@@ -484,7 +496,13 @@ export function offsetFromHuella(
   const box = bboxOf(huella, frame);
   const defaultT0 = (frame.tMin + frame.tMax) / 2 - w / 2;
   const defaultN0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04);
-  return { dt: box.t0 - defaultT0, dn: box.n0 - defaultN0 };
+  const off = { dt: box.t0 - defaultT0, dn: box.n0 - defaultN0 };
+  const spanT = Math.max(frame.tMax - frame.tMin, 1);
+  const spanN = Math.max(frame.nMax - frame.nMin, 1);
+  if (Math.abs(off.dt) > spanT * 1.05 || Math.abs(off.dn) > spanN * 1.05) {
+    return { dt: 0, dn: 0 };
+  }
+  return off;
 }
 
 export function reshapeHuellaForProgram(params: {
@@ -498,15 +516,18 @@ export function reshapeHuellaForProgram(params: {
   previousFondo?: number;
 }): { points: Pt[]; anchoM: number; fondoM: number } {
   const spec = garageSpec(params.program);
-  const off =
-    params.previousHuella && params.previousHuella.length >= 3
-      ? offsetFromHuella(
-          params.previousHuella,
-          params.frame,
-          params.previousAncho && params.previousAncho > 0 ? params.previousAncho : 1,
-          params.previousFondo && params.previousFondo > 0 ? params.previousFondo : 1,
-        )
-      : { dt: 0, dn: 0 };
+  const keepPrev =
+    params.previousHuella &&
+    params.previousHuella.length >= 3 &&
+    polyInside(params.previousHuella, params.zona);
+  const off = keepPrev
+    ? offsetFromHuella(
+        params.previousHuella!,
+        params.frame,
+        params.previousAncho && params.previousAncho > 0 ? params.previousAncho : 1,
+        params.previousFondo && params.previousFondo > 0 ? params.previousFondo : 1,
+      )
+    : { dt: 0, dn: 0 };
   const { w, d } = defaultSize(params.silhouette, params.targetArea, params.frame, spec);
   const points = placeSilhouette(
     params.silhouette,
@@ -531,24 +552,73 @@ export function placeSilhouette(
   garage: GarageSpec | null = null,
 ): Pt[] {
   const local = silhouetteLocal(id, w, d, garage);
-  const t0 = (frame.tMin + frame.tMax) / 2 - w / 2 + offset.dt;
-  let n0 = frame.nMin + Math.min(0.35, (frame.nMax - frame.nMin) * 0.04) + offset.dn;
-  if (garage && !garage.cubierto) n0 = Math.max(n0, garage.d + offset.dn);
-  let pts = localToWorld(local, frame, t0, n0);
-  if (polyInside(pts, zona)) return pts;
-  const min = minFootprint(id, garage);
-  const minS = Math.min(1, Math.max(min.w / w, min.d / d, 0.55));
-  for (const s of [0.96, 0.9, 0.82, 0.74, minS]) {
-    if (s < minS - 1e-6) continue;
-    const cand = localToWorld(
-      silhouetteLocal(id, w * s, d * s, garage),
-      frame,
-      t0 + (w * (1 - s)) / 2,
-      n0,
-    );
-    if (polyInside(cand, zona)) return cand;
+  const placeAt = (pw: number, pd: number, off: { dt: number; dn: number }): Pt[] => {
+    const loc = silhouetteLocal(id, pw, pd, garage);
+    const t0 = (frame.tMin + frame.tMax) / 2 - pw / 2 + off.dt;
+    const nInset = Math.min(0.35, (frame.nMax - frame.nMin) * 0.04);
+    let n0 = frame.nMin + nInset + off.dn;
+    if (garage && !garage.cubierto) {
+      n0 = Math.max(n0, frame.nMin + garage.d + off.dn);
+    }
+    return localToWorld(loc, frame, t0, n0);
+  };
+
+  const tryOffsets = (
+    off: { dt: number; dn: number },
+    pw: number,
+    pd: number,
+  ): Pt[] | null => {
+    const direct = placeAt(pw, pd, off);
+    if (polyInside(direct, zona)) return direct;
+    const min = minFootprint(id, garage);
+    const minS = Math.min(1, Math.max(min.w / pw, min.d / pd, 0.55));
+    for (const s of [0.96, 0.9, 0.82, 0.74, minS]) {
+      if (s < minS - 1e-6) continue;
+      const shrink = placeAt(pw * s, pd * s, {
+        dt: off.dt + (pw * (1 - s)) / 2,
+        dn: off.dn,
+      });
+      if (polyInside(shrink, zona)) return shrink;
+    }
+    const spanN = Math.max(0, frame.nMax - frame.nMin - pd);
+    const spanT = Math.max(0, frame.tMax - frame.tMin - pw);
+    for (let step = 0; step <= spanN; step += 0.6) {
+      const cand = placeAt(pw, pd, { dt: off.dt, dn: off.dn + step });
+      if (polyInside(cand, zona)) return cand;
+    }
+    for (let st = 0; st <= spanT; st += 0.6) {
+      const cand = placeAt(pw, pd, { dt: off.dt + st - spanT / 2, dn: off.dn });
+      if (polyInside(cand, zona)) return cand;
+    }
+    return null;
+  };
+
+  for (const off of [offset, { dt: 0, dn: 0 }]) {
+    const placed = tryOffsets(off, w, d);
+    if (placed) return placed;
   }
-  return pts;
+
+  const min = minFootprint(id, garage);
+  for (let scale = 1; scale >= 0.52; scale -= 0.04) {
+    const pw = w * scale;
+    const pd = d * scale;
+    if (pw < min.w - 0.05 || pd < min.d - 0.05) break;
+    const loc = silhouetteLocal(id, pw, pd, garage);
+  const padT = 0.15;
+  const padN = garage && !garage.cubierto ? garage.d : 0.15;
+    const tStart = frame.tMin + padT;
+    const tEnd = Math.max(tStart, frame.tMax - pw - padT);
+    const nStart = frame.nMin + padN;
+    const nEnd = Math.max(nStart, frame.nMax - pd - 0.15);
+    for (let t0 = tStart; t0 <= tEnd + 1e-6; t0 += 0.55) {
+      for (let n0 = nStart; n0 <= nEnd + 1e-6; n0 += 0.55) {
+        const pts = localToWorld(loc, frame, t0, n0);
+        if (polyInside(pts, zona)) return pts;
+      }
+    }
+  }
+
+  return placeAt(w, d, { dt: 0, dn: 0 });
 }
 
 export function garagePolygon(params: {

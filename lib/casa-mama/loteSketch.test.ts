@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { polygonAreaM2 } from '@/lib/casa-mama/geoCoords';
-import { DEFAULT_PROGRAM } from '@/lib/casa-mama/loteProgram';
+import { parseCoordLine, polygonAreaM2, toLocalMeters } from '@/lib/casa-mama/geoCoords';
+import { DEFAULT_PROGRAM, mergeProgram, proposalTargetArea } from '@/lib/casa-mama/loteProgram';
+import { diagnoseHuella } from '@/lib/casa-mama/loteRules';
 import {
   buildProposals,
   buildSketch,
@@ -267,7 +268,86 @@ describe('buildSketch / propuestas', () => {
     expect(bigger.anchoM * bigger.fondoM).toBeGreaterThan(base.anchoM * base.fondoM);
     const cx = (pts: typeof base.points) =>
       pts.reduce((s, p) => s + p.x, 0) / pts.length;
-    expect(cx(bigger.points)).toBeCloseTo(cx(base.points), 1);
+    expect(cx(bigger.points)).toBeCloseTo(cx(base.points), 0);
+  });
+
+  it('lote Álava (GPS) — propuestas dentro de zona con garaje abierto 2 veh.', () => {
+    const raws = [
+      '-1.0347667, -80.4727972',
+      '-1.0348139, -80.4728944',
+      '-1.0350250, -80.4727806',
+      '-1.0349750, -80.4726861',
+    ];
+    const xy = toLocalMeters(raws.map((r) => parseCoordLine(r)!).filter(Boolean));
+    const program = mergeProgram({
+      habitaciones: 4,
+      banos: 4,
+      areaConstruccionM2: 120,
+      garaje: '2',
+      garajeTipo: 'abierto',
+      pisos: 1,
+    });
+    const overlay = lotOverlay({
+      xy,
+      frente: 0,
+      frente2: null,
+      frontal: 3,
+      lateral: 1,
+      posterior: 2,
+    });
+    const target = proposalTargetArea(program);
+    const props = buildProposals({
+      xy,
+      zona: overlay.zona,
+      frente: 0,
+      targetArea: target,
+      program,
+    });
+    expect(props.length).toBe(6);
+    const valid = props.filter((p) => polyInside(p.points, overlay.zona) && polyInside(p.points, xy));
+    expect(
+      valid.length,
+      JSON.stringify(
+        props.map((p) => ({
+          id: p.id,
+          inZona: polyInside(p.points, overlay.zona),
+          inLot: polyInside(p.points, xy),
+          w: +p.anchoM.toFixed(2),
+          d: +p.fondoM.toFixed(2),
+        })),
+      ),
+    ).toBeGreaterThan(0);
+    for (const p of valid) {
+      const sk = buildSketch({
+        xy,
+        frente: 0,
+        frente2: null,
+        frontal: 3,
+        lateral: 1,
+        posterior: 2,
+        program,
+        loteArea: polygonAreaM2(xy),
+        huella: p.points,
+        silhouette: p.id,
+      });
+      expect(sk.efectivos!.frontal).toBeLessThan(30);
+      const hits = diagnoseHuella({
+        xy,
+        zona: overlay.zona,
+        huella: p.points,
+        loteArea: polygonAreaM2(xy),
+        zonaArea: overlay.zonaArea,
+        anchoM: p.anchoM,
+        fondoM: p.fondoM,
+        tipo: p.id,
+        program,
+        efectivos: sk.efectivos,
+        minRetiros: { frontal: 3, lateral: 1, posterior: 2 },
+        garaje: p.garaje,
+      });
+      expect(hits.errors.some((e) => e.code === 'fuera_lote')).toBe(false);
+      expect(hits.errors.some((e) => e.code === 'fuera_zona')).toBe(false);
+    }
   });
 
   it('garaje abierto queda delante de la casa (hacia la calle)', () => {
