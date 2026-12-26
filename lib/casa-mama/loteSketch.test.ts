@@ -4,6 +4,7 @@ import { DEFAULT_PROGRAM } from '@/lib/casa-mama/loteProgram';
 import {
   buildProposals,
   buildSketch,
+  reshapeHuellaForProgram,
   cardinal,
   clipHalfPlane,
   distToSegment,
@@ -233,6 +234,40 @@ describe('buildSketch / propuestas', () => {
       expect(p.anchoM).toBeGreaterThanOrEqual(5.95);
       expect(p.garaje.length).toBe(4);
     }
+  });
+
+  it('reshapeHuellaForProgram conserva desplazamiento al subir m²', () => {
+    const overlay = lotOverlay({
+      xy: RECT,
+      frente: 0,
+      frente2: null,
+      frontal: 1.8,
+      lateral: 1.5,
+      posterior: 3,
+    });
+    const fr = makeFrame(RECT, overlay.zona, 0);
+    expect(fr).toBeTruthy();
+    const base = reshapeHuellaForProgram({
+      silhouette: 'compacta',
+      targetArea: 80,
+      frame: fr!,
+      zona: overlay.zona,
+      program: DEFAULT_PROGRAM,
+    });
+    const bigger = reshapeHuellaForProgram({
+      silhouette: 'compacta',
+      targetArea: 130,
+      frame: fr!,
+      zona: overlay.zona,
+      program: DEFAULT_PROGRAM,
+      previousHuella: base.points,
+      previousAncho: base.anchoM,
+      previousFondo: base.fondoM,
+    });
+    expect(bigger.anchoM * bigger.fondoM).toBeGreaterThan(base.anchoM * base.fondoM);
+    const cx = (pts: typeof base.points) =>
+      pts.reduce((s, p) => s + p.x, 0) / pts.length;
+    expect(cx(bigger.points)).toBeCloseTo(cx(base.points), 1);
   });
 
   it('garaje abierto queda delante de la casa (hacia la calle)', () => {

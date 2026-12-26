@@ -76,6 +76,30 @@ export function mergeProgram(partial?: Partial<LoteProgram> | null): LoteProgram
   return { ...DEFAULT_PROGRAM, ...(partial ?? {}) };
 }
 
+/** Área de huella orientativa según recintos (sin depender del m² objetivo). */
+export function estimatedFootprintM2(
+  program: Pick<LoteProgram, 'habitaciones' | 'banos' | 'estudio' | 'lavanderia'>,
+): number {
+  const beds = Math.max(1, program.habitaciones);
+  const baths = Math.max(1, program.banos);
+  let area = 30 + 12 * Math.max(0, beds - 1) + baths * 3.2 + 4;
+  if (program.estudio) area += 9;
+  if (program.lavanderia) area += 3.5;
+  if (beds >= 2) area += 7;
+  return area;
+}
+
+/** Área de huella por piso para propuestas/silueta (m² objetivo vs programa). */
+export function proposalTargetArea(program: LoteProgram): number {
+  const perFloor = program.areaConstruccionM2 / Math.max(1, program.pisos);
+  return Math.max(perFloor, estimatedFootprintM2(program) * 0.92);
+}
+
+/** Token para recalcular geometría al editar cualquier campo del programa. */
+export function programHuellaSyncToken(program: LoteProgram): string {
+  return JSON.stringify(program);
+}
+
 export type LoteRetiros = { frontal_m: number; lateral_m: number; posterior_m: number };
 
 export type KickoffHuella = {
