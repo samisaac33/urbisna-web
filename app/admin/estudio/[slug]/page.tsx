@@ -183,6 +183,7 @@ export default function EstudioProyectoPage() {
         {tab === 'lote' && (
           <LoteKickoffPanel
             projectName={projectName}
+            projectSlug={slug}
             onAfterGenerate={() => {
               setTab('arquitectonico');
               reloadProject();
