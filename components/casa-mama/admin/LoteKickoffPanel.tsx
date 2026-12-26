@@ -253,6 +253,25 @@ export default function LoteKickoffPanel({
   }, [overlay.zonaArea, frontal, lateral, posterior, frente]);
 
   useLayoutEffect(() => {
+    if (
+      silhouette &&
+      frame &&
+      overlay.zona.length >= 3 &&
+      huella.length >= 3 &&
+      !polyInside(huella, overlay.zona)
+    ) {
+      const reset = reshapeHuellaForProgram({
+        silhouette,
+        targetArea: targetFoot,
+        frame,
+        zona: overlay.zona,
+        program: programRef.current,
+      });
+      setHuella(reset.points);
+      setAncho(+reset.anchoM.toFixed(1));
+      setFondo(+reset.fondoM.toFixed(1));
+      return;
+    }
     const tipo = silhouette;
     if (!tipo || !frame || overlay.zona.length < 3) return;
     const next = reshapeHuellaForProgram({
