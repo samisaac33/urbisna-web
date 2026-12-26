@@ -487,6 +487,40 @@ export function offsetFromHuella(
   return { dt: box.t0 - defaultT0, dn: box.n0 - defaultN0 };
 }
 
+export function reshapeHuellaForProgram(params: {
+  silhouette: SilhouetteId;
+  targetArea: number;
+  frame: Frame;
+  zona: Pt[];
+  program: Pick<LoteProgram, 'garaje' | 'garajeTipo'>;
+  previousHuella?: Pt[];
+  previousAncho?: number;
+  previousFondo?: number;
+}): { points: Pt[]; anchoM: number; fondoM: number } {
+  const spec = garageSpec(params.program);
+  const off =
+    params.previousHuella && params.previousHuella.length >= 3
+      ? offsetFromHuella(
+          params.previousHuella,
+          params.frame,
+          params.previousAncho && params.previousAncho > 0 ? params.previousAncho : 1,
+          params.previousFondo && params.previousFondo > 0 ? params.previousFondo : 1,
+        )
+      : { dt: 0, dn: 0 };
+  const { w, d } = defaultSize(params.silhouette, params.targetArea, params.frame, spec);
+  const points = placeSilhouette(
+    params.silhouette,
+    w,
+    d,
+    params.frame,
+    params.zona,
+    off,
+    spec,
+  );
+  const box = bboxOf(points, params.frame);
+  return { points, anchoM: box.w, fondoM: box.d };
+}
+
 export function placeSilhouette(
   id: SilhouetteId,
   w: number,

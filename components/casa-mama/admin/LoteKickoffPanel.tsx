@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
 import {
@@ -10,7 +10,13 @@ import {
   polygonAreaM2,
   toLocalMeters,
 } from '@/lib/casa-mama/geoCoords';
-import { DEFAULT_PROGRAM, mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
+import {
+  DEFAULT_PROGRAM,
+  mergeProgram,
+  programHuellaSyncToken,
+  proposalTargetArea,
+  type LoteProgram,
+} from '@/lib/casa-mama/loteProgram';
 import {
   buildProposals,
   buildSketch,
@@ -23,6 +29,7 @@ import {
   offsetFromHuella,
   placeSilhouette,
   polyInside,
+  reshapeHuellaForProgram,
   translateClamped,
   type Pt,
   type SilhouetteId,
@@ -104,7 +111,14 @@ export default function LoteKickoffPanel({
   const okPoly = isValidPolygon(xy);
 
   const frente2Eff = program.acceso === 'esquinero' ? frente2 : null;
-  const targetFoot = program.areaConstruccionM2 / Math.max(1, program.pisos);
+  const targetFoot = proposalTargetArea(program);
+  const programSync = programHuellaSyncToken(program);
+  const huellaRef = useRef(huella);
+  const anchoRef = useRef(ancho);
+  const fondoRef = useRef(fondo);
+  huellaRef.current = huella;
+  anchoRef.current = ancho;
+  fondoRef.current = fondo;
 
   const overlay = useMemo(
     () =>
@@ -128,7 +142,7 @@ export default function LoteKickoffPanel({
       targetArea: targetFoot,
       program,
     });
-  }, [xy, overlay.zona, frente, targetFoot, program.garaje, program.garajeTipo]);
+  }, [xy, overlay.zona, frente, targetFoot, program]);
 
   const frame = useMemo(
     () => (frente != null && overlay.zona.length >= 3 ? makeFrame(xy, overlay.zona, frente) : null),
@@ -229,15 +243,21 @@ export default function LoteKickoffPanel({
   }, [overlay.zonaArea, frontal, lateral, posterior, frente]);
 
   useEffect(() => {
-    if (!silhouette || overlay.zona.length < 3) return;
-    const match = proposals.find((p) => p.id === silhouette);
-    if (!match) return;
-    setHuella(match.points);
-    setAncho(+match.anchoM.toFixed(1));
-    setFondo(+match.fondoM.toFixed(1));
-    // al cambiar plazas / cubierto se regenera el módulo de garaje
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [program.garaje, program.garajeTipo]);
+    if (!silhouette || !frame || overlay.zona.length < 3) return;
+    const next = reshapeHuellaForProgram({
+      silhouette,
+      targetArea: targetFoot,
+      frame,
+      zona: overlay.zona,
+      program,
+      previousHuella: huellaRef.current,
+      previousAncho: anchoRef.current,
+      previousFondo: fondoRef.current,
+    });
+    setHuella(next.points);
+    setAncho(+next.anchoM.toFixed(1));
+    setFondo(+next.fondoM.toFixed(1));
+  }, [programSync, targetFoot, silhouette, frame, overlay.zona]);
 
   const setRow = (i: number, raw: string) => {
     setRows((prev) => prev.map((r, k) => (k === i ? { raw } : r)));

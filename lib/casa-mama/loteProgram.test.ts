@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { compileKickoffInstruction, DEFAULT_PROGRAM, mergeProgram } from '@/lib/casa-mama/loteProgram';
+import {
+  compileKickoffInstruction,
+  DEFAULT_PROGRAM,
+  estimatedFootprintM2,
+  mergeProgram,
+  proposalTargetArea,
+} from '@/lib/casa-mama/loteProgram';
 
 describe('mergeProgram', () => {
   it('completa campos avanzados ausentes', () => {
@@ -7,6 +13,20 @@ describe('mergeProgram', () => {
     expect(p.habitaciones).toBe(3);
     expect(p.cocina).toBe('abierta');
     expect(p.cisterna).toBe(true);
+  });
+});
+
+describe('proposalTargetArea', () => {
+  it('sube con más dormitorios aunque el m² objetivo sea bajo', () => {
+    const small = proposalTargetArea(
+      mergeProgram({ habitaciones: 2, banos: 2, areaConstruccionM2: 70, pisos: 1 }),
+    );
+    const large = proposalTargetArea(
+      mergeProgram({ habitaciones: 4, banos: 4, areaConstruccionM2: 70, pisos: 1 }),
+    );
+    expect(large).toBeGreaterThan(small);
+    const est4 = estimatedFootprintM2({ habitaciones: 4, banos: 4, estudio: false, lavanderia: true });
+    expect(large).toBeCloseTo(est4 * 0.92, 1);
   });
 });
 
