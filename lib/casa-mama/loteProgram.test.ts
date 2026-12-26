@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyRoomDrivenConstructionM2,
   compileKickoffInstruction,
   DEFAULT_PROGRAM,
   estimatedFootprintM2,
@@ -13,6 +14,17 @@ describe('mergeProgram', () => {
     expect(p.habitaciones).toBe(3);
     expect(p.cocina).toBe('abierta');
     expect(p.cisterna).toBe(true);
+  });
+});
+
+describe('applyRoomDrivenConstructionM2', () => {
+  it('sube m² construcción al aumentar dormitorios aunque ya fuera alto', () => {
+    const prev = mergeProgram({ habitaciones: 2, banos: 2, areaConstruccionM2: 120, pisos: 1 });
+    const next = applyRoomDrivenConstructionM2(
+      prev,
+      mergeProgram({ habitaciones: 4, banos: 4, areaConstruccionM2: 120, pisos: 1 }),
+    );
+    expect(next.areaConstruccionM2).toBeGreaterThan(120);
   });
 });
 

@@ -100,6 +100,44 @@ export function programHuellaSyncToken(program: LoteProgram): string {
   return JSON.stringify(program);
 }
 
+const SPATIAL_PROGRAM_KEYS: (keyof LoteProgram)[] = [
+  'pisos',
+  'habitaciones',
+  'banos',
+  'areaConstruccionM2',
+  'garaje',
+  'garajeTipo',
+  'estudio',
+  'lavanderia',
+  'acceso',
+];
+
+/** Campos del programa que afectan huella, siluetas o garaje en el kickoff. */
+export function programSpatialSyncToken(program: LoteProgram): string {
+  const pick: Record<string, unknown> = {};
+  for (const k of SPATIAL_PROGRAM_KEYS) {
+    pick[k] = program[k];
+  }
+  return JSON.stringify(pick);
+}
+
+/**
+ * Al subir recintos, eleva m² construcción en proporción para que la huella
+ * se redimensione en vivo aunque el usuario ya tuviera un objetivo alto.
+ */
+export function applyRoomDrivenConstructionM2(prev: LoteProgram, next: LoteProgram): LoteProgram {
+  const prevEst = estimatedFootprintM2(prev);
+  const nextEst = estimatedFootprintM2(next);
+  if (nextEst <= prevEst + 0.01) return next;
+  const pisos = Math.max(1, next.pisos);
+  const perFloor = next.areaConstruccionM2 / pisos;
+  const delta = nextEst - prevEst;
+  const minPerFloor = Math.max(nextEst, perFloor + delta);
+  const areaConstruccionM2 = Math.max(next.areaConstruccionM2, Math.ceil(minPerFloor * pisos));
+  if (areaConstruccionM2 === next.areaConstruccionM2) return next;
+  return { ...next, areaConstruccionM2 };
+}
+
 export type LoteRetiros = { frontal_m: number; lateral_m: number; posterior_m: number };
 
 export type KickoffHuella = {

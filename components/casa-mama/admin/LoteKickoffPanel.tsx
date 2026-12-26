@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
 import {
@@ -12,8 +12,9 @@ import {
 } from '@/lib/casa-mama/geoCoords';
 import {
   DEFAULT_PROGRAM,
+  applyRoomDrivenConstructionM2,
   mergeProgram,
-  programHuellaSyncToken,
+  programSpatialSyncToken,
   proposalTargetArea,
   type LoteProgram,
 } from '@/lib/casa-mama/loteProgram';
@@ -30,6 +31,7 @@ import {
   placeSilhouette,
   polyInside,
   reshapeHuellaForProgram,
+  SILHOUETTE_LABEL,
   translateClamped,
   type Pt,
   type SilhouetteId,
@@ -45,9 +47,11 @@ type Row = { raw: string };
 
 export default function LoteKickoffPanel({
   projectName,
+  projectSlug,
   onAfterGenerate,
 }: {
   projectName: string;
+  projectSlug: string;
   onAfterGenerate: () => void;
 }) {
   const [rows, setRows] = useState<Row[]>([{ raw: '' }, { raw: '' }, { raw: '' }, { raw: '' }]);
@@ -65,7 +69,7 @@ export default function LoteKickoffPanel({
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadLote = useCallback(() => {
     void adminFetch('/api/admin/casa-mama/lote').then(async (r) => {
       if (!r.ok) return;
       const j = (await r.json()) as {
@@ -101,6 +105,10 @@ export default function LoteKickoffPanel({
     });
   }, []);
 
+  useEffect(() => {
+    loadLote();
+  }, [loadLote, projectSlug]);
+
   const parsed = useMemo(
     () => rows.map((row) => parseCoordLine(row.raw)).filter((p): p is NonNullable<typeof p> => Boolean(p)),
     [rows],
@@ -112,7 +120,9 @@ export default function LoteKickoffPanel({
 
   const frente2Eff = program.acceso === 'esquinero' ? frente2 : null;
   const targetFoot = proposalTargetArea(program);
-  const programSync = programHuellaSyncToken(program);
+  const programSync = programSpatialSyncToken(program);
+  const programRef = useRef(program);
+  programRef.current = program;
   const huellaRef = useRef(huella);
   const anchoRef = useRef(ancho);
   const fondoRef = useRef(fondo);
@@ -242,14 +252,15 @@ export default function LoteKickoffPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [overlay.zonaArea, frontal, lateral, posterior, frente]);
 
-  useEffect(() => {
-    if (!silhouette || !frame || overlay.zona.length < 3) return;
+  useLayoutEffect(() => {
+    const tipo = silhouette;
+    if (!tipo || !frame || overlay.zona.length < 3) return;
     const next = reshapeHuellaForProgram({
-      silhouette,
+      silhouette: tipo,
       targetArea: targetFoot,
       frame,
       zona: overlay.zona,
-      program,
+      program: programRef.current,
       previousHuella: huellaRef.current,
       previousAncho: anchoRef.current,
       previousFondo: fondoRef.current,
@@ -361,8 +372,12 @@ export default function LoteKickoffPanel({
     if (generateDraft) onAfterGenerate();
   };
 
-  const setP = <K extends keyof LoteProgram>(k: K, v: LoteProgram[K]) =>
-    setProgram((p) => ({ ...p, [k]: v }));
+  const setP = <K extends keyof LoteProgram>(k: K, v: LoteProgram[K]) => {
+    setProgram((p) => {
+      const merged = { ...p, [k]: v };
+      return applyRoomDrivenConstructionM2(p, merged);
+    });
+  };
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -492,7 +507,7 @@ export default function LoteKickoffPanel({
                     const invalid = (hits?.errors.length ?? 0) > 0;
                     return (
                       <MiniSilhouette
-                        key={p.id}
+                        key={`${p.id}-${p.anchoM.toFixed(2)}-${p.fondoM.toFixed(2)}-${programSync.slice(0, 48)}`}
                         xy={xy}
                         zona={overlay.zona}
                         huella={p.points}
@@ -534,7 +549,16 @@ export default function LoteKickoffPanel({
 
       {okPoly && (
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-2">
-          <h2 className="mb-4 text-lg font-medium">Programa arquitectónico básico</h2>
+          <h2 className="mb-2 text-lg font-medium">Programa arquitectónico básico</h2>
+          {frente != null && (
+            <KickoffLiveFootprintStrip
+              sketch={sketch}
+              targetFoot={targetFoot}
+              silhouette={silhouette}
+              proposalCount={proposals.length}
+              gSpec={gSpec}
+            />
+          )}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Select
               label="Estructura"
@@ -905,6 +929,61 @@ export default function LoteKickoffPanel({
           {msg && <p className="mt-3 text-sm text-emerald-400">{msg}</p>}
         </section>
       )}
+    </div>
+  );
+}
+
+function KickoffLiveFootprintStrip({
+  sketch,
+  targetFoot,
+  silhouette,
+  proposalCount,
+  gSpec,
+}: {
+  sketch: ReturnType<typeof buildSketch>;
+  targetFoot: number;
+  silhouette: SilhouetteId | null;
+  proposalCount: number;
+  gSpec: ReturnType<typeof garageSpec>;
+}) {
+  const hasHuella = sketch.huella.length > 2;
+  return (
+    <div
+      className="mb-4 rounded-lg border border-cyan-800/60 bg-cyan-950/25 px-3 py-2.5"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <p className="text-[11px] font-medium uppercase tracking-wide text-cyan-400/90">
+        Geometría según programa (se actualiza al editar)
+      </p>
+      <p className="mt-1 text-sm text-cyan-50/95">
+        {hasHuella ? (
+          <>
+            Huella <span className="font-mono text-cyan-200">{sketch.huellaArea.toFixed(0)} m²</span>
+            {' · '}
+            <span className="font-mono text-cyan-200">
+              {sketch.anchoM.toFixed(1)}×{sketch.fondoM.toFixed(1)} m
+            </span>
+            {silhouette ? ` · ${SILHOUETTE_LABEL[silhouette]}` : ''}
+          </>
+        ) : proposalCount > 0 ? (
+          <span className="text-amber-100/90">Elija una silueta en el panel del polígono (arriba).</span>
+        ) : (
+          <span className="text-slate-400">Marque el frente del lote para ver siluetas.</span>
+        )}
+        {' · '}
+        Objetivo/planta{' '}
+        <span className="font-mono text-cyan-200">{targetFoot.toFixed(0)} m²</span>
+        {gSpec && sketch.garaje.length > 2 ? (
+          <>
+            {' · '}
+            Garaje {gSpec.cubierto ? 'cubierto' : 'abierto'}{' '}
+            <span className="font-mono text-sky-200">
+              {gSpec.w}×{gSpec.d} m
+            </span>
+          </>
+        ) : null}
+      </p>
     </div>
   );
 }
