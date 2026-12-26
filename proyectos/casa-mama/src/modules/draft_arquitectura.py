@@ -149,6 +149,9 @@ def verify_draft() -> dict:
     alerts.extend(mep.verify_electrico(geom))
     alerts.extend(mep.verify_hidrosanitario(geom))
     alerts.extend(coordinacion.verify(geom))
+    from modules.planta_gate import verify as verify_planta  # noqa: WPS433
+
+    alerts.extend(verify_planta(geom))
     errs = [a for a in alerts if a.get("nivel") == "error"]
     return {"ok": len(errs) == 0, "alertas": alerts}
 

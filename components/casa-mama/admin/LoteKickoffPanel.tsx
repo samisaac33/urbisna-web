@@ -872,7 +872,7 @@ export default function LoteKickoffPanel({
               disabled={busy || frente == null || !silhouette || huella.length < 3 || diagnosis.errors.length > 0}
               onClick={() => void save(true)}
             >
-              {busy ? 'Generando…' : 'Generar primer borrador (Neon)'}
+              {busy ? 'Generando…' : 'Generar primer borrador'}
             </Button>
             {frente != null && !silhouette && (
               <p className="w-full text-xs text-amber-300">Elija una silueta válida antes de generar.</p>

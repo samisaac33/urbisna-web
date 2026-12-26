@@ -247,10 +247,10 @@ export function diagnoseHuella(params: {
   const built = areaH * Math.max(1, program.pisos);
   const target = program.areaConstruccionM2;
   if (target > 0 && Math.abs(built - target) / target > RULE.areaTol) {
-    warnings.push({
+    errors.push({
       code: 'm2_desvio',
-      level: 'warn',
-      msg: `Huella × pisos ≈ ${built.toFixed(0)} m² vs objetivo ${target} m².`,
+      level: 'error',
+      msg: `Huella × pisos ≈ ${built.toFixed(0)} m² vs objetivo ${target} m². Ajuste m², huella o pisos (tolerancia ${Math.round(RULE.areaTol * 100)}%).`,
       fields: ['m2', 'ancho', 'fondo'],
     });
   }

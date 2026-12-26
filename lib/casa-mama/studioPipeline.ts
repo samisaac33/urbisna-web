@@ -30,7 +30,11 @@ import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/ca
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
 import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
-import { firstDraftInstruction, neonLayoutAccepted } from '@/lib/casa-mama/neonFirstDraft';
+import {
+  firstDraftInstruction,
+  neonLayoutAccepted,
+  programaGateFailed,
+} from '@/lib/casa-mama/neonFirstDraft';
 import {
   alertasError,
   instructionParaCorregirAlertas,
@@ -265,7 +269,7 @@ export type NeonFirstDraftResult = {
   draftReady: true;
 };
 
-async function fallbackPythonPack(
+async function publishPythonBase(
   intentos: number,
   lastCostUsd: number,
   mock: boolean,
@@ -285,14 +289,16 @@ async function fallbackPythonPack(
   };
 }
 
-/** Neon dibuja el primer tabicado sobre la silueta; Python recorta y valida. */
+/** Python implanta la planta completa; Neon solo retoca si la puerta de programa pasa. */
 export async function runNeonFirstDraft(): Promise<NeonFirstDraftResult> {
   await ensureCasaMamaRuntime();
   refreshPathConstants();
   assertCanSpend(0);
 
+  await packKickoffRooms();
+
   if (isMockMode()) {
-    return fallbackPythonPack(0, 0, true);
+    return publishPythonBase(0, 0, true);
   }
 
   let lastCost = 0;
@@ -300,75 +306,75 @@ export async function runNeonFirstDraft(): Promise<NeonFirstDraftResult> {
   const maxTries = 2;
 
   try {
-  for (let intento = 1; intento <= maxTries; intento++) {
-    const ctx = await loadProjectContextJson();
-    const img = await loadDraftA01Png();
-    let instruction = firstDraftInstruction(ctx);
-    if (intento > 1) {
-      instruction +=
-        ' La pasada anterior no llenó la huella o faltaron recintos. Redibuja la planta completa (todos los ambientes + pasillo) dentro de [0,W]×[0,D].';
-    }
+    for (let intento = 1; intento <= maxTries; intento++) {
+      const ctx = await loadProjectContextJson();
+      const img = await loadDraftA01Png();
+      let instruction = firstDraftInstruction(ctx);
+      if (intento > 1) {
+        instruction +=
+          ' La pasada anterior quitó recintos o dejó huecos. Conserva todos los ambientes del programa y llena la huella.';
+      }
 
-    let gen;
-    try {
-      gen = await generateDisciplineJson({
-        discipline: 'arquitectonico',
-        userInstruction: instruction,
-        uiProfile: 'precision_neon_high',
-        projectContextJson: ctx,
-        planImage: img,
-        firstDraft: true,
-      });
-    } catch {
-      continue;
-    }
-    mock = gen.mock;
-    lastCost = computeCostUsd(gen.model, gen.usageMetadata);
-    assertCanSpend(lastCost);
-    appendLedgerEntry(
-      {
-        disciplina: 'arquitectonico',
-        modelo: `${gen.model}:primer_borrador`,
-        thinking_level: gen.thinkingLevel,
-        promptTokenCount: gen.usageMetadata.promptTokenCount ?? 0,
-        cachedContentTokenCount: gen.usageMetadata.cachedContentTokenCount ?? 0,
-        candidatesTokenCount: gen.usageMetadata.candidatesTokenCount ?? 0,
-        thoughtsTokenCount: gen.usageMetadata.thoughtsTokenCount ?? 0,
-        mock: gen.mock,
-        costUsd: lastCost,
-      },
-      gen.usageMetadata,
-    );
+      let gen;
+      try {
+        gen = await generateDisciplineJson({
+          discipline: 'arquitectonico',
+          userInstruction: instruction,
+          uiProfile: 'precision_neon_high',
+          projectContextJson: ctx,
+          planImage: img,
+          firstDraft: true,
+        });
+      } catch {
+        continue;
+      }
+      mock = gen.mock;
+      lastCost = computeCostUsd(gen.model, gen.usageMetadata);
+      assertCanSpend(lastCost);
+      appendLedgerEntry(
+        {
+          disciplina: 'arquitectonico',
+          modelo: `${gen.model}:primer_borrador`,
+          thinking_level: gen.thinkingLevel,
+          promptTokenCount: gen.usageMetadata.promptTokenCount ?? 0,
+          cachedContentTokenCount: gen.usageMetadata.cachedContentTokenCount ?? 0,
+          candidatesTokenCount: gen.usageMetadata.candidatesTokenCount ?? 0,
+          thoughtsTokenCount: gen.usageMetadata.thoughtsTokenCount ?? 0,
+          mock: gen.mock,
+          costUsd: lastCost,
+        },
+        gen.usageMetadata,
+      );
 
-    const payload =
-      typeof gen.json === 'object' && gen.json
-        ? { ...(gen.json as Record<string, unknown>), accion: 'primer_borrador' }
-        : gen.json;
-    try {
-      await applyDraftArquitectura(payload);
-      await buildDraftArquitecturaA01();
-    } catch {
-      continue;
-    }
-    const after = await loadProjectContextJson();
-    if (neonLayoutAccepted(after)) {
+      const payload =
+        typeof gen.json === 'object' && gen.json
+          ? { ...(gen.json as Record<string, unknown>), accion: 'primer_borrador' }
+          : gen.json;
+      try {
+        await applyDraftArquitectura(payload);
+        await buildDraftArquitecturaA01();
+      } catch {
+        continue;
+      }
+      const after = await loadProjectContextJson();
       const ver = await verifyDraftArquitectura();
-      return {
-        autor: 'neon',
-        intentos: intento,
-        lastCostUsd: lastCost,
-        accumulatedUsd: accumulatedUsd(),
-        capUsd: loadBudget().capUsd,
-        alertas: ver.alertas ?? [],
-        mock,
-        draft: true,
-        draftReady: true,
-      };
+      if (neonLayoutAccepted(after) && !programaGateFailed(ver.alertas as Array<{ codigo?: string; nivel?: string }>)) {
+        return {
+          autor: 'neon',
+          intentos: intento,
+          lastCostUsd: lastCost,
+          accumulatedUsd: accumulatedUsd(),
+          capUsd: loadBudget().capUsd,
+          alertas: ver.alertas ?? [],
+          mock,
+          draft: true,
+          draftReady: true,
+        };
+      }
     }
-  }
 
-  return fallbackPythonPack(maxTries, lastCost, mock);
+    return publishPythonBase(maxTries, lastCost, mock);
   } catch {
-    return fallbackPythonPack(maxTries, lastCost, mock);
+    return publishPythonBase(maxTries, lastCost, mock);
   }
 }
