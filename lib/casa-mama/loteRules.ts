@@ -277,3 +277,59 @@ export function fieldHasError(hits: RuleHit[], field: RuleField): boolean {
 export function fieldHasWarn(hits: RuleHit[], field: RuleField): boolean {
   return hits.some((h) => h.level === 'warn' && h.fields.includes(field));
 }
+
+/** Solo estos códigos impiden *elegir* una silueta; el resto es aviso. */
+export const SELECT_BLOCK_CODES = new Set(['fuera_lote', 'gt_lote']);
+
+export type ProposalDiagnosis = {
+  errors: RuleHit[];
+  warnings: RuleHit[];
+  selectable: boolean;
+};
+
+/** Para las 6 miniaturas: el usuario debe poder elegir; generate sigue usando diagnoseHuella. */
+export function hitsForProposal(full: { errors: RuleHit[]; warnings: RuleHit[] }): ProposalDiagnosis {
+  const hard = full.errors.filter((e) => SELECT_BLOCK_CODES.has(e.code));
+  const soft = full.errors
+    .filter((e) => !SELECT_BLOCK_CODES.has(e.code))
+    .map((e) => ({ ...e, level: 'warn' as const }));
+  return {
+    errors: hard,
+    warnings: [...soft, ...full.warnings],
+    selectable: hard.length === 0,
+  };
+}
+
+/** Garantiza al menos una silueta clicable (la de menos errores originales). */
+export function decorateProposalHits(
+  hits: Array<{ errors: RuleHit[]; warnings: RuleHit[] }>,
+): ProposalDiagnosis[] {
+  const mapped = hits.map((h) => hitsForProposal(h));
+  if (mapped.some((m) => m.selectable)) return mapped;
+  let best = 0;
+  let bestN = Infinity;
+  hits.forEach((h, i) => {
+    if (h.errors.length < bestN) {
+      bestN = h.errors.length;
+      best = i;
+    }
+  });
+  return mapped.map((m, i) => {
+    if (i !== best) return m;
+    const extra: RuleHit = {
+      code: 'mejor_disponible',
+      level: 'warn',
+      msg: 'Ninguna silueta cumple todas las reglas; ésta es la más viable. Ajuste programa o retiros.',
+      fields: ['huella'],
+    };
+    return {
+      errors: [],
+      warnings: [
+        extra,
+        ...hits[i].errors.map((e) => ({ ...e, level: 'warn' as const })),
+        ...hits[i].warnings,
+      ],
+      selectable: true,
+    };
+  });
+}

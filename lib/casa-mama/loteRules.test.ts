@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PROGRAM } from '@/lib/casa-mama/loteProgram';
-import { diagnoseHuella, minNonAdjacentGap } from '@/lib/casa-mama/loteRules';
+import { decorateProposalHits, diagnoseHuella, minNonAdjacentGap } from '@/lib/casa-mama/loteRules';
 import {
   lotOverlay,
   silhouetteLocal,
@@ -246,5 +246,7 @@ describe('diagnoseHuella', () => {
       minRetiros: { frontal: 1.8, lateral: 1.5, posterior: 3 },
     });
     expect(errors.some((e) => e.code === 'm2_desvio')).toBe(true);
+    const asProposal = decorateProposalHits([{ errors, warnings: [] }]);
+    expect(asProposal[0].selectable).toBe(true);
   });
 });

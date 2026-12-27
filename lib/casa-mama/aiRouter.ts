@@ -7,10 +7,12 @@ import {
   FALLBACK_SUGGESTIONS,
   SCHEMA_INSTRUCTION_REFINE,
   SCHEMA_INSTRUCTION_SUGGEST,
+  SCHEMA_KICKOFF_ASSIST,
   normalizeSuggestions,
   schemaForDiscipline,
   type InstructionRefinePayload,
   type InstructionSuggestion,
+  type KickoffAssistLlm,
 } from '@/lib/casa-mama/aiSchemas';
 import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
 import {
@@ -105,6 +107,7 @@ export function listUiProfiles(): { key: UiProfileKey; label: string }[] {
 let cachedPrefix: string | null = null;
 let cachedRefinePrefix: string | null = null;
 let cachedSuggestPrefix: string | null = null;
+let cachedKickoffPrefix: string | null = null;
 
 /** Prefijo compilador de instrucciones (fase A). */
 export function getInstructionRefinePrefix(): string {
@@ -119,6 +122,13 @@ export function getInstructionSuggestPrefix(): string {
   const p = path.join(getBundleRoot(), 'config', 'ai_instruction_suggest_prefix.md');
   cachedSuggestPrefix = fs.readFileSync(p, 'utf-8');
   return cachedSuggestPrefix;
+}
+
+export function getKickoffAssistPrefix(): string {
+  if (cachedKickoffPrefix) return cachedKickoffPrefix;
+  const p = path.join(getBundleRoot(), 'config', 'ai_kickoff_assist_prefix.md');
+  cachedKickoffPrefix = fs.readFileSync(p, 'utf-8');
+  return cachedKickoffPrefix;
 }
 
 function userParts(text: string, image?: DraftPlanImage | null): Part[] {
@@ -494,6 +504,75 @@ export async function suggestDraftInstructions(params: {
   return {
     model,
     sugerencias: normalizeSuggestions(parsed.sugerencias),
+    usageMetadata: {
+      promptTokenCount: response.usageMetadata?.promptTokenCount,
+      cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
+      candidatesTokenCount: response.usageMetadata?.candidatesTokenCount,
+      thoughtsTokenCount: response.usageMetadata?.thoughtsTokenCount,
+    },
+    mock: false,
+  };
+}
+
+export type KickoffAssistResult = {
+  model: string;
+  llm: KickoffAssistLlm;
+  usageMetadata: UsageMetadataLike;
+  mock: boolean;
+};
+
+export async function assistKickoff(params: {
+  userMessage: string;
+  programJson: string;
+  lotJson: string;
+  feasibilityNotes: string;
+}): Promise<KickoffAssistResult> {
+  const model = 'gemini-4-hydrogen';
+  if (isMockMode()) {
+    return {
+      model,
+      llm: {
+        reply: '',
+        program_patch: {},
+        chips: [],
+      },
+      usageMetadata: mockUsage(),
+      mock: true,
+    };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const prefix = getKickoffAssistPrefix();
+  const userBlock = [
+    'LOTE_JSON:',
+    params.lotJson,
+    'PROGRAMA_JSON:',
+    params.programJson,
+    'VIABILIDAD_MOTOR:',
+    params.feasibilityNotes,
+    'MENSAJE_USUARIO:',
+    params.userMessage,
+  ].join('\n\n');
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [{ role: 'user', parts: userParts(`${prefix}\n\n---\n\n${userBlock}`) }],
+    config: {
+      thinkingConfig: { thinkingLevel: toSdkThinkingLevel('medium') },
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA_KICKOFF_ASSIST,
+    },
+  });
+  const text = response.text;
+  if (!text) throw new Error('Gemini no devolvió el turno de kickoff');
+  const llm = JSON.parse(text) as KickoffAssistLlm;
+  return {
+    model,
+    llm: {
+      reply: String(llm.reply ?? '').trim(),
+      program_patch: llm.program_patch && typeof llm.program_patch === 'object' ? llm.program_patch : {},
+      chips: Array.isArray(llm.chips) ? llm.chips : [],
+    },
     usageMetadata: {
       promptTokenCount: response.usageMetadata?.promptTokenCount,
       cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
