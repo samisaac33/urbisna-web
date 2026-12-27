@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import type { VectorRoom } from '@/lib/casa-mama/vectorAssist';
+import { VECTOR_GRID_M } from '@/lib/casa-mama/vectorGeometry';
 
 const COLORS = [
   '#0e7490',
@@ -47,6 +48,8 @@ export default function VectorRoomCanvas({
   selectedId,
   onSelect,
   onVertexMove,
+  onVertexDragEnd,
+  showGrid = true,
 }: {
   W: number;
   D: number;
@@ -54,6 +57,8 @@ export default function VectorRoomCanvas({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onVertexMove: (roomId: string, vertexIndex: number, x: number, y: number) => void;
+  onVertexDragEnd?: () => void;
+  showGrid?: boolean;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -70,6 +75,39 @@ export default function VectorRoomCanvas({
 
   const selectedRoom = rooms.find((r) => r.id === selectedId) ?? null;
 
+  const gridLines = useMemo(() => {
+    if (!showGrid || VECTOR_GRID_M <= 0) return null;
+    const els: React.ReactElement[] = [];
+    for (let x = 0; x <= W + 0.001; x += VECTOR_GRID_M) {
+      els.push(
+        <line
+          key={`gx-${x}`}
+          x1={x}
+          y1={0}
+          x2={x}
+          y2={D}
+          stroke="#e2e8f0"
+          strokeWidth={0.03}
+        />,
+      );
+    }
+    for (let y = 0; y <= D + 0.001; y += VECTOR_GRID_M) {
+      const sy = D - y;
+      els.push(
+        <line
+          key={`gy-${y}`}
+          x1={0}
+          y1={sy}
+          x2={W}
+          y2={sy}
+          stroke="#e2e8f0"
+          strokeWidth={0.03}
+        />,
+      );
+    }
+    return <g pointerEvents="none">{els}</g>;
+  }, [D, W, showGrid]);
+
   const onPointerMove = useCallback(
     (e: PointerEvent) => {
       if (!drag || !svgRef.current) return;
@@ -83,7 +121,8 @@ export default function VectorRoomCanvas({
     setDrag(null);
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', endDrag);
-  }, [onPointerMove]);
+    onVertexDragEnd?.();
+  }, [onPointerMove, onVertexDragEnd]);
 
   const startDrag = (roomId: string, vi: number, e: React.PointerEvent) => {
     e.preventDefault();
@@ -97,11 +136,12 @@ export default function VectorRoomCanvas({
     <svg
       ref={svgRef}
       viewBox={`${-pad} ${-pad} ${viewW} ${viewH}`}
-      className="h-52 w-full touch-none rounded border border-slate-700 bg-white"
+      className="h-56 w-full touch-none rounded border border-slate-700 bg-white"
       role="img"
-      aria-label="Recintos propuestos; arrastre vértices del recinto seleccionado"
+      aria-label="Recintos; arrastre vértices (snap 5 cm, esquinas enlazadas)"
     >
       <rect x={0} y={0} width={W} height={D} fill="#f8fafc" stroke="#334155" strokeWidth={0.08} />
+      {gridLines}
       {sorted.map((room, i) => {
         const pts = room.vertices_local_m.map(([x, y]) => `${x},${D - y}`).join(' ');
         const color = COLORS[i % COLORS.length];
@@ -154,7 +194,7 @@ export default function VectorRoomCanvas({
       })}
       {selectedRoom && drag && (
         <text x={0.2} y={D - 0.25} fontSize={0.28} fill="#475569" pointerEvents="none">
-          Vértice {drag.vi + 1}/{selectedRoom.vertices_local_m.length}
+          Vértice {drag.vi + 1}/{selectedRoom.vertices_local_m.length} · grilla {VECTOR_GRID_M} m
         </text>
       )}
     </svg>

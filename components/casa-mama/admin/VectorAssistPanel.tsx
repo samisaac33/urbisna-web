@@ -9,12 +9,20 @@ import {
   confirmationSummary,
   moveVectorVertex,
   removeVectorRoom,
+  snapVectorProposal,
   updateVectorRoom,
   vectorRoomAreaM2,
   type VectorAssistContext,
   type VectorProposal,
   type VectorRoom,
 } from '@/lib/casa-mama/vectorAssist';
+import {
+  applyCalibrationToProposal,
+  validateVectorProposal,
+  weldCoincidentVertices,
+  type VectorFrameCalibration,
+} from '@/lib/casa-mama/vectorGeometry';
+import VectorImageCalib from '@/components/casa-mama/admin/VectorImageCalib';
 import { AdminStaticImage } from '@/components/casa-mama/admin/AdminStaticAsset';
 import VectorRoomCanvas from '@/components/casa-mama/admin/VectorRoomCanvas';
 import { Layers, Loader2, Send, X } from 'lucide-react';
@@ -56,6 +64,8 @@ export default function VectorAssistPanel({
   const [assetRev, setAssetRev] = useState(0);
   const [hasImage, setHasImage] = useState(false);
   const [refineDraft, setRefineDraft] = useState('');
+  const [calibration, setCalibration] = useState<VectorFrameCalibration | null>(null);
+  const [forceConfirm, setForceConfirm] = useState(false);
 
   const ctx: VectorAssistContext | null =
     frame && frame.W > 0 && frame.D > 0
@@ -140,11 +150,19 @@ export default function VectorAssistPanel({
       return;
     }
     if (j.proposal) {
-      setProposal(j.proposal);
-      setSelectedId(j.proposal.rooms[0]?.id ?? null);
+      let next = weldCoincidentVertices(j.proposal);
+      if (calibration && ctx) {
+        next = applyCalibrationToProposal(next, calibration, ctx.W, ctx.D);
+        next = weldCoincidentVertices(next);
+      }
+      setProposal(next);
+      setSelectedId(next.rooms[0]?.id ?? null);
       setMsg(j.proposal.summary);
     }
   };
+
+  const validation =
+    proposal && ctx ? validateVectorProposal(proposal, ctx.W, ctx.D) : null;
 
   const answer = (questionId: string, optionId: string) => {
     if (!proposal || !ctx) return;
@@ -157,6 +175,13 @@ export default function VectorAssistPanel({
 
   const confirm = async () => {
     if (!proposal || !ctx) return;
+    const v = validateVectorProposal(proposal, ctx.W, ctx.D);
+    if (!v.ok && !forceConfirm) {
+      setErr(
+        'Corrija los problemas de geometría o active «Confirmar igual» tras revisar las alertas.',
+      );
+      return;
+    }
     setBusy(true);
     setErr(null);
     const r = await adminFetch('/api/admin/casa-mama/vector-assist', {
@@ -166,7 +191,7 @@ export default function VectorAssistPanel({
         program,
         frame: { W: ctx.W, D: ctx.D },
         proposal,
-        force: !proposal.ready_to_confirm,
+        force: forceConfirm || !proposal.ready_to_confirm,
       }),
     });
     const j = (await r.json()) as { error?: string; summary?: string };
@@ -206,15 +231,38 @@ export default function VectorAssistPanel({
       </p>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
-        {hasImage && (
+        {hasImage && ctx && (
           <div className="rounded border border-slate-700 bg-slate-900 p-2">
-            <AdminStaticImage
+            <p className="mb-1 text-[11px] font-medium text-slate-400">Escala imagen ↔ marco</p>
+            <VectorImageCalib
               file={DRAFT_PNG}
-              alt="Planta borrador"
-              className="max-h-36 w-full object-contain"
-              revision={assetRev}
               projectSlug={projectSlug}
+              revision={assetRev}
+              W={ctx.W}
+              D={ctx.D}
+              value={calibration}
+              onChange={setCalibration}
             />
+            {calibration && proposal && (
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="mt-2 h-7 w-full text-xs"
+                disabled={busy}
+                onClick={() =>
+                  setProposal((p) =>
+                    p && ctx
+                      ? weldCoincidentVertices(
+                          applyCalibrationToProposal(p, calibration, ctx.W, ctx.D),
+                        )
+                      : p,
+                  )
+                }
+              >
+                Reaplicar calibración a recintos
+              </Button>
+            )}
             <div className="mt-2 flex gap-1">
               <input
                 className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-950 px-2 py-1.5 text-xs"
@@ -245,7 +293,7 @@ export default function VectorAssistPanel({
         {proposal && ctx && (
           <>
             <p className="text-[11px] text-slate-500">
-              Seleccione un recinto y arrastre los puntos amarillos para ajustar metros.
+              Arrastre vértices (enlazan a ~8 cm; snap 5 cm al soltar).
             </p>
             <VectorRoomCanvas
               W={ctx.W}
@@ -255,10 +303,31 @@ export default function VectorAssistPanel({
               onSelect={setSelectedId}
               onVertexMove={(roomId, vi, x, y) =>
                 setProposal((p) =>
-                  p ? moveVectorVertex(p, roomId, vi, x, y, ctx.W, ctx.D) : p,
+                  p
+                    ? moveVectorVertex(p, roomId, vi, x, y, ctx.W, ctx.D, { snap: false })
+                    : p,
                 )
               }
+              onVertexDragEnd={() =>
+                setProposal((p) => (p ? snapVectorProposal(p, ctx.W, ctx.D) : p))
+              }
             />
+            {validation && (
+              <ul className="space-y-1 text-[11px]">
+                <li className="text-slate-500">
+                  Cobertura {Math.round(validation.stats.coverage * 100)} % · solapes ~{' '}
+                  {validation.stats.overlapM2.toFixed(1)} m²
+                </li>
+                {validation.issues.map((iss) => (
+                  <li
+                    key={iss.code + iss.message}
+                    className={iss.nivel === 'error' ? 'text-red-400' : 'text-amber-300'}
+                  >
+                    {iss.message}
+                  </li>
+                ))}
+              </ul>
+            )}
             {selected && (
               <div className="rounded border border-slate-700 bg-slate-900/80 p-2 text-xs">
                 <p className="mb-2 font-medium text-slate-200">
@@ -340,7 +409,18 @@ export default function VectorAssistPanel({
           <div className="text-xs text-slate-500">
             {proposal.rooms.length} recintos ·{' '}
             {proposal.ready_to_confirm ? 'listo para confirmar' : 'faltan respuestas'}
+            {validation && !validation.ok && ' · geometría incompleta'}
           </div>
+        )}
+        {proposal && validation && !validation.ok && (
+          <label className="flex items-center gap-2 text-xs text-slate-400">
+            <input
+              type="checkbox"
+              checked={forceConfirm}
+              onChange={(e) => setForceConfirm(e.target.checked)}
+            />
+            Confirmar igual (omitir bloqueo de geometría)
+          </label>
         )}
       </div>
 
