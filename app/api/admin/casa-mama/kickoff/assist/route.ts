@@ -21,6 +21,8 @@ import {
   type LotBrief,
 } from '@/lib/casa-mama/kickoffFeasibility';
 import { mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
+import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
+import { refreshPathConstants } from '@/lib/casa-mama/paths';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -41,6 +43,9 @@ export async function POST(request: Request) {
       fondoM: Number(body.lot?.fondoM) || 0,
     };
     const message = String(body.message ?? '').trim();
+
+    await ensureCasaMamaRuntime();
+    refreshPathConstants();
 
     if (body.bootstrap || !message) {
       const f = feasibility(brief, program);
