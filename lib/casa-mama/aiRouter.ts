@@ -8,8 +8,10 @@ import {
   SCHEMA_INSTRUCTION_REFINE,
   SCHEMA_INSTRUCTION_SUGGEST,
   SCHEMA_KICKOFF_ASSIST,
+  SCHEMA_VECTOR_ASSIST,
   normalizeSuggestions,
   schemaForDiscipline,
+  type VectorAssistLlm,
   type InstructionRefinePayload,
   type InstructionSuggestion,
   type KickoffAssistLlm,
@@ -520,6 +522,125 @@ export type KickoffAssistResult = {
   usageMetadata: UsageMetadataLike;
   mock: boolean;
 };
+
+function getVectorAssistPrefix(): string {
+  const p = path.join(getBundleRoot(), 'config', 'ai_vector_assist_prefix.md');
+  return fs.readFileSync(p, 'utf-8');
+}
+
+export type VectorAssistAnalyzeResult = {
+  model: string;
+  llm: VectorAssistLlm;
+  usageMetadata: UsageMetadataLike;
+  mock: boolean;
+};
+
+export async function analyzeVectorPlan(params: {
+  programJson: string;
+  frameJson: string;
+  planImage: DraftPlanImage;
+}): Promise<VectorAssistAnalyzeResult> {
+  const model = 'gemini-4-hydrogen';
+  if (isMockMode()) {
+    const frame = JSON.parse(params.frameJson) as { W?: number; D?: number };
+    const W = Number(frame.W) || 10;
+    const D = Number(frame.D) || 8;
+    return {
+      model,
+      llm: {
+        summary: 'Modo demo: propuesta rectangular de sala, cocina y dos dormitorios.',
+        ready_to_confirm: true,
+        rooms: [
+          {
+            id: 'sala',
+            nombre: 'Sala comedor',
+            tipo: 'social',
+            confidence: 'alta',
+            vertices_local_m: [
+              [0, 0],
+              [W, 0],
+              [W, D * 0.45],
+              [0, D * 0.45],
+            ],
+          },
+          {
+            id: 'dorm1',
+            nombre: 'Dormitorio 1',
+            tipo: 'habitacion',
+            confidence: 'alta',
+            vertices_local_m: [
+              [0, D * 0.45],
+              [W * 0.5, D * 0.45],
+              [W * 0.5, D],
+              [0, D],
+            ],
+          },
+          {
+            id: 'dorm2',
+            nombre: 'Dormitorio 2',
+            tipo: 'habitacion',
+            confidence: 'alta',
+            vertices_local_m: [
+              [W * 0.5, D * 0.45],
+              [W, D * 0.45],
+              [W, D],
+              [W * 0.5, D],
+            ],
+          },
+        ],
+        questions: [],
+        programa: {
+          dormitorios_detectados: 2,
+          banos_detectados: 1,
+          area_cubierta_m2: W * D * 0.9,
+          coincide_programa: true,
+          nota: 'Mock',
+        },
+      },
+      usageMetadata: mockUsage(),
+      mock: true,
+    };
+  }
+
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
+  const prefix = getVectorAssistPrefix();
+  const userBlock = [
+    'PROGRAMA_KICKOFF_JSON:',
+    params.programJson,
+    'MARCO_LOCAL_JSON:',
+    params.frameJson,
+    'PLANTA_PNG: imagen adjunta. Eje y=0 es frente.',
+  ].join('\n\n');
+
+  const response = await ai.models.generateContent({
+    model,
+    contents: [
+      {
+        role: 'user',
+        parts: userParts(`${prefix}\n\n---\n\n${userBlock}`, params.planImage),
+      },
+    ],
+    config: {
+      thinkingConfig: { thinkingLevel: toSdkThinkingLevel('medium') },
+      responseMimeType: 'application/json',
+      responseSchema: SCHEMA_VECTOR_ASSIST,
+    },
+  });
+  const text = response.text;
+  if (!text) throw new Error('Gemini no devolvió la propuesta de vectorización');
+  const llm = JSON.parse(text) as VectorAssistLlm;
+  return {
+    model,
+    llm,
+    usageMetadata: {
+      promptTokenCount: response.usageMetadata?.promptTokenCount,
+      cachedContentTokenCount: response.usageMetadata?.cachedContentTokenCount,
+      candidatesTokenCount: response.usageMetadata?.candidatesTokenCount,
+      thoughtsTokenCount: response.usageMetadata?.thoughtsTokenCount,
+    },
+    mock: false,
+  };
+}
 
 export async function assistKickoff(params: {
   userMessage: string;

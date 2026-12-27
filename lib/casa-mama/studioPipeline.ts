@@ -289,6 +289,26 @@ async function publishPythonBase(
   };
 }
 
+/** Implantación Python + lámina A01 borrador, sin llamada Neon (rápido, base para vectorización). */
+export async function runPythonOnlyKickoffDraft(): Promise<{
+  draft: true;
+  draftReady: true;
+  autor: 'python_only';
+  alertas: Array<Record<string, unknown>>;
+}> {
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
+  await packKickoffRooms();
+  await buildDraftArquitecturaA01();
+  const ver = await verifyDraftArquitectura();
+  return {
+    draft: true,
+    draftReady: true,
+    autor: 'python_only',
+    alertas: ver.alertas ?? [],
+  };
+}
+
 /** Python implanta la planta completa; Neon solo retoca si la puerta de programa pasa. */
 export async function runNeonFirstDraft(): Promise<NeonFirstDraftResult> {
   await ensureCasaMamaRuntime();

@@ -45,12 +45,13 @@ import {
   type RuleHit,
 } from '@/lib/casa-mama/loteRules';
 import KickoffDesignChat from '@/components/casa-mama/admin/KickoffDesignChat';
+import VectorAssistPanel from '@/components/casa-mama/admin/VectorAssistPanel';
 import { applyKickoffPatch, type LotBrief } from '@/lib/casa-mama/kickoffFeasibility';
 import LotePolygonSketch, {
   MiniSilhouette,
   RetirosEfectivosLine,
 } from '@/components/casa-mama/admin/LotePolygonSketch';
-import { Bot, ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react';
+import { Bot, ChevronDown, Layers, MapPin, Plus, Trash2 } from 'lucide-react';
 
 type Row = { raw: string };
 
@@ -78,6 +79,7 @@ export default function LoteKickoffPanel({
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [assistOpen, setAssistOpen] = useState(false);
+  const [vectorOpen, setVectorOpen] = useState(false);
   const openedAssist = useRef(false);
 
   const loadLote = useCallback(() => {
@@ -358,19 +360,19 @@ export default function LoteKickoffPanel({
     setHuella(placeSilhouette(silhouette, w, d, frame, overlay.zona, off, gSpec));
   };
 
-  const save = async (generateDraft: boolean) => {
-    if (!okPoly) return;
+  const postLote = async (generateDraft: boolean, draftMode?: 'full' | 'python_only') => {
+    if (!okPoly) return false;
     if (generateDraft && frente == null) {
       setErr('Marque el frente del lote (clic en un lado del polígono).');
-      return;
+      return false;
     }
     if (generateDraft && (!silhouette || huella.length < 3)) {
       setErr('Elija una silueta (Compacta, L, Patio/U, C o Barra).');
-      return;
+      return false;
     }
     if (generateDraft && generateBlockers.length) {
       setErr(generateBlockers[0].msg);
-      return;
+      return false;
     }
     setBusy(true);
     setErr(null);
@@ -405,13 +407,14 @@ export default function LoteKickoffPanel({
               }
             : null,
         generateDraft,
+        draftMode: generateDraft ? draftMode ?? 'full' : undefined,
       }),
     });
     setBusy(false);
     const j = (await r.json()) as { error?: string; draft?: { autor?: string } };
     if (!r.ok) {
       setErr(j.error ?? 'No se pudo guardar');
-      return;
+      return false;
     }
     if (!generateDraft) {
       setMsg('Lote guardado.');
@@ -421,10 +424,42 @@ export default function LoteKickoffPanel({
       setMsg(
         'Neon no cerró la planta; se usó el motor Python. Revise Arquitectónico.',
       );
+    } else if (j.draft?.autor === 'python_only') {
+      setMsg('Imagen base de planta lista para vectorización asistida.');
     } else {
       setMsg('Primer borrador listo — revise Arquitectónico.');
     }
-    if (generateDraft) onAfterGenerate();
+    if (generateDraft && j.draft?.autor !== 'python_only') onAfterGenerate();
+    return true;
+  };
+
+  const save = async (generateDraft: boolean) => {
+    if (!okPoly) return;
+    if (generateDraft && frente == null) {
+      setErr('Marque el frente del lote (clic en un lado del polígono).');
+      return;
+    }
+    if (generateDraft && (!silhouette || huella.length < 3)) {
+      setErr('Elija una silueta (Compacta, L, Patio/U, C o Barra).');
+      return;
+    }
+    if (generateDraft && generateBlockers.length) {
+      setErr(generateBlockers[0].msg);
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    await postLote(generateDraft, 'full');
+  };
+
+  const prepareVectorImage = async (): Promise<boolean> => {
+    if (!okPoly || frente == null || !silhouette || huella.length < 3 || generateBlockers.length) {
+      setErr('Complete frente, silueta y huella sin errores duros.');
+      return false;
+    }
+    setErr(null);
+    return postLote(true, 'python_only');
   };
 
   const setP = <K extends keyof LoteProgram>(k: K, v: LoteProgram[K]) => {
@@ -439,7 +474,9 @@ export default function LoteKickoffPanel({
   };
 
   return (
-    <div className={`grid gap-6 lg:grid-cols-2 ${assistOpen ? 'lg:pr-[28rem]' : ''}`}>
+    <div
+      className={`grid gap-6 lg:grid-cols-2 ${assistOpen || vectorOpen ? 'lg:pr-[28rem]' : ''}`}
+    >
       <KickoffDesignChat
         open={assistOpen}
         onOpenChange={setAssistOpen}
@@ -447,6 +484,23 @@ export default function LoteKickoffPanel({
         brief={lotBrief}
         ready={okPoly && frente != null}
         onApplyPatch={applyProgramPatch}
+      />
+      <VectorAssistPanel
+        open={vectorOpen}
+        onOpenChange={setVectorOpen}
+        program={program}
+        frame={
+          sketch.anchoM > 0 && sketch.fondoM > 0
+            ? { W: sketch.anchoM, D: sketch.fondoM }
+            : null
+        }
+        projectSlug={projectSlug}
+        canPrepare={frente != null && Boolean(silhouette) && huella.length >= 3 && generateBlockers.length === 0}
+        onPrepareLote={prepareVectorImage}
+        onConfirmed={() => {
+          setVectorOpen(false);
+          onAfterGenerate();
+        }}
       />
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
         <h2 className="mb-1 flex items-center gap-2 text-lg font-medium">
@@ -618,15 +672,26 @@ export default function LoteKickoffPanel({
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-2">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-medium">Programa arquitectónico básico</h2>
-            <Button
-              type="button"
-              variant="outline"
-              className="border-cyan-800 text-cyan-100"
-              onClick={() => setAssistOpen(true)}
-            >
-              <Bot className="mr-1.5 h-4 w-4" />
-              Asistente de diseño
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="border-cyan-800 text-cyan-100"
+                onClick={() => setAssistOpen(true)}
+              >
+                <Bot className="mr-1.5 h-4 w-4" />
+                Asistente de diseño
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-violet-800 text-violet-100"
+                onClick={() => setVectorOpen(true)}
+              >
+                <Layers className="mr-1.5 h-4 w-4" />
+                Vectorización asistida
+              </Button>
+            </div>
           </div>
           {frente != null && (
             <KickoffLiveFootprintStrip
