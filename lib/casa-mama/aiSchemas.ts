@@ -361,6 +361,52 @@ export function normalizeSuggestions(
   return out.slice(0, 3);
 }
 
+/** Turno del asistente de kickoff (programa; no geometría). */
+export const SCHEMA_KICKOFF_ASSIST: Schema = {
+  type: Type.OBJECT,
+  required: ['reply', 'program_patch', 'chips'],
+  properties: {
+    reply: { type: Type.STRING },
+    program_patch: {
+      type: Type.OBJECT,
+      properties: {
+        pisos: { type: Type.NUMBER },
+        habitaciones: { type: Type.NUMBER },
+        banos: { type: Type.NUMBER },
+        areaConstruccionM2: { type: Type.NUMBER },
+        garaje: { type: Type.STRING },
+        garajeTipo: { type: Type.STRING },
+        estructura: { type: Type.STRING },
+        cubierta: { type: Type.STRING },
+        acceso: { type: Type.STRING },
+        estilo: { type: Type.STRING },
+        cocina: { type: Type.STRING },
+        estudio: { type: Type.BOOLEAN },
+        lavanderia: { type: Type.BOOLEAN },
+        notas: { type: Type.STRING },
+      },
+    },
+    chips: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'label'],
+        properties: {
+          id: { type: Type.STRING },
+          label: { type: Type.STRING },
+          patch_json: { type: Type.STRING },
+        },
+      },
+    },
+  },
+};
+
+export type KickoffAssistLlm = {
+  reply: string;
+  program_patch: Record<string, unknown>;
+  chips: Array<{ id: string; label: string; patch_json?: string }>;
+};
+
 export function schemaForDiscipline(d: DisciplineId): Schema | null {
   switch (d) {
     case 'arquitectonico':

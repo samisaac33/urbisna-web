@@ -36,12 +36,21 @@ import {
   type Pt,
   type SilhouetteId,
 } from '@/lib/casa-mama/loteSketch';
-import { diagnoseHuella, fieldHasError, fieldHasWarn, type RuleHit } from '@/lib/casa-mama/loteRules';
+import {
+  decorateProposalHits,
+  diagnoseHuella,
+  fieldHasError,
+  fieldHasWarn,
+  SELECT_BLOCK_CODES,
+  type RuleHit,
+} from '@/lib/casa-mama/loteRules';
+import KickoffDesignChat from '@/components/casa-mama/admin/KickoffDesignChat';
+import { applyKickoffPatch, type LotBrief } from '@/lib/casa-mama/kickoffFeasibility';
 import LotePolygonSketch, {
   MiniSilhouette,
   RetirosEfectivosLine,
 } from '@/components/casa-mama/admin/LotePolygonSketch';
-import { ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react';
+import { Bot, ChevronDown, MapPin, Plus, Trash2 } from 'lucide-react';
 
 type Row = { raw: string };
 
@@ -68,6 +77,8 @@ export default function LoteKickoffPanel({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [assistOpen, setAssistOpen] = useState(false);
+  const openedAssist = useRef(false);
 
   const loadLote = useCallback(() => {
     void adminFetch('/api/admin/casa-mama/lote').then(async (r) => {
@@ -213,23 +224,48 @@ export default function LoteKickoffPanel({
   ]);
 
   const proposalHits = useMemo(() => {
-    return proposals.map((p) =>
-      diagnoseHuella({
-        xy,
-        zona: overlay.zona,
-        huella: p.points,
-        loteArea: area,
-        zonaArea: overlay.zonaArea,
-        anchoM: p.anchoM,
-        fondoM: p.fondoM,
-        tipo: p.id,
-        program,
-        efectivos: null,
-        minRetiros: { frontal, lateral, posterior },
-        garaje: p.garaje,
-      }),
+    return decorateProposalHits(
+      proposals.map((p) =>
+        diagnoseHuella({
+          xy,
+          zona: overlay.zona,
+          huella: p.points,
+          loteArea: area,
+          zonaArea: overlay.zonaArea,
+          anchoM: p.anchoM,
+          fondoM: p.fondoM,
+          tipo: p.id,
+          program,
+          efectivos: null,
+          minRetiros: { frontal, lateral, posterior },
+          garaje: p.garaje,
+        }),
+      ),
     );
   }, [proposals, xy, overlay.zona, overlay.zonaArea, area, program, frontal, lateral, posterior]);
+
+  const lotBrief: LotBrief = useMemo(() => {
+    const frenteM = frente != null && edges[frente] ? edges[frente] : 0;
+    const fondoM = edges.length
+      ? Math.max(...edges.filter((_, i) => i !== frente && i !== frente2Eff), 0)
+      : 0;
+    return { loteArea: area, zonaArea: overlay.zonaArea, frenteM, fondoM };
+  }, [area, overlay.zonaArea, edges, frente, frente2Eff]);
+
+  const generateBlockers = useMemo(
+    () =>
+      diagnosis.errors.filter(
+        (e) => SELECT_BLOCK_CODES.has(e.code) || e.code === 'fuera_zona' || e.code === 'gt_zona' || e.code === 'garaje_lote',
+      ),
+    [diagnosis.errors],
+  );
+
+  useEffect(() => {
+    if (frente != null && okPoly && !openedAssist.current) {
+      openedAssist.current = true;
+      setAssistOpen(true);
+    }
+  }, [frente, okPoly]);
 
   useEffect(() => {
     setHuella((prev) => {
@@ -332,8 +368,8 @@ export default function LoteKickoffPanel({
       setErr('Elija una silueta (Compacta, L, Patio/U, C o Barra).');
       return;
     }
-    if (generateDraft && diagnosis.errors.length) {
-      setErr(diagnosis.errors[0].msg);
+    if (generateDraft && generateBlockers.length) {
+      setErr(generateBlockers[0].msg);
       return;
     }
     setBusy(true);
@@ -398,8 +434,20 @@ export default function LoteKickoffPanel({
     });
   };
 
+  const applyProgramPatch = (patch: Partial<LoteProgram>) => {
+    setProgram((p) => applyRoomDrivenConstructionM2(p, applyKickoffPatch(p, patch)));
+  };
+
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className={`grid gap-6 lg:grid-cols-2 ${assistOpen ? 'lg:pr-[28rem]' : ''}`}>
+      <KickoffDesignChat
+        open={assistOpen}
+        onOpenChange={setAssistOpen}
+        program={program}
+        brief={lotBrief}
+        ready={okPoly && frente != null}
+        onApplyPatch={applyProgramPatch}
+      />
       <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
         <h2 className="mb-1 flex items-center gap-2 text-lg font-medium">
           <MapPin className="h-5 w-5 text-cyan-500" />
@@ -518,12 +566,12 @@ export default function LoteKickoffPanel({
             {frente != null && proposals.length > 0 && (
               <div className="mt-4">
                 <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">
-                  6 siluetas — elija una que cumpla las reglas, luego genere el borrador
+                  6 siluetas — elija una (ámbar = avisos; rojo = no cabe en el lote)
                 </p>
                 <div className="grid grid-cols-3 gap-2">
                   {proposals.map((p, i) => {
                     const hits = proposalHits[i];
-                    const invalid = (hits?.errors.length ?? 0) > 0;
+                    const invalid = hits ? !hits.selectable : true;
                     return (
                       <MiniSilhouette
                         key={`${p.id}-${p.anchoM.toFixed(2)}-${p.fondoM.toFixed(2)}-${programSync.slice(0, 48)}`}
@@ -568,7 +616,18 @@ export default function LoteKickoffPanel({
 
       {okPoly && (
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-2">
-          <h2 className="mb-2 text-lg font-medium">Programa arquitectónico básico</h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-medium">Programa arquitectónico básico</h2>
+            <Button
+              type="button"
+              variant="outline"
+              className="border-cyan-800 text-cyan-100"
+              onClick={() => setAssistOpen(true)}
+            >
+              <Bot className="mr-1.5 h-4 w-4" />
+              Asistente de diseño
+            </Button>
+          </div>
           {frente != null && (
             <KickoffLiveFootprintStrip
               sketch={sketch}
@@ -932,16 +991,18 @@ export default function LoteKickoffPanel({
             <Button
               type="button"
               className="bg-cyan-700 hover:bg-cyan-600"
-              disabled={busy || frente == null || !silhouette || huella.length < 3 || diagnosis.errors.length > 0}
+              disabled={busy || frente == null || !silhouette || huella.length < 3 || generateBlockers.length > 0}
               onClick={() => void save(true)}
             >
               {busy ? 'Generando…' : 'Generar primer borrador'}
             </Button>
             {frente != null && !silhouette && (
-              <p className="w-full text-xs text-amber-300">Elija una silueta válida antes de generar.</p>
+              <p className="w-full text-xs text-amber-300">Elija una silueta antes de generar.</p>
             )}
-            {diagnosis.errors.length > 0 && (
-              <p className="w-full text-xs text-red-300">Corrija los campos en rojo (o elija otra silueta) para generar.</p>
+            {generateBlockers.length > 0 && (
+              <p className="w-full text-xs text-red-300">
+                La huella debe quedar dentro del lote y la zona edificable. Use el asistente o otra silueta.
+              </p>
             )}
           </div>
           {err && <p className="mt-3 text-sm text-amber-300">{err}</p>}
