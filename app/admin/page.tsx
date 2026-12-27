@@ -118,6 +118,12 @@ export default function AdminPage() {
             >
               Estudio IA
             </Link>
+            <Link
+              href="/admin/catalogo/estudio"
+              className="text-sm text-cyan-400 hover:text-cyan-300"
+            >
+              Estudio catálogo IG
+            </Link>
           </div>
           <div className="flex items-center gap-4">
             {user?.email && (
