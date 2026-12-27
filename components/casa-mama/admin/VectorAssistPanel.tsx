@@ -7,13 +7,25 @@ import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 import {
   applyVectorAnswer,
   confirmationSummary,
+  removeVectorRoom,
+  updateVectorRoom,
   type VectorAssistContext,
   type VectorProposal,
+  type VectorRoom,
 } from '@/lib/casa-mama/vectorAssist';
 import { AdminStaticImage } from '@/components/casa-mama/admin/AdminStaticAsset';
-import { Layers, Loader2, X } from 'lucide-react';
+import VectorRoomCanvas from '@/components/casa-mama/admin/VectorRoomCanvas';
+import { Layers, Loader2, Send, X } from 'lucide-react';
 
 const DRAFT_PNG = 'drafts/arquitectura/A01_planta_arquitectonica.png';
+
+const TIPOS: VectorRoom['tipo'][] = [
+  'habitacion',
+  'social',
+  'servicio',
+  'circulacion',
+  'exterior',
+];
 
 export default function VectorAssistPanel({
   open,
@@ -35,11 +47,13 @@ export default function VectorAssistPanel({
   onConfirmed: () => void;
 }) {
   const [proposal, setProposal] = useState<VectorProposal | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [assetRev, setAssetRev] = useState(0);
   const [hasImage, setHasImage] = useState(false);
+  const [refineDraft, setRefineDraft] = useState('');
 
   const ctx: VectorAssistContext | null =
     frame && frame.W > 0 && frame.D > 0
@@ -54,6 +68,7 @@ export default function VectorAssistPanel({
 
   const reset = useCallback(() => {
     setProposal(null);
+    setSelectedId(null);
     setMsg(null);
     setErr(null);
   }, []);
@@ -71,7 +86,32 @@ export default function VectorAssistPanel({
     if (!ok) return;
     setHasImage(true);
     setAssetRev((n) => n + 1);
-    setMsg('Imagen base lista. Pulse «Analizar planta».');
+    setMsg('Imagen base lista. Puede pulirla por chat o analizar directamente.');
+    reset();
+  };
+
+  const refineImage = async () => {
+    if (!ctx || refineDraft.trim().length < 4) return;
+    setBusy(true);
+    setErr(null);
+    const r = await adminFetch('/api/admin/casa-mama/vector-assist', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'refine_image',
+        instruction: refineDraft.trim(),
+        program,
+        frame: { W: ctx.W, D: ctx.D },
+      }),
+    });
+    const j = (await r.json()) as { error?: string; message?: string };
+    setBusy(false);
+    if (!r.ok) {
+      setErr(j.error ?? 'No se pudo pulir');
+      return;
+    }
+    setAssetRev((n) => n + 1);
+    setRefineDraft('');
+    setMsg(j.message ?? 'Imagen actualizada.');
     reset();
   };
 
@@ -99,6 +139,7 @@ export default function VectorAssistPanel({
     }
     if (j.proposal) {
       setProposal(j.proposal);
+      setSelectedId(j.proposal.rooms[0]?.id ?? null);
       setMsg(j.proposal.summary);
     }
   };
@@ -109,6 +150,8 @@ export default function VectorAssistPanel({
     setProposal(next);
     setMsg(confirmationSummary(next, ctx));
   };
+
+  const selected = proposal?.rooms.find((r) => r.id === selectedId) ?? null;
 
   const confirm = async () => {
     if (!proposal || !ctx) return;
@@ -157,7 +200,7 @@ export default function VectorAssistPanel({
       </div>
 
       <p className="border-b border-slate-800 px-4 py-2 text-xs text-slate-400">
-        Imagen → recintos propuestos → usted confirma → borrador técnico (sin Neon automático).
+        Imagen → pulir → vectorizar en canvas → confirmar.
       </p>
 
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
@@ -166,15 +209,99 @@ export default function VectorAssistPanel({
             <AdminStaticImage
               file={DRAFT_PNG}
               alt="Planta borrador"
-              className="max-h-40 w-full object-contain"
+              className="max-h-36 w-full object-contain"
               revision={assetRev}
               projectSlug={projectSlug}
             />
+            <div className="mt-2 flex gap-1">
+              <input
+                className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-950 px-2 py-1.5 text-xs"
+                placeholder="Ej. ampliar cocina, pasillo más ancho…"
+                value={refineDraft}
+                disabled={busy}
+                onChange={(e) => setRefineDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void refineImage();
+                }}
+              />
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                disabled={busy || refineDraft.trim().length < 4}
+                onClick={() => void refineImage()}
+              >
+                <Send className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
         )}
 
-        {msg && <p className="text-xs text-slate-300">{msg}</p>}
+        {msg && <p className="text-xs text-slate-300 whitespace-pre-wrap">{msg}</p>}
         {err && <p className="text-xs text-red-400">{err}</p>}
+
+        {proposal && ctx && (
+          <>
+            <VectorRoomCanvas
+              W={ctx.W}
+              D={ctx.D}
+              rooms={proposal.rooms}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+            {selected && (
+              <div className="rounded border border-slate-700 bg-slate-900/80 p-2 text-xs">
+                <p className="mb-2 font-medium text-slate-200">Recinto: {selected.id}</p>
+                <label className="mb-2 block">
+                  <span className="text-slate-500">Nombre</span>
+                  <input
+                    className="mt-0.5 w-full rounded border border-slate-600 bg-slate-950 px-2 py-1"
+                    value={selected.nombre}
+                    onChange={(e) =>
+                      setProposal((p) =>
+                        p ? updateVectorRoom(p, selected.id, { nombre: e.target.value }) : p,
+                      )
+                    }
+                  />
+                </label>
+                <label className="mb-2 block">
+                  <span className="text-slate-500">Tipo</span>
+                  <select
+                    className="mt-0.5 w-full rounded border border-slate-600 bg-slate-950 px-2 py-1"
+                    value={selected.tipo}
+                    onChange={(e) =>
+                      setProposal((p) =>
+                        p
+                          ? updateVectorRoom(p, selected.id, {
+                              tipo: e.target.value as VectorRoom['tipo'],
+                            })
+                          : p,
+                      )
+                    }
+                  >
+                    {TIPOS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 text-xs text-red-300"
+                  onClick={() => {
+                    setProposal((p) => (p ? removeVectorRoom(p, selected.id) : p));
+                    setSelectedId(null);
+                  }}
+                >
+                  Quitar recinto
+                </Button>
+              </div>
+            )}
+          </>
+        )}
 
         {proposal?.questions.map((q) => (
           <div key={q.id} className="rounded border border-amber-900/50 bg-amber-950/20 p-2">
@@ -207,7 +334,7 @@ export default function VectorAssistPanel({
 
       <div className="flex flex-wrap gap-2 border-t border-slate-800 p-3">
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void prepare()}>
-          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : '1. Preparar imagen'}
+          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : '1. Preparar'}
         </Button>
         <Button
           type="button"
@@ -216,7 +343,7 @@ export default function VectorAssistPanel({
           disabled={busy || !hasImage}
           onClick={() => void analyze()}
         >
-          2. Analizar planta
+          2. Analizar
         </Button>
         <Button type="button" size="sm" disabled={busy || !proposal} onClick={() => void confirm()}>
           3. Confirmar

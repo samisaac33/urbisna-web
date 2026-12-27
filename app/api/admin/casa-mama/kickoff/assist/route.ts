@@ -20,6 +20,10 @@ import {
   type KickoffChip,
   type LotBrief,
 } from '@/lib/casa-mama/kickoffFeasibility';
+import {
+  kickoffConstraintBlock,
+  mergeKickoffTurnPatches,
+} from '@/lib/casa-mama/kickoffCoherence';
 import { mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
 import { refreshPathConstants } from '@/lib/casa-mama/paths';
@@ -63,11 +67,12 @@ export async function POST(request: Request) {
 
     try {
       assertCanSpend(0);
+      const constraints = kickoffConstraintBlock(brief, nextLocal);
       const result = await assistKickoff({
         userMessage: message,
         programJson: JSON.stringify(nextLocal),
         lotJson: JSON.stringify(brief),
-        feasibilityNotes: local.notes.join(' ') || 'ok',
+        feasibilityNotes: `${local.notes.join(' ') || 'ok'}\n${constraints}`,
       });
 
       if (result.mock) {
@@ -81,7 +86,12 @@ export async function POST(request: Request) {
       }
 
       const llmPatch = sanitizeKickoffPatch(result.llm.program_patch);
-      const program_patch = { ...llmPatch, ...local.program_patch };
+      const program_patch = mergeKickoffTurnPatches(
+        program,
+        brief,
+        local.program_patch,
+        llmPatch,
+      );
       const llmChips: KickoffChip[] = (result.llm.chips ?? [])
         .map((c) => ({
           id: String(c.id || c.label || 'chip').slice(0, 40),
@@ -90,9 +100,11 @@ export async function POST(request: Request) {
         }))
         .filter((c) => c.label && Object.keys(c.patch).length > 0)
         .slice(0, 5);
-      const chips = [...llmChips, ...local.chips].filter(
-        (c, i, arr) => arr.findIndex((x) => x.id === c.id) === i,
-      );
+      const afterMerge = applyKickoffPatch(program, program_patch);
+      const chips = defaultKickoffChips(brief, afterMerge)
+        .concat(llmChips)
+        .filter((c, i, arr) => arr.findIndex((x) => x.id === c.id) === i)
+        .slice(0, 8);
 
       const costUsd = computeCostUsd(result.model, result.usageMetadata);
       assertCanSpend(costUsd);
@@ -111,11 +123,17 @@ export async function POST(request: Request) {
         result.usageMetadata,
       );
 
+      const fAfter = feasibility(brief, afterMerge);
+      const reply =
+        fAfter.notes.length > 0
+          ? `${result.llm.reply || local.reply}\n${fAfter.notes.join('\n')}`
+          : result.llm.reply || local.reply;
+
       return Response.json({
-        reply: result.llm.reply || local.reply,
+        reply,
         program_patch,
-        chips: chips.slice(0, 8),
-        notes: local.notes,
+        chips,
+        notes: fAfter.notes,
         mock: false,
         lastCostUsd: costUsd,
         accumulatedUsd: accumulatedUsd(),

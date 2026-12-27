@@ -669,7 +669,7 @@ export async function assistKickoff(params: {
     params.lotJson,
     'PROGRAMA_JSON:',
     params.programJson,
-    'VIABILIDAD_MOTOR:',
+    'VIABILIDAD_Y_RESTRICCIONES:',
     params.feasibilityNotes,
     'MENSAJE_USUARIO:',
     params.userMessage,

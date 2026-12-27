@@ -18,6 +18,7 @@ import {
   buildDraftArquitecturaA01,
   verifyDraftArquitectura,
 } from '@/lib/casa-mama/draftArquitectura';
+import { refineDraftPlanImage } from '@/lib/casa-mama/studioPipeline';
 import { mergeProgram, type LoteProgram } from '@/lib/casa-mama/loteProgram';
 import {
   confirmationSummary,
@@ -33,11 +34,12 @@ export const maxDuration = 120;
 export async function POST(request: Request) {
   return withStudioRequest(request, async () => {
     const body = (await request.json().catch(() => ({}))) as {
-      action?: 'analyze' | 'confirm';
+      action?: 'analyze' | 'confirm' | 'refine_image';
       program?: Partial<LoteProgram>;
       frame?: { W?: number; D?: number };
       proposal?: VectorProposal;
       force?: boolean;
+      instruction?: string;
     };
     const action = body.action ?? 'analyze';
     const program = mergeProgram(body.program);
@@ -57,6 +59,34 @@ export async function POST(request: Request) {
 
     await ensureCasaMamaRuntime();
     refreshPathConstants();
+
+    if (action === 'refine_image') {
+      const instruction = String(body.instruction ?? '').trim();
+      if (instruction.length < 4) {
+        return jsonError('Escriba cómo quiere ajustar la planta (mín. 4 caracteres)', 400);
+      }
+      if (!(await loadDraftA01Png())) {
+        return jsonError('Primero prepare la imagen base.', 400);
+      }
+      try {
+        const result = await refineDraftPlanImage({
+          instruction,
+          W,
+          D,
+          program,
+        });
+        return Response.json({
+          ok: true,
+          mock: result.mock,
+          message: 'Imagen actualizada. Revise y analice de nuevo si cambió mucho.',
+        });
+      } catch (e) {
+        if (e instanceof BudgetCapError) {
+          return jsonError(e.message, 402);
+        }
+        return jsonError(e instanceof Error ? e.message : 'No se pudo pulir la imagen', 500);
+      }
+    }
 
     if (action === 'confirm') {
       const proposal = body.proposal;

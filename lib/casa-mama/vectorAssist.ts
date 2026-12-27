@@ -213,6 +213,34 @@ export function confirmationSummary(proposal: VectorProposal, ctx: VectorAssistC
   return lines.join(' ');
 }
 
+export function updateVectorRoom(
+  proposal: VectorProposal,
+  roomId: string,
+  patch: { nombre?: string; tipo?: VectorRoom['tipo'] },
+): VectorProposal {
+  const rooms = proposal.rooms.map((r) =>
+    r.id === roomId
+      ? {
+          ...r,
+          ...(patch.nombre ? { nombre: patch.nombre.slice(0, 48), confidence: 'alta' as const } : {}),
+          ...(patch.tipo ? { tipo: patch.tipo, confidence: 'alta' as const } : {}),
+        }
+      : r,
+  );
+  return { ...proposal, rooms };
+}
+
+export function removeVectorRoom(proposal: VectorProposal, roomId: string): VectorProposal {
+  const rooms = proposal.rooms.filter((r) => r.id !== roomId);
+  const questions = proposal.questions.filter((q) => !q.room_ids.includes(roomId));
+  return {
+    ...proposal,
+    rooms,
+    questions,
+    ready_to_confirm: questions.filter((q) => q.blocking).length === 0 && rooms.length > 0,
+  };
+}
+
 export function proposalToArchitecturalPayload(proposal: VectorProposal): Record<string, unknown> {
   return {
     accion: 'vector_assist_confirmado',
