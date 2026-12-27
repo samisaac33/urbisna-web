@@ -1,3 +1,14 @@
+import {
+  collectLinkedVertexKeys,
+  clampLocalPoint,
+  finalizeDragPoint,
+  moveLinkedVertices,
+  snapMeters,
+  VECTOR_GRID_M,
+  VERTEX_LINK_EPS_M,
+  weldCoincidentVertices,
+} from '@/lib/casa-mama/vectorGeometry';
+
 /** Propuesta de vectorización asistida (imagen de planta → recintos confirmables). */
 
 export type VectorConfidence = 'alta' | 'baja';
@@ -233,21 +244,31 @@ export function moveVectorVertex(
   y: number,
   W: number,
   D: number,
+  options?: { snap?: boolean },
 ): VectorProposal {
-  const rooms = proposal.rooms.map((r) => {
-    if (r.id !== roomId) return r;
-    if (vertexIndex < 0 || vertexIndex >= r.vertices_local_m.length) return r;
-    const verts = r.vertices_local_m.map((p, i) =>
-      i === vertexIndex
-        ? ([
-            Math.max(0, Math.min(W, Math.round(x * 1000) / 1000)),
-            Math.max(0, Math.min(D, Math.round(y * 1000) / 1000)),
-          ] as [number, number])
-        : p,
-    );
-    return { ...r, vertices_local_m: verts, confidence: 'alta' as const };
-  });
-  return { ...proposal, rooms };
+  const snap = options?.snap !== false;
+  const room = proposal.rooms.find((r) => r.id === roomId);
+  if (!room || vertexIndex < 0 || vertexIndex >= room.vertices_local_m.length) {
+    return proposal;
+  }
+  const [ax, ay] = room.vertices_local_m[vertexIndex];
+  const keys = collectLinkedVertexKeys(proposal, roomId, vertexIndex, VERTEX_LINK_EPS_M);
+  const [nx, ny] = snap ? finalizeDragPoint(x, y, W, D) : clampLocalPoint(x, y, W, D);
+  return moveLinkedVertices(proposal, keys, nx, ny, ax, ay, W, D, VECTOR_GRID_M, snap);
+}
+
+export function snapVectorProposal(
+  proposal: VectorProposal,
+  W: number,
+  D: number,
+): VectorProposal {
+  const rooms = proposal.rooms.map((r) => ({
+    ...r,
+    vertices_local_m: r.vertices_local_m.map(([x, y]) =>
+      clampLocalPoint(snapMeters(x, VECTOR_GRID_M), snapMeters(y, VECTOR_GRID_M), W, D),
+    ),
+  }));
+  return weldCoincidentVertices({ ...proposal, rooms });
 }
 
 export function updateVectorRoom(
