@@ -7,8 +7,10 @@ import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 import {
   applyVectorAnswer,
   confirmationSummary,
+  moveVectorVertex,
   removeVectorRoom,
   updateVectorRoom,
+  vectorRoomAreaM2,
   type VectorAssistContext,
   type VectorProposal,
   type VectorRoom,
@@ -242,16 +244,26 @@ export default function VectorAssistPanel({
 
         {proposal && ctx && (
           <>
+            <p className="text-[11px] text-slate-500">
+              Seleccione un recinto y arrastre los puntos amarillos para ajustar metros.
+            </p>
             <VectorRoomCanvas
               W={ctx.W}
               D={ctx.D}
               rooms={proposal.rooms}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onVertexMove={(roomId, vi, x, y) =>
+                setProposal((p) =>
+                  p ? moveVectorVertex(p, roomId, vi, x, y, ctx.W, ctx.D) : p,
+                )
+              }
             />
             {selected && (
               <div className="rounded border border-slate-700 bg-slate-900/80 p-2 text-xs">
-                <p className="mb-2 font-medium text-slate-200">Recinto: {selected.id}</p>
+                <p className="mb-2 font-medium text-slate-200">
+                  Recinto: {selected.id} · {vectorRoomAreaM2(selected)} m²
+                </p>
                 <label className="mb-2 block">
                   <span className="text-slate-500">Nombre</span>
                   <input

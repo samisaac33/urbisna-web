@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyVectorAnswer,
+  moveVectorVertex,
   proposalToArchitecturalPayload,
   sanitizeVectorProposal,
+  vectorRoomAreaM2,
   type VectorProposal,
 } from '@/lib/casa-mama/vectorAssist';
 
@@ -88,6 +90,38 @@ describe('vectorAssist', () => {
     expect(next.questions).toHaveLength(0);
     expect(next.rooms[0].nombre).toBe('Baño social');
     expect(next.ready_to_confirm).toBe(true);
+  });
+
+  it('mueve vértice dentro del marco', () => {
+    const proposal: VectorProposal = {
+      summary: 'x',
+      ready_to_confirm: true,
+      rooms: [
+        {
+          id: 'a',
+          nombre: 'Sala',
+          tipo: 'social',
+          confidence: 'alta',
+          vertices_local_m: [
+            [0, 0],
+            [5, 0],
+            [5, 4],
+            [0, 4],
+          ],
+        },
+      ],
+      questions: [],
+      programa: {
+        dormitorios_detectados: 1,
+        banos_detectados: 1,
+        area_cubierta_m2: 20,
+        coincide_programa: true,
+        nota: '',
+      },
+    };
+    const next = moveVectorVertex(proposal, 'a', 1, 6, 0, 10, 8);
+    expect(next.rooms[0].vertices_local_m[1][0]).toBe(6);
+    expect(vectorRoomAreaM2(next.rooms[0])).toBeGreaterThan(19);
   });
 
   it('genera payload arquitectónico', () => {
