@@ -24,12 +24,12 @@ import {
 } from '@/lib/casa-mama/draftArquitectura';
 import { mergeRefineIntoArchitecturalPayload } from '@/lib/casa-mama/mergeRefinePayload';
 import type { InstructionRefinePayload } from '@/lib/casa-mama/aiSchemas';
-import type { DraftPlanImage } from '@/lib/casa-mama/draftVision';
+import { A01_PNG, loadDraftA01Png, type DraftPlanImage } from '@/lib/casa-mama/draftVision';
 import { planSheetToBuildScope, type PlanSheetId } from '@/lib/casa-mama/planSheets';
 import { CASA_MAMA_DATA, PUBLIC_CASA_MAMA, refreshPathConstants } from '@/lib/casa-mama/paths';
-import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
+import { ensureCasaMamaRuntime, getCasaMamaDataDir } from '@/lib/casa-mama/runtime';
 import { loadProjectContextJson } from '@/lib/casa-mama/projectContext';
-import { loadDraftA01Png } from '@/lib/casa-mama/draftVision';
+import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
 import {
   firstDraftInstruction,
   neonLayoutAccepted,
@@ -287,6 +287,52 @@ async function publishPythonBase(
     draft: true,
     draftReady: true,
   };
+}
+
+/** Regenera el PNG del borrador A01 con instrucción de chat (vectorización / pulido visual). */
+export async function refineDraftPlanImage(params: {
+  instruction: string;
+  W: number;
+  D: number;
+  program: LoteProgram;
+}): Promise<{ ok: true; mock: boolean }> {
+  await ensureCasaMamaRuntime();
+  refreshPathConstants();
+  assertCanSpend(0);
+  const { generateRenderImage, isMockMode } = await import('@/lib/casa-mama/aiRouter');
+  const pricing = loadPricing();
+  const model = process.env.GEMINI_IMAGE_MODEL ?? 'gemini-2.5-flash-image';
+  const flat =
+    pricing.image_generation_usd[model] ?? pricing.image_generation_usd.default ?? 0.04;
+
+  const prompt = [
+    'Plano arquitectónico en planta, vista cenital, estilo lámina técnica limpia, líneas negras sobre blanco.',
+    `Marco de vivienda ${params.W.toFixed(1)} m (ancho) × ${params.D.toFixed(1)} m (fondo), frente en el borde inferior.`,
+    `Programa: ${params.program.habitaciones} dormitorios, ${params.program.banos} baños, ~${params.program.areaConstruccionM2} m².`,
+    'Incluir pasillo y cocina-comedor si aplica. Sin renders 3D ni mobiliario decorativo.',
+    `Ajuste pedido por el usuario: ${params.instruction}`,
+  ].join(' ');
+
+  const img = await generateRenderImage({ prompt });
+  appendLedgerEntry({
+    disciplina: 'arquitectonico',
+    modelo: `${model}:draft-refine`,
+    thinking_level: 'n/a',
+    promptTokenCount: 0,
+    cachedContentTokenCount: 0,
+    candidatesTokenCount: 0,
+    thoughtsTokenCount: 0,
+    mock: img.mock || isMockMode(),
+    costUsd: flat,
+    nota: 'Pulido imagen borrador A01',
+  });
+
+  const outDir = path.join(getCasaMamaDataDir(), 'draft_arquitectura', 'output');
+  fs.mkdirSync(outDir, { recursive: true });
+  const dest = path.join(outDir, A01_PNG);
+  fs.writeFileSync(dest, Buffer.from(img.imageBase64, 'base64'));
+
+  return { ok: true, mock: img.mock || isMockMode() };
 }
 
 /** Implantación Python + lámina A01 borrador, sin llamada Neon (rápido, base para vectorización). */
