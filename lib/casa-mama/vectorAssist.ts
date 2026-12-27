@@ -213,6 +213,43 @@ export function confirmationSummary(proposal: VectorProposal, ctx: VectorAssistC
   return lines.join(' ');
 }
 
+export function vectorRoomAreaM2(room: VectorRoom): number {
+  const v = room.vertices_local_m;
+  if (v.length < 3) return 0;
+  let a = 0;
+  for (let i = 0; i < v.length; i++) {
+    const [x1, y1] = v[i];
+    const [x2, y2] = v[(i + 1) % v.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return Math.round((Math.abs(a) / 2) * 10) / 10;
+}
+
+export function moveVectorVertex(
+  proposal: VectorProposal,
+  roomId: string,
+  vertexIndex: number,
+  x: number,
+  y: number,
+  W: number,
+  D: number,
+): VectorProposal {
+  const rooms = proposal.rooms.map((r) => {
+    if (r.id !== roomId) return r;
+    if (vertexIndex < 0 || vertexIndex >= r.vertices_local_m.length) return r;
+    const verts = r.vertices_local_m.map((p, i) =>
+      i === vertexIndex
+        ? ([
+            Math.max(0, Math.min(W, Math.round(x * 1000) / 1000)),
+            Math.max(0, Math.min(D, Math.round(y * 1000) / 1000)),
+          ] as [number, number])
+        : p,
+    );
+    return { ...r, vertices_local_m: verts, confidence: 'alta' as const };
+  });
+  return { ...proposal, rooms };
+}
+
 export function updateVectorRoom(
   proposal: VectorProposal,
   roomId: string,
