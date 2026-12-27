@@ -407,6 +407,79 @@ export type KickoffAssistLlm = {
   chips: Array<{ id: string; label: string; patch_json?: string }>;
 };
 
+/** Lectura asistida de imagen de planta → recintos + preguntas (sin ejecutar build). */
+export const SCHEMA_VECTOR_ASSIST: Schema = {
+  type: Type.OBJECT,
+  required: ['summary', 'ready_to_confirm', 'rooms', 'questions', 'programa'],
+  properties: {
+    summary: { type: Type.STRING },
+    ready_to_confirm: { type: Type.BOOLEAN },
+    rooms: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'nombre', 'tipo', 'vertices_local_m', 'confidence'],
+        properties: {
+          id: { type: Type.STRING },
+          nombre: { type: Type.STRING },
+          tipo: { type: Type.STRING },
+          confidence: { type: Type.STRING },
+          vertices_local_m: {
+            type: Type.ARRAY,
+            items: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+          },
+        },
+      },
+    },
+    questions: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        required: ['id', 'prompt', 'options'],
+        properties: {
+          id: { type: Type.STRING },
+          prompt: { type: Type.STRING },
+          blocking: { type: Type.BOOLEAN },
+          room_ids: { type: Type.ARRAY, items: { type: Type.STRING } },
+          options: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              required: ['id', 'label', 'action'],
+              properties: {
+                id: { type: Type.STRING },
+                label: { type: Type.STRING },
+                action: { type: Type.STRING },
+                room_id: { type: Type.STRING },
+                nombre: { type: Type.STRING },
+                tipo: { type: Type.STRING },
+              },
+            },
+          },
+        },
+      },
+    },
+    programa: {
+      type: Type.OBJECT,
+      properties: {
+        dormitorios_detectados: { type: Type.NUMBER },
+        banos_detectados: { type: Type.NUMBER },
+        area_cubierta_m2: { type: Type.NUMBER },
+        coincide_programa: { type: Type.BOOLEAN },
+        nota: { type: Type.STRING },
+      },
+    },
+  },
+};
+
+export type VectorAssistLlm = {
+  summary: string;
+  ready_to_confirm: boolean;
+  rooms: Array<Record<string, unknown>>;
+  questions: Array<Record<string, unknown>>;
+  programa: Record<string, unknown>;
+};
+
 export function schemaForDiscipline(d: DisciplineId): Schema | null {
   switch (d) {
     case 'arquitectonico':

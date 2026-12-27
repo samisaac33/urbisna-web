@@ -1,0 +1,227 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { adminFetch } from '@/lib/casa-mama/useAdminFetch';
+import type { LoteProgram } from '@/lib/casa-mama/loteProgram';
+import {
+  applyVectorAnswer,
+  confirmationSummary,
+  type VectorAssistContext,
+  type VectorProposal,
+} from '@/lib/casa-mama/vectorAssist';
+import { AdminStaticImage } from '@/components/casa-mama/admin/AdminStaticAsset';
+import { Layers, Loader2, X } from 'lucide-react';
+
+const DRAFT_PNG = 'drafts/arquitectura/A01_planta_arquitectonica.png';
+
+export default function VectorAssistPanel({
+  open,
+  onOpenChange,
+  program,
+  frame,
+  projectSlug,
+  canPrepare,
+  onPrepareLote,
+  onConfirmed,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  program: LoteProgram;
+  frame: { W: number; D: number } | null;
+  projectSlug: string;
+  canPrepare: boolean;
+  onPrepareLote: () => Promise<boolean>;
+  onConfirmed: () => void;
+}) {
+  const [proposal, setProposal] = useState<VectorProposal | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [assetRev, setAssetRev] = useState(0);
+  const [hasImage, setHasImage] = useState(false);
+
+  const ctx: VectorAssistContext | null =
+    frame && frame.W > 0 && frame.D > 0
+      ? {
+          W: frame.W,
+          D: frame.D,
+          habitaciones: program.habitaciones,
+          banos: program.banos,
+          areaConstruccionM2: program.areaConstruccionM2,
+        }
+      : null;
+
+  const reset = useCallback(() => {
+    setProposal(null);
+    setMsg(null);
+    setErr(null);
+  }, []);
+
+  const prepare = async () => {
+    if (!canPrepare) {
+      setErr('Marque frente, silueta y huella válida antes de preparar la imagen.');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    const ok = await onPrepareLote();
+    setBusy(false);
+    if (!ok) return;
+    setHasImage(true);
+    setAssetRev((n) => n + 1);
+    setMsg('Imagen base lista. Pulse «Analizar planta».');
+    reset();
+  };
+
+  const analyze = async () => {
+    if (!ctx) {
+      setErr('Falta marco W×D de la silueta.');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    setMsg(null);
+    const r = await adminFetch('/api/admin/casa-mama/vector-assist', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'analyze',
+        program,
+        frame: { W: ctx.W, D: ctx.D },
+      }),
+    });
+    const j = (await r.json()) as { error?: string; proposal?: VectorProposal };
+    setBusy(false);
+    if (!r.ok) {
+      setErr(j.error ?? 'No se pudo analizar');
+      return;
+    }
+    if (j.proposal) {
+      setProposal(j.proposal);
+      setMsg(j.proposal.summary);
+    }
+  };
+
+  const answer = (questionId: string, optionId: string) => {
+    if (!proposal || !ctx) return;
+    const next = applyVectorAnswer(proposal, questionId, optionId);
+    setProposal(next);
+    setMsg(confirmationSummary(next, ctx));
+  };
+
+  const confirm = async () => {
+    if (!proposal || !ctx) return;
+    setBusy(true);
+    setErr(null);
+    const r = await adminFetch('/api/admin/casa-mama/vector-assist', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'confirm',
+        program,
+        frame: { W: ctx.W, D: ctx.D },
+        proposal,
+        force: !proposal.ready_to_confirm,
+      }),
+    });
+    const j = (await r.json()) as { error?: string; summary?: string };
+    setBusy(false);
+    if (!r.ok) {
+      setErr(j.error ?? 'No se pudo materializar');
+      return;
+    }
+    setMsg(j.summary ?? 'Planta técnica materializada.');
+    onConfirmed();
+  };
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-slate-700 bg-slate-950/95 shadow-xl backdrop-blur"
+      role="dialog"
+      aria-label="Vectorización asistida"
+    >
+      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+        <span className="flex items-center gap-2 text-sm font-medium text-slate-100">
+          <Layers className="h-4 w-4 text-cyan-400" />
+          Vectorización asistida
+        </span>
+        <button
+          type="button"
+          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+          onClick={() => onOpenChange(false)}
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <p className="border-b border-slate-800 px-4 py-2 text-xs text-slate-400">
+        Imagen → recintos propuestos → usted confirma → borrador técnico (sin Neon automático).
+      </p>
+
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {hasImage && (
+          <div className="rounded border border-slate-700 bg-slate-900 p-2">
+            <AdminStaticImage
+              file={DRAFT_PNG}
+              alt="Planta borrador"
+              className="max-h-40 w-full object-contain"
+              revision={assetRev}
+              projectSlug={projectSlug}
+            />
+          </div>
+        )}
+
+        {msg && <p className="text-xs text-slate-300">{msg}</p>}
+        {err && <p className="text-xs text-red-400">{err}</p>}
+
+        {proposal?.questions.map((q) => (
+          <div key={q.id} className="rounded border border-amber-900/50 bg-amber-950/20 p-2">
+            <p className="mb-2 text-xs text-amber-100">{q.prompt}</p>
+            <div className="flex flex-wrap gap-1">
+              {q.options.map((op) => (
+                <Button
+                  key={op.id}
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  className="h-7 text-xs"
+                  disabled={busy}
+                  onClick={() => answer(q.id, op.id)}
+                >
+                  {op.label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ))}
+
+        {proposal && (
+          <div className="text-xs text-slate-500">
+            {proposal.rooms.length} recintos ·{' '}
+            {proposal.ready_to_confirm ? 'listo para confirmar' : 'faltan respuestas'}
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-wrap gap-2 border-t border-slate-800 p-3">
+        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void prepare()}>
+          {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : '1. Preparar imagen'}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          disabled={busy || !hasImage}
+          onClick={() => void analyze()}
+        >
+          2. Analizar planta
+        </Button>
+        <Button type="button" size="sm" disabled={busy || !proposal} onClick={() => void confirm()}>
+          3. Confirmar
+        </Button>
+      </div>
+    </div>
+  );
+}

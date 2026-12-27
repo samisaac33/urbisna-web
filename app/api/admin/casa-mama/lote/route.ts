@@ -6,7 +6,7 @@ import { isRemoteStudio, remoteGetLote, remoteSaveLote } from '@/lib/casa-mama/s
 import { runStudioCli } from '@/lib/casa-mama/runPython';
 import { CASA_MAMA_DATA, refreshPathConstants } from '@/lib/casa-mama/paths';
 import { ensureCasaMamaRuntime } from '@/lib/casa-mama/runtime';
-import { runNeonFirstDraft } from '@/lib/casa-mama/studioPipeline';
+import { runNeonFirstDraft, runPythonOnlyKickoffDraft } from '@/lib/casa-mama/studioPipeline';
 import type { KickoffHuella, LoteProgram } from '@/lib/casa-mama/loteProgram';
 
 export const runtime = 'nodejs';
@@ -37,6 +37,8 @@ export async function POST(request: Request) {
       frente_edge?: number | null;
       frente2_edge?: number | null;
       generateDraft?: boolean;
+      /** Con generateDraft: `full` (Python+Neon) o `python_only` (rápido, sin Neon). */
+      draftMode?: 'full' | 'python_only';
       huella?: KickoffHuella | null;
     };
     const vertices = body.vertices ?? [];
@@ -83,14 +85,26 @@ export async function POST(request: Request) {
         return Response.json({ ok: true, lote: loteResult, draft: null });
       }
 
-      let neon = null;
-      try {
-        neon = await runNeonFirstDraft();
-      } catch (e) {
-        neon = {
-          autor: 'python_fallback' as const,
-          error: e instanceof Error ? e.message : 'Neon primer borrador falló',
-        };
+      const mode = body.draftMode === 'python_only' ? 'python_only' : 'full';
+      let neon: Record<string, unknown> | null = null;
+      if (mode === 'python_only') {
+        try {
+          neon = await runPythonOnlyKickoffDraft();
+        } catch (e) {
+          neon = {
+            autor: 'python_only' as const,
+            error: e instanceof Error ? e.message : 'Borrador Python falló',
+          };
+        }
+      } else {
+        try {
+          neon = await runNeonFirstDraft();
+        } catch (e) {
+          neon = {
+            autor: 'python_fallback' as const,
+            error: e instanceof Error ? e.message : 'Neon primer borrador falló',
+          };
+        }
       }
 
       const draft = {
